@@ -1,0 +1,143 @@
+@page "/cliente"
+@inject ClientSession Client
+@inject NavigationManager Nav
+
+<PageTitle>TecniGo — Inicio del cliente</PageTitle>
+
+@{
+    var query = Client.SearchQuery.Trim();
+    var categories = TechData.Categories
+        .Where(c => string.IsNullOrEmpty(query) || c.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+    var active = Client.ActiveRequest;
+}
+
+<div class="screen client-home">
+    <header class="client-hero">
+        <div class="client-hero__top">
+            <div>
+                <div class="client-location">
+                    <Icon Name="map-pin" Size="14" />
+                    <span>@Client.Location</span>
+                    <Icon Name="chevron-down" Size="12" />
+                </div>
+                <h1 class="client-greeting">Hola, Carlos 👋</h1>
+            </div>
+            <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
+                <img src="@Client.Avatar" alt="Carlos" />
+            </a>
+        </div>
+
+        <div class="search-box">
+            <Icon Name="search" Size="16" />
+            <input type="text"
+                   @bind="Client.SearchQuery"
+                   @bind:event="oninput"
+                   placeholder="¿Qué equipo o servicio necesitas reparar?" />
+        </div>
+
+        <a class="publish-cta" href="/cliente/publicar">
+            <span class="publish-cta__lead">
+                <span class="publish-cta__icon"><Icon Name="plus" Size="16" /></span>
+                <span>
+                    <strong>Publicar un problema</strong>
+                    <small>Recibe propuestas en menos de 2 min</small>
+                </span>
+            </span>
+            <Icon Name="chevron-right" Size="18" />
+        </a>
+    </header>
+
+    <div class="client-body">
+        <section>
+            <div class="section-head">
+                <h2 class="section-title">Solicitud Activa</h2>
+                <span class="live-pill"><span class="live-dot"></span> En curso</span>
+            </div>
+
+            <a class="active-job" href="/cliente/seguimiento">
+                <div class="active-job__top">
+                    <div>
+                        <span class="active-job__cat">@active.Category</span>
+                        <h3 class="active-job__title">@active.Title</h3>
+                    </div>
+                    <span class="active-job__time">4 min</span>
+                </div>
+                <div class="active-job__foot">
+                    <div class="active-job__tech">
+                        <img src="@TechData.Technicians[0].Avatar" alt="Técnico" />
+                        <div>
+                            <p>@TechData.Technicians[0].Name</p>
+                            <small>En camino a tu domicilio</small>
+                        </div>
+                    </div>
+                    <span class="active-job__map">Ver mapa <Icon Name="navigation" Size="14" /></span>
+                </div>
+            </a>
+        </section>
+
+        <section>
+            <div class="section-head">
+                <h2 class="section-title">Categorías de Servicios (12)</h2>
+                <span class="section-link">Elige una</span>
+            </div>
+
+            @if (categories.Count == 0)
+            {
+                <p class="empty-state">No hay categorías que coincidan con tu búsqueda.</p>
+            }
+            else
+            {
+                <div class="cat-grid">
+                    @foreach (var category in categories)
+                    {
+                        <button type="button" class="cat-tile" @onclick="() => StartProblem(category.Id)">
+                            <span class="cat-tile__icon cat-icon--@category.Tone">
+                                <Icon Name="@category.Icon" Size="20" />
+                            </span>
+                            <span class="cat-tile__label">@category.Name</span>
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+
+        <section>
+            <div class="section-head">
+                <h2 class="section-title">Técnicos Mejor Calificados</h2>
+                <a class="section-link" href="/tecnico/tech-1">Ver todos</a>
+            </div>
+
+            <div class="tech-list">
+                @foreach (var tech in TechData.Technicians)
+                {
+                    <a class="tech-row" href="@($"/tecnico/{tech.Id}")">
+                        <span class="tech-row__avatar">
+                            <img src="@tech.Avatar" alt="@tech.Name" />
+                            <span class="tech-row__badge"><Icon Name="badge-check" Size="12" /></span>
+                        </span>
+                        <span class="tech-row__body">
+                            <span class="tech-row__top">
+                                <span class="tech-row__name">@tech.Name</span>
+                                <span class="tech-row__rating"><Icon Name="star" Size="12" Fill="true" /> @tech.Rating</span>
+                            </span>
+                            <span class="tech-row__role">@tech.Role</span>
+                            <span class="tech-row__meta">
+                                <span class="tech-row__jobs">@tech.JobsCompleted trabajos</span>
+                                <span class="tech-row__dist">• A @tech.Distance</span>
+                            </span>
+                        </span>
+                    </a>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    private void StartProblem(int categoryId)
+    {
+        Client.CategoryId = categoryId;
+        Nav.NavigateTo("/cliente/publicar");
+    }
+}

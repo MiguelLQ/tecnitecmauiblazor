@@ -1,0 +1,76 @@
+@page "/oportunidades"
+@inject TechSession Session
+
+<PageTitle>TecniGo — Solicitudes disponibles</PageTitle>
+
+<div class="screen opps">
+    <header class="page-head">
+        <div class="page-head__row">
+            <a class="icon-btn icon-btn--gray" href="/" aria-label="Volver al inicio">
+                <Icon Name="arrow-left" Size="18" />
+            </a>
+            <div class="page-head__titles">
+                <h1>Solicitudes Disponibles</h1>
+                <p>@Filtered.Count() trabajos encontrados cerca de ti</p>
+            </div>
+            <span class="pill pill--green">En vivo</span>
+        </div>
+
+        <div class="filters">
+            <select class="filter-select filter-select--blue" @bind="_category">
+                <option value="Todas">Categoría: Todas</option>
+                @foreach (var category in TechData.Categories)
+                {
+                    <option value="@category.Name">@category.Short</option>
+                }
+            </select>
+
+            <select class="filter-select" @bind="_maxDistance">
+                <option value="10">Distancia: &lt; 10 km</option>
+                <option value="3">Distancia: &lt; 3 km</option>
+                <option value="2">Distancia: &lt; 2 km</option>
+            </select>
+
+            <select class="filter-select" @bind="_minBudget">
+                <option value="0">Presupuesto: Todos</option>
+                <option value="40">Más de $40</option>
+                <option value="50">Más de $50</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="opps-list">
+        @if (!Filtered.Any())
+        {
+            <p class="empty-state">No encontramos solicitudes con esos filtros. Prueba ampliando la distancia o el presupuesto.</p>
+        }
+        else
+        {
+            @foreach (var request in Filtered)
+            {
+                <RequestCard Request="request" ShowPhoto="true" OnApply="OpenProposal" />
+            }
+        }
+    </div>
+</div>
+
+@if (_proposal != null)
+{
+    <ProposalModal Request="_proposal" OnClose="CloseProposal" />
+}
+
+@code {
+    private string _category = "Todas";
+    private int _maxDistance = 10;
+    private int _minBudget;
+    private ServiceRequest? _proposal;
+
+    private IEnumerable<ServiceRequest> Filtered => Session.Requests.Where(request =>
+        (_category == "Todas" || request.Category == _category) &&
+        request.DistanceNum <= _maxDistance &&
+        request.Budget >= _minBudget);
+
+    private void OpenProposal(ServiceRequest request) => _proposal = request;
+
+    private void CloseProposal() => _proposal = null;
+}

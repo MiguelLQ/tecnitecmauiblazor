@@ -1,0 +1,85 @@
+@page "/cliente/calificar"
+@inject ClientSession Client
+@inject ToastService Toast
+@inject NavigationManager Nav
+
+<PageTitle>TecniGo — Calificar servicio</PageTitle>
+
+@{
+    var tech = TechData.Technicians[0];
+    var labels = new[] { "", "Muy malo", "Regular", "Bueno", "Muy bueno", "¡Excelente atención!" };
+}
+
+<div class="screen rating-screen">
+    <div>
+        <div class="rating-head">
+            <a class="icon-btn icon-btn--gray" href="/cliente/seguimiento" aria-label="Volver">
+                <Icon Name="arrow-left" Size="18" />
+            </a>
+            <span class="pill pill--green pill--strong">Servicio Finalizado</span>
+            <span style="width:38px"></span>
+        </div>
+
+        <div class="rating-tech">
+            <img src="@tech.Avatar" alt="@tech.Name" />
+            <h1>¿Cómo fue tu experiencia con Ing. Marcos?</h1>
+            <p>@Client.ActiveRequest.Title • $@Client.ActiveRequest.Budget.00</p>
+        </div>
+
+        <div class="stars-box">
+            <div class="stars-row">
+                @for (var i = 1; i <= 5; i++)
+                {
+                    var star = i;
+                    <button type="button" class="star-btn @(star <= _stars ? "star-btn--on" : "")" @onclick="() => _stars = star" aria-label="@star estrellas">
+                        <Icon Name="star" Size="32" Fill="@(star <= _stars)" />
+                    </button>
+                }
+            </div>
+            <p class="stars-label">@labels[_stars]</p>
+        </div>
+
+        <div class="rating-block">
+            <label class="label">Puntualidad en la llegada</label>
+            <div class="rating-opts">
+                @foreach (var option in new[] { "A tiempo", "Muy puntual", "Excelente" })
+                {
+                    <button type="button" class="rating-opt @(_punctuality == option ? "rating-opt--blue" : "")" @onclick="() => _punctuality = option">@option</button>
+                }
+            </div>
+        </div>
+
+        <div class="rating-block">
+            <label class="label">Calidad de la solución</label>
+            <div class="rating-opts">
+                @foreach (var option in new[] { "Buena", "Profesional", "Impecable" })
+                {
+                    <button type="button" class="rating-opt @(_quality == option ? "rating-opt--green" : "")" @onclick="() => _quality = option">@option</button>
+                }
+            </div>
+        </div>
+
+        <div class="rating-block">
+            <label class="label" for="rating-comment">Comentario adicional</label>
+            <textarea id="rating-comment" class="field" rows="2" @bind="_comment"></textarea>
+        </div>
+    </div>
+
+    <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Submit" style="margin-top:16px">
+        Enviar calificación
+    </button>
+</div>
+
+@code {
+    private int _stars = 5;
+    private string _punctuality = "Muy puntual";
+    private string _quality = "Profesional";
+    private string _comment = "Excelente técnico, detectó la falla en la placa de carga rápidamente y dejó todo funcionando perfecto.";
+
+    private async Task Submit()
+    {
+        Toast.Show($"¡Gracias! Tu reseña de {_stars} ★ ha sido publicada.");
+        await Task.Delay(800);
+        Nav.NavigateTo("/cliente");
+    }
+}

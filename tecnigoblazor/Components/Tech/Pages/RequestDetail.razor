@@ -1,0 +1,117 @@
+@page "/solicitud/{Id}"
+@inject TechSession Session
+@inject ToastService Toast
+@inject NavigationManager Nav
+
+<PageTitle>TecniGo — Detalle de solicitud</PageTitle>
+
+<div class="screen screen--white detail">
+    <header class="topbar">
+        <a class="icon-btn icon-btn--gray" href="/oportunidades" aria-label="Volver">
+            <Icon Name="arrow-left" Size="18" />
+        </a>
+        <span class="topbar__title">Detalle de Solicitud</span>
+        <span class="pill pill--green pill--strong">$@Request.Budget</span>
+    </header>
+
+    <div class="detail__body">
+        <div class="photo-grid @(Request.Photos.Count == 1 ? "photo-grid--single" : "")">
+            @foreach (var photo in Request.Photos)
+            {
+                <img src="@photo" alt="Foto del problema" />
+            }
+        </div>
+
+        <div class="detail__head">
+            <div class="detail__meta">
+                <span class="chip chip--blue">@Request.Category</span>
+                <span class="muted">• @Request.ProposalsCount postulantes</span>
+            </div>
+            <h1 class="detail__title">@Request.Title</h1>
+            <p class="detail__desc">@Request.Description</p>
+        </div>
+
+        <div class="client-card">
+            <div class="client-card__info">
+                <img class="avatar avatar--sm" src="@Request.ClientAvatar" alt="Cliente" />
+                <div>
+                    <p class="client-card__name">@Request.ClientName</p>
+                    <p class="client-card__sub">Cliente verificado • 12 servicios</p>
+                </div>
+            </div>
+            <span class="client-card__dist">
+                <Icon Name="navigation" Size="14" /> @Request.Distance
+            </span>
+        </div>
+
+        <div class="info-lines">
+            <div class="info-line">
+                <Icon Name="calendar-clock" Size="16" Class="text-blue" />
+                <span><strong>Fecha solicitada:</strong> @Request.Date</span>
+            </div>
+            <div class="info-line">
+                <Icon Name="map-pin" Size="16" Class="text-blue" />
+                <span><strong>Dirección:</strong> @Request.Location</span>
+            </div>
+            <div class="note note--amber">
+                <strong>Condiciones del trabajo:</strong> @Request.Conditions
+            </div>
+        </div>
+
+        <div class="mini-map">
+            <svg viewBox="0 0 360 110" preserveAspectRatio="none" aria-hidden="true">
+                <rect width="360" height="110" fill="#E2E8F0" />
+                <path d="M0 55 H360 M180 0 V110" stroke="#FFFFFF" stroke-width="12" />
+                <path d="M70 85 Q140 30 250 45" stroke="#2563EB" stroke-width="4" stroke-dasharray="6 4" fill="none" />
+                <circle cx="70" cy="85" r="7" fill="#172554" />
+                <circle cx="250" cy="45" r="8" fill="#2563EB" />
+            </svg>
+            <span class="mini-map__label">A @Request.Distance de tu ubicación</span>
+        </div>
+
+        <div class="proposal-box">
+            <h2>Enviar tu propuesta económica</h2>
+
+            <div class="proposal-row">
+                <label for="detail-price">Precio ($):</label>
+                <input id="detail-price" type="number" @bind="_price" />
+            </div>
+
+            <textarea rows="2" @bind="_message" placeholder="Escribe un mensaje breve indicando tu disponibilidad y garantía..."></textarea>
+
+            <button type="button" class="btn btn--primary btn--block" @onclick="SendProposal">
+                <Icon Name="send" Size="16" />
+                <span>Enviar propuesta y aceptar servicio</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private ServiceRequest Request => Session.GetRequest(Id);
+    private int _price;
+    private string _message = "Hola, puedo acudir puntualmente con equipo de diagnóstico completo. Garantía incluida.";
+    private string? _loadedId;
+
+    protected override void OnParametersSet()
+    {
+        // Solo inicializamos el formulario cuando cambia la solicitud.
+        if (_loadedId == Id)
+        {
+            return;
+        }
+
+        _loadedId = Id;
+        _price = Request.Budget;
+    }
+
+    private void SendProposal()
+    {
+        Request.Applied = true;
+        Request.ProposalsCount += 1;
+        Toast.Show("¡Propuesta enviada! Servicio aceptado.");
+        Nav.NavigateTo("/trabajos");
+    }
+}

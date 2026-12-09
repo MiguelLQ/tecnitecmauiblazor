@@ -1,0 +1,61 @@
+@implements IDisposable
+@inject NavigationManager Nav
+@inject AppModeState Mode
+@inject IJSRuntime JS
+
+@if (!HideNav)
+{
+    if (Mode.IsClient)
+    {
+        <ClientBottomNav />
+    }
+    else
+    {
+        <BottomNav />
+    }
+}
+
+@code {
+    private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
+
+    private bool HideNav => Path is "cliente/publicar" or "cliente/calificar";
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += HandleLocationChanged;
+        SyncMode();
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        SyncMode();
+        _ = InvokeAsync(async () =>
+        {
+            StateHasChanged();
+            try
+            {
+                await JS.InvokeVoidAsync("tecniGo.scrollTop");
+            }
+            catch
+            {
+                // El interop puede no estar listo justo al arrancar.
+            }
+        });
+    }
+
+    private void SyncMode()
+    {
+        // Las pantallas de cliente fuerzan modo cliente. Las del técnico
+        // mantienen el modo actual para compartir /tecnico/{id}.
+        if (Path.StartsWith("cliente", StringComparison.Ordinal))
+        {
+            Mode.SetClient(true);
+        }
+        else if (!Path.StartsWith("tecnico", StringComparison.Ordinal))
+        {
+            Mode.SetClient(false);
+        }
+    }
+
+    public void Dispose() => Nav.LocationChanged -= HandleLocationChanged;
+}

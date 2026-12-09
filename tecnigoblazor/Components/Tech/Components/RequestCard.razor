@@ -1,0 +1,50 @@
+@inject ToastService Toast
+
+<article class="request-card">
+    <div class="request-card__main">
+        @if (ShowPhoto && Request.Photos.Count > 0)
+        {
+            <img class="request-card__thumb" src="@Request.Photos[0]" alt="Foto del problema reportado" />
+        }
+
+        <div class="request-card__body">
+            <div class="request-card__meta">
+                <span class="chip chip--blue">@Request.Category</span>
+                <span class="request-card__price">$@Request.Budget</span>
+            </div>
+            <h3 class="request-card__title">@Request.Title</h3>
+            <p class="request-card__desc">@Request.Description</p>
+        </div>
+    </div>
+
+    <div class="request-card__foot">
+        <span class="request-card__place">
+            <Icon Name="map-pin" Size="14" Class="text-blue" />
+            <span>@Request.Distance • @Request.Location</span>
+        </span>
+        <span class="request-card__date">@Request.Date</span>
+    </div>
+
+    <div class="request-card__actions">
+        <button type="button" class="btn btn--soft btn--sm" @onclick="Open">
+            Ver solicitud
+        </button>
+        <button type="button" class="btn @(Request.Applied ? "btn--success" : "btn--primary") btn--sm" @onclick="Apply">
+            @(Request.Applied ? "✓ Propuesta enviada" : "Postularme")
+        </button>
+    </div>
+</article>
+
+@code {
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    [Parameter, EditorRequired] public ServiceRequest Request { get; set; } = default!;
+
+    [Parameter] public bool ShowPhoto { get; set; }
+
+    [Parameter] public EventCallback<ServiceRequest> OnApply { get; set; }
+
+    private void Open() => Nav.NavigateTo($"/solicitud/{Request.Id}");
+
+    private Task Apply() => OnApply.InvokeAsync(Request);
+}

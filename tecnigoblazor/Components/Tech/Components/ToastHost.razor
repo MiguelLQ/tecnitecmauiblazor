@@ -1,0 +1,51 @@
+@implements IDisposable
+@inject ToastService Toast
+
+<div class="toast @(_visible ? "toast--show" : "")" role="status" aria-live="polite">
+    <span class="toast__icon">
+        <Icon Name="check-circle" Size="16" />
+    </span>
+    <span class="toast__msg">@_message</span>
+</div>
+
+@code {
+    private bool _visible;
+    private bool _disposed;
+    private string _message = "Acción completada";
+    private int _version;
+
+    protected override void OnInitialized() => Toast.OnShow += HandleShow;
+
+    private void HandleShow(string message) => _ = ShowAsync(message);
+
+    private async Task ShowAsync(string message)
+    {
+        var version = ++_version;
+        _message = message;
+
+        if (_disposed)
+        {
+            return;
+        }
+
+        _visible = true;
+        await InvokeAsync(StateHasChanged);
+
+        await Task.Delay(3000);
+
+        // Si mientras esperábamos se mostró otro toast, no lo ocultamos.
+        if (_disposed || version != _version)
+        {
+            return;
+        }
+
+        _visible = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Toast.OnShow -= HandleShow;
+    }
+}

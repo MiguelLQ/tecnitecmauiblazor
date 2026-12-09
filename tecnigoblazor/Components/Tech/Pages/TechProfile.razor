@@ -1,0 +1,52 @@
+@page "/perfil"
+@inject TechSession Session
+@inject ToastService Toast
+@inject NavigationManager Nav
+
+<PageTitle>TecniGo — Mi perfil</PageTitle>
+
+<div class="screen settings">
+    <div class="card profile-summary">
+        <img src="@Session.CurrentTechnician.Avatar" alt="Foto de perfil" />
+        <h1>@Session.CurrentTechnician.Name</h1>
+        <p>Técnico Certificado • Zona Norte y Centro</p>
+        <button type="button" class="btn btn--soft btn--sm" @onclick="SwitchToClient">
+            Cambiar a modo Cliente
+        </button>
+    </div>
+
+    <div class="card menu">
+        <a class="menu__item" href="/tecnico/tech-1">
+            <span class="menu__label">
+                <Icon Name="award" Size="16" Class="text-blue" /> Ver perfil público
+            </span>
+            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
+        </a>
+        <a class="menu__item" href="/trabajos">
+            <span class="menu__label">
+                <Icon Name="briefcase" Size="16" Class="text-blue" /> Mis trabajos en curso
+            </span>
+            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
+        </a>
+        <a class="menu__item" href="/oportunidades">
+            <span class="menu__label">
+                <Icon Name="clipboard-list" Size="16" Class="text-blue" /> Oportunidades cercanas
+            </span>
+            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
+        </a>
+        <button type="button" class="menu__item" @onclick="Logout">
+            <span class="menu__label">
+                <Icon Name="log-out" Size="16" Class="text-blue" /> Cerrar sesión
+            </span>
+            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
+        </button>
+    </div>
+</div>
+
+@code {
+    private void SwitchToClient() =>
+        Nav.NavigateTo("/cliente");
+
+    private void Logout() =>
+        Toast.Show("Sesión cerrada correctamente.");
+}

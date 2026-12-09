@@ -1,0 +1,115 @@
+@page "/"
+@inject TechSession Session
+@inject ToastService Toast
+
+<PageTitle>TecniGo — Panel del Técnico</PageTitle>
+
+<div class="screen dash">
+    <header class="dash-hero">
+        <div class="dash-hero__top">
+            <div class="dash-hero__id">
+                <img class="avatar avatar--md avatar--ring" src="@Session.CurrentTechnician.Avatar" alt="Foto de perfil" />
+                <div>
+                    <span class="eyebrow eyebrow--on-dark">Panel Profesional</span>
+                    <h1 class="dash-hero__greeting">Hola, Ing. Marcos 🔧</h1>
+                </div>
+            </div>
+            <a class="chip-btn" href="/tecnico/tech-1">
+                <Icon Name="eye" Size="14" /> Mi Perfil
+            </a>
+        </div>
+
+        <div class="availability @(Session.IsAvailable ? "availability--on" : "")">
+            <div class="availability__info">
+                <span class="availability__dot"></span>
+                <div>
+                    <p class="availability__title">
+                        @(Session.IsAvailable ? "Disponible para trabajar" : "No disponible (Pausado)")
+                    </p>
+                    <p class="availability__sub">
+                        @(Session.IsAvailable ? "Recibiendo alertas en radio de 5 km" : "Activa para recibir solicitudes")
+                    </p>
+                </div>
+            </div>
+            <button type="button"
+                    class="switch @(Session.IsAvailable ? "switch--on" : "")"
+                    @onclick="ToggleAvailability"
+                    aria-label="Cambiar disponibilidad">
+                <span class="switch__knob"></span>
+            </button>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi">
+                <p class="kpi__value">@Session.CurrentTechnician.JobsCompleted</p>
+                <p class="kpi__label">Trabajos</p>
+            </div>
+            <div class="kpi">
+                <p class="kpi__value kpi__value--amber">
+                    @Session.CurrentTechnician.Rating.ToString("0.0")
+                    <Icon Name="star" Size="14" Fill="true" />
+                </p>
+                <p class="kpi__label">Calificación</p>
+            </div>
+            <div class="kpi">
+                <p class="kpi__value kpi__value--emerald">$1,480</p>
+                <p class="kpi__label">Este mes</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="dash-body">
+        <section>
+            <div class="section-head">
+                <h2 class="section-title">Mis Especialidades</h2>
+                <span class="section-link">@Session.CurrentTechnician.Specialties.Count activas</span>
+            </div>
+            <div class="tag-wrap">
+                @foreach (var specialty in Session.CurrentTechnician.Specialties)
+                {
+                    <span class="specialty-tag">
+                        <Icon Name="check" Size="12" Class="text-blue" /> @specialty
+                    </span>
+                }
+            </div>
+        </section>
+
+        <section>
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Nuevas Oportunidades</h2>
+                    <p class="section-sub">Coinciden con tu zona y especialidades</p>
+                </div>
+                <a class="section-link" href="/oportunidades">
+                    Ver todas (@Session.Requests.Count) <Icon Name="chevron-right" Size="14" />
+                </a>
+            </div>
+
+            <div class="list-stack">
+                @foreach (var request in Session.Requests.Take(2))
+                {
+                    <RequestCard Request="request" ShowPhoto="false" OnApply="OpenProposal" />
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@if (_proposal != null)
+{
+    <ProposalModal Request="_proposal" OnClose="CloseProposal" />
+}
+
+@code {
+    private ServiceRequest? _proposal;
+
+    private void ToggleAvailability()
+    {
+        Session.IsAvailable = !Session.IsAvailable;
+        Toast.Show(Session.IsAvailable ? "Estado: Disponible en línea" : "Estado: No disponible");
+    }
+
+    private void OpenProposal(ServiceRequest request) => _proposal = request;
+
+    private void CloseProposal() => _proposal = null;
+}

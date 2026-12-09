@@ -1,0 +1,150 @@
+@inject TechSession Session
+@inject ToastService Toast
+@inject NavigationManager Nav
+
+@{
+    var steps = new[] { "Solicitado", "Aceptado", "En camino", "En atención", "Finalizado" };
+    var tech = Session.CurrentTechnician;
+    var currentStep = Math.Clamp(Session.TrackingStep, 0, steps.Length - 1);
+    var isClient = Mode == "client";
+    var homeHref = isClient ? "/cliente" : "/";
+    var chatHref = isClient ? "/cliente/mensajes" : "/mensajes";
+}
+
+<div class="screen tracking">
+    <div class="map-bg" aria-hidden="true">
+        <svg viewBox="0 0 390 620" preserveAspectRatio="xMidYMid slice">
+            <rect width="390" height="620" fill="#E8EEF5" />
+            <rect x="25" y="70" width="95" height="85" rx="18" fill="#DCFCE7" />
+            <rect x="265" y="230" width="100" height="110" rx="20" fill="#DCFCE7" />
+            <rect x="145" y="70" width="100" height="85" rx="12" fill="#F8FAFC" />
+            <rect x="25" y="180" width="95" height="120" rx="12" fill="#F8FAFC" />
+            <rect x="145" y="180" width="100" height="120" rx="12" fill="#F8FAFC" />
+            <path d="M0 168 H390 M0 315 H390 M132 0 V450 M255 0 V450" stroke="#FFFFFF" stroke-width="14" />
+            <path d="M0 55 H390" stroke="#FFFFFF" stroke-width="10" />
+            <path d="M95 275 L132 275 L132 168 L255 168 L255 112" stroke="#2563EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <path d="M95 275 L132 275 L132 168 L255 168 L255 112" stroke="#93C5FD" stroke-width="2" stroke-dasharray="6 6" fill="none" />
+        </svg>
+
+        <div class="map-marker map-marker--home">
+            <span class="map-marker__label">Tu domicilio</span>
+            <span class="map-marker__pin">
+                <Icon Name="home" Size="16" />
+            </span>
+        </div>
+
+        <div class="map-marker map-marker--tech">
+            <span class="map-marker__label">Ing. Marcos • 4 min</span>
+            <span class="map-marker__pin">
+                <Icon Name="navigation" Size="16" Fill="true" />
+            </span>
+        </div>
+    </div>
+
+    <div class="tracking__top">
+        <a class="icon-btn icon-btn--white" href="@homeHref" aria-label="Volver">
+            <Icon Name="arrow-left" Size="18" />
+        </a>
+        <div class="tracking__info">
+            <div>
+                <p class="tracking__time-label">Tiempo estimado</p>
+                <p class="tracking__time">4 min <span>(850 m)</span></p>
+            </div>
+            <span class="pill pill--green">@steps[currentStep]</span>
+        </div>
+    </div>
+
+    <div class="tracking__bottom">
+        <div>
+            <div class="stepper-head">
+                <span class="stepper-head__label">Progreso del servicio</span>
+                <button type="button" class="stepper-sim" @onclick="AdvanceStep">
+                    Simular siguiente estado →
+                </button>
+            </div>
+            <div class="stepper">
+                @for (var i = 0; i < steps.Length; i++)
+                {
+                    var index = i;
+                    var done = index <= currentStep;
+                    <button type="button"
+                            class="step @(done ? "step--done" : "") @(index == steps.Length - 1 ? "step--final" : "")"
+                            @onclick="() => SetStep(index)">
+                        <span class="step__bar"></span>
+                        <span class="step__label">@steps[index]</span>
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="job-card">
+            <div class="job-card__info">
+                <img class="avatar avatar--md" src="@tech.Avatar" alt="Técnico" />
+                <div>
+                    <p class="job-card__name">@tech.Name</p>
+                    <p class="job-card__sub">Laptop Dell • Diagnóstico a domicilio</p>
+                    <span class="job-card__rating">★ @tech.Rating.ToString("0.0") (@tech.JobsCompleted servicios)</span>
+                </div>
+            </div>
+            <div class="job-card__actions">
+                <a class="job-card__action job-card__action--blue" href="@chatHref" aria-label="Abrir chat">
+                    <Icon Name="message-square" Size="16" />
+                </a>
+                <button type="button" class="job-card__action" @onclick="Call" aria-label="Llamar">
+                    <Icon Name="phone" Size="16" />
+                </button>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn--success btn--block" @onclick="Finish">
+            <Icon Name="check-circle" Size="16" />
+            <span>Confirmar finalización del servicio</span>
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Mode { get; set; } = "tech";
+
+    private bool IsClient => Mode == "client";
+
+    private void AdvanceStep()
+    {
+        if (Session.TrackingStep < 4)
+        {
+            Session.TrackingStep += 1;
+            Toast.Show("Estado actualizado: " + StepName(Session.TrackingStep));
+        }
+        else
+        {
+            Finish();
+        }
+    }
+
+    private void SetStep(int index) => Session.TrackingStep = index;
+
+    private void Call() => Toast.Show("Llamando a " + Session.CurrentTechnician.Name + "...");
+
+    private void Finish()
+    {
+        Session.TrackingStep = 4;
+
+        if (IsClient)
+        {
+            Nav.NavigateTo("/cliente/calificar");
+            return;
+        }
+
+        Toast.Show("¡Servicio finalizado con éxito!");
+        Nav.NavigateTo("/");
+    }
+
+    private static string StepName(int index) => index switch
+    {
+        0 => "Solicitado",
+        1 => "Aceptado",
+        2 => "En camino",
+        3 => "En atención",
+        _ => "Finalizado"
+    };
+}

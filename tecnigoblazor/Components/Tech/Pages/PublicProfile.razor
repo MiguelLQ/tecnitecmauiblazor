@@ -1,0 +1,105 @@
+@page "/tecnico/{Id}"
+@inject TechSession Session
+@inject ToastService Toast
+@inject NavigationManager Nav
+@inject AppModeState Mode
+
+<PageTitle>TecniGo — Perfil profesional</PageTitle>
+
+@{
+    var tech = Session.GetTechnician(Id);
+}
+
+<div class="screen profile-pub">
+    <div class="cover">
+        <div class="cover__top">
+            <a class="icon-btn icon-btn--glass" href="@(Mode.IsClient ? "/cliente" : "/")" aria-label="Volver">
+                <Icon Name="arrow-left" Size="18" />
+            </a>
+            <span class="cover__label">Perfil Profesional</span>
+            <button type="button" class="icon-btn icon-btn--glass" @onclick="Share" aria-label="Compartir">
+                <Icon Name="share-2" Size="16" />
+            </button>
+        </div>
+    </div>
+
+    <div class="profile-pub__body">
+        <div class="card profile-card">
+            <div class="profile-card__avatar">
+                <img src="@tech.Avatar" alt="@tech.Name" />
+                @if (tech.Verified)
+                {
+                    <span class="verified"><Icon Name="check" Size="11" /> Verificado</span>
+                }
+            </div>
+            <h1>@tech.Name</h1>
+            <p class="profile-card__role">@tech.Role</p>
+
+            <div class="metrics">
+                <div class="metric">
+                    <p class="metric__value">
+                        @tech.Rating.ToString("0.0")
+                        <Icon Name="star" Size="13" Fill="true" Class="text-amber" />
+                    </p>
+                    <p class="metric__label">@tech.ReviewsCount reseñas</p>
+                </div>
+                <div class="metric metric--mid">
+                    <p class="metric__value metric__value--blue">@tech.JobsCompleted</p>
+                    <p class="metric__label">Completados</p>
+                </div>
+                <div class="metric">
+                    <p class="metric__value">@tech.Experience</p>
+                    <p class="metric__label">Trayectoria</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card--pad">
+            <h2 class="card-title">Acerca del técnico</h2>
+            <p class="card-text">@tech.Bio</p>
+        </div>
+
+        <div class="card card--pad">
+            <h2 class="card-title">Especialidades certificadas</h2>
+            <div class="tag-wrap">
+                @foreach (var specialty in tech.Specialties)
+                {
+                    <span class="chip chip--blue">@specialty</span>
+                }
+            </div>
+        </div>
+
+        <div class="card card--pad">
+            <h2 class="card-title">Comentarios de clientes</h2>
+            @foreach (var review in tech.Reviews)
+            {
+                <div class="review-item">
+                    <div class="review-item__head">
+                        <span class="review-item__name">@review.Client</span>
+                        <span class="review-item__stars">★★★★★</span>
+                    </div>
+                    <p class="review-item__text">"@review.Comment"</p>
+                    <span class="review-item__date">@review.Date</span>
+                </div>
+            }
+        </div>
+
+        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Hire">
+            <Icon Name="check-circle" Size="16" />
+            <span>Contratar técnico • Desde @tech.HourlyRate</span>
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private void Share() => Toast.Show("Enlace de perfil copiado");
+
+    private void Hire()
+    {
+        Session.TrackingStep = 2;
+        Toast.Show($"Servicio asignado a {Session.GetTechnician(Id).Name}");
+        Nav.NavigateTo(Mode.IsClient ? "/cliente/seguimiento" : "/trabajos");
+    }
+}

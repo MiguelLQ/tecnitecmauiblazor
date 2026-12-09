@@ -1,0 +1,55 @@
+@inject ToastService Toast
+
+<div class="modal-backdrop" @onclick="Close">
+    <div class="modal-sheet" @onclick:stopPropagation="true">
+        <div class="modal-sheet__head">
+            <h3>Enviar Propuesta Rápida</h3>
+            <button type="button" class="icon-btn icon-btn--gray" @onclick="Close" aria-label="Cerrar">
+                <Icon Name="x" Size="16" />
+            </button>
+        </div>
+
+        <div class="proposal-summary">
+            <p class="eyebrow">@Request.Category</p>
+            <p class="proposal-summary__title">@Request.Title</p>
+            <p class="proposal-summary__meta">
+                Presupuesto del cliente: <strong>$@Request.Budget</strong> • Distancia: <strong>@Request.Distance</strong>
+            </p>
+        </div>
+
+        <label class="label" for="proposal-price">Tu tarifa propuesta ($ USD)</label>
+        <input id="proposal-price" type="number" class="field" @bind="_price" />
+
+        <label class="label" for="proposal-message">Mensaje al cliente</label>
+        <textarea id="proposal-message" class="field" rows="3" @bind="_message"></textarea>
+
+        <button type="button" class="btn btn--primary btn--block" @onclick="Confirm">
+            Confirmar y enviar propuesta
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ServiceRequest Request { get; set; } = default!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private int _price;
+    private string _message = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _price = Request.Budget;
+        _message = $"Hola {Request.ClientName.Split(' ')[0]}, cuento con experiencia y herramientas para resolver este problema hoy mismo en el horario solicitado.";
+    }
+
+    private Task Close() => OnClose.InvokeAsync();
+
+    private async Task Confirm()
+    {
+        Request.Applied = true;
+        Request.ProposalsCount += 1;
+        Toast.Show("¡Propuesta enviada con éxito al cliente!");
+        await OnClose.InvokeAsync();
+    }
+}

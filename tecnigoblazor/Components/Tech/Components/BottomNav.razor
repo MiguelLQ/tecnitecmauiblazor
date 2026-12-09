@@ -1,0 +1,61 @@
+@implements IDisposable
+@inject NavigationManager Nav
+@inject TechSession Session
+
+<nav class="bottom-nav" aria-label="Navegación principal">
+    <div class="bottom-nav__grid">
+        @foreach (var item in Items)
+        {
+            var active = IsActive(item.Href);
+            <a href="@item.Href" class="nav-item @(active ? "nav-item--active" : "")" aria-current="@(active ? "page" : null)">
+                <span class="nav-item__icon">
+                    <Icon Name="@item.Icon" Size="18" />
+                    @if (item.Badge is not null)
+                    {
+                        <span class="nav-badge">@item.Badge</span>
+                    }
+                </span>
+                <span class="nav-item__label">@item.Label</span>
+            </a>
+        }
+    </div>
+</nav>
+
+@code {
+    private record NavItem(string Href, string Label, string Icon, string? Badge = null);
+
+    private List<NavItem> Items => new()
+    {
+        new("/", "Inicio", "layout-dashboard"),
+        new("/oportunidades", "Oportunidades", "search", Session.Requests.Count.ToString()),
+        new("/trabajos", "Trabajos", "briefcase"),
+        new("/mensajes", "Mensajes", "message-circle", "1"),
+        new("/perfil", "Perfil", "user-check")
+    };
+
+    private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
+
+    protected override void OnInitialized() => Nav.LocationChanged += HandleLocationChanged;
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= HandleLocationChanged;
+
+    private bool IsActive(string href)
+    {
+        if (href == "/")
+        {
+            return Path.Length == 0;
+        }
+
+        var target = href.TrimStart('/');
+
+        if (target == "oportunidades")
+        {
+            return Path.StartsWith("oportunidades") || Path.StartsWith("solicitud");
+        }
+
+        return Path.StartsWith(target);
+    }
+}

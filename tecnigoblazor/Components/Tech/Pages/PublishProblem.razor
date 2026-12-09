@@ -1,0 +1,121 @@
+@page "/cliente/publicar"
+@inject ClientSession Client
+@inject ToastService Toast
+@inject NavigationManager Nav
+
+<PageTitle>TecniGo — Publicar un problema</PageTitle>
+
+<div class="screen screen--white">
+    <header class="publish-head">
+        <a class="icon-btn icon-btn--gray" href="/cliente" aria-label="Volver">
+            <Icon Name="arrow-left" Size="18" />
+        </a>
+        <div class="publish-head__title">
+            <h1>Publicar un problema</h1>
+            <p>Tiempo estimado: 1 min 30 seg</p>
+        </div>
+        <span style="width:38px"></span>
+    </header>
+
+    <div class="publish-form">
+        <div>
+            <label class="label" for="publish-category">1. Categoría del servicio</label>
+            <select id="publish-category" class="field" @bind="Client.CategoryId">
+                @foreach (var category in TechData.Categories)
+                {
+                    <option value="@category.Id">@category.Name</option>
+                }
+            </select>
+        </div>
+
+        <div>
+            <label class="label" for="publish-title">2. Título corto del problema</label>
+            <input id="publish-title" class="field" type="text"
+                   @bind="Client.Title"
+                   placeholder="Ej. Laptop no enciende tras corte de luz" />
+        </div>
+
+        <div>
+            <label class="label" for="publish-desc">3. Descripción detallada</label>
+            <textarea id="publish-desc" class="field" rows="3"
+                      @bind="Client.Description"
+                      placeholder="Explica qué ocurrió, marca/modelo del equipo o si muestra algún mensaje de error..."></textarea>
+        </div>
+
+        <div>
+            <div class="section-head" style="margin-bottom:6px">
+                <label class="label" style="margin:0">4. Fotografías del problema</label>
+                <span class="section-sub">Ayuda al diagnóstico</span>
+            </div>
+            <div class="photo-row">
+                <button type="button" class="photo-add" @onclick="AddPhoto">
+                    <Icon Name="camera" Size="20" />
+                    <span>+ Añadir</span>
+                </button>
+                @for (var i = 0; i < Client.Photos.Count; i++)
+                {
+                    var index = i;
+                    <span class="photo-thumb">
+                        <img src="@Client.Photos[index]" alt="Foto del problema" />
+                        <button type="button" class="photo-remove" @onclick="() => Client.RemovePhoto(index)" aria-label="Quitar foto">✕</button>
+                    </span>
+                }
+            </div>
+        </div>
+
+        <div>
+            <label class="label">5. Ubicación del domicilio</label>
+            <div class="map-preview">
+                <svg viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true">
+                    <rect width="360" height="120" fill="#E2E8F0" />
+                    <path d="M0 35 H360 M0 85 H360 M90 0 V120 M240 0 V120" stroke="#FFFFFF" stroke-width="10" />
+                    <path d="M30 0 L180 120" stroke="#CBD5E1" stroke-width="6" />
+                    <rect x="105" y="45" width="120" height="30" rx="6" fill="#DBEAFE" />
+                </svg>
+                <span class="gps-pill">
+                    <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación exacta fijada</span>
+                </span>
+            </div>
+            <input class="field" type="text" @bind="Client.Address" />
+        </div>
+
+        <div class="form-row">
+            <div>
+                <label class="label" for="publish-date">6. Fecha y horario</label>
+                <select id="publish-date" class="field" @bind="Client.Date">
+                    <option value="Hoy, Lo antes posible">Hoy, Lo antes posible</option>
+                    <option value="Hoy, 4:30 PM">Hoy, 4:30 PM</option>
+                    <option value="Mañana, 9:00 AM">Mañana, 9:00 AM</option>
+                    <option value="Mañana, 3:00 PM">Mañana, 3:00 PM</option>
+                </select>
+            </div>
+            <div>
+                <label class="label" for="publish-budget">Presupuesto (Opcional)</label>
+                <div class="money-field">
+                    <span>$</span>
+                    <input id="publish-budget" class="field" type="number" @bind="Client.Budget" />
+                </div>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Publish" style="margin-top:4px">
+            <Icon Name="send" Size="16" />
+            <span>Publicar solicitud</span>
+        </button>
+    </div>
+</div>
+
+@code {
+    private void AddPhoto()
+    {
+        Client.AddSamplePhoto();
+        Toast.Show("Fotografía adjuntada correctamente");
+    }
+
+    private void Publish()
+    {
+        Client.Publish();
+        Toast.Show("¡Solicitud publicada! Notificando a 14 técnicos cercanos...");
+        Nav.NavigateTo("/cliente");
+    }
+}
