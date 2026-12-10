@@ -1,0 +1,203 @@
+﻿@page "/login"
+@inject NavigationManager Navigation
+
+<PageTitle>TekniTek — Iniciar sesión</PageTitle>
+
+<div class="login-screen">
+
+    <div class="login-content">
+
+        <!-- ENCABEZADO -->
+        <div class="login-topbar">
+            <button class="login-back"
+                    type="button"
+                    @onclick="Volver">
+                <span>←</span>
+            </button>
+
+            <span class="login-brand">
+                Tekni<span>Tek</span>
+            </span>
+
+            <div class="login-top-space"></div>
+        </div>
+
+        <!-- TÍTULO -->
+        <div class="login-heading">
+            <h1>¡Bienvenido de nuevo!</h1>
+            <p>Ingresa con tu correo electrónico para continuar.</p>
+        </div>
+
+        <!-- SELECTOR DE USUARIO -->
+        <div class="login-role-selector">
+
+            <button type="button"
+                    class="login-role @(EsCliente ? "active-client" : "")"
+                    @onclick="SeleccionarCliente">
+                <span>♙</span>
+                Soy Cliente
+            </button>
+
+            <button type="button"
+                    class="login-role @(EsTecnico ? "active-tech" : "")"
+                    @onclick="SeleccionarTecnico">
+                <span>⚒</span>
+                Soy Técnico
+            </button>
+
+        </div>
+
+        <!-- FORMULARIO -->
+        <EditForm Model="Formulario" OnValidSubmit="IniciarSesion">
+
+            <DataAnnotationsValidator />
+
+            <div class="login-field">
+                <label>Correo electrónico</label>
+
+                <div class="login-input-wrapper">
+                    <span class="login-input-icon">✉</span>
+
+                    <InputText class="login-input"
+                               type="email"
+                               @bind-Value="Formulario.Email"
+                               placeholder="tu@correo.com" />
+                </div>
+
+                <ValidationMessage For="@(() => Formulario.Email)" />
+            </div>
+
+            <div class="login-field">
+
+                <div class="login-password-heading">
+                    <label>Contraseña</label>
+
+                    <button type="button"
+                            class="login-forgot"
+                            @onclick="RecuperarClave">
+                        ¿Olvidaste tu clave?
+                    </button>
+                </div>
+
+                <div class="login-input-wrapper">
+                    <span class="login-input-icon">🔒</span>
+
+                    <InputText class="login-input"
+                               type="@(MostrarClave ? "text" : "password")"
+                               @bind-Value="Formulario.Password"
+                               placeholder="Ingresa tu contraseña" />
+
+                    <button type="button"
+                            class="login-eye"
+                            @onclick="CambiarVisibilidad">
+                        @(MostrarClave ? "◉" : "◎")
+                    </button>
+                </div>
+
+                <ValidationMessage For="@(() => Formulario.Password)" />
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Mensaje))
+            {
+                <div class="login-message">
+                    @Mensaje
+                </div>
+            }
+
+            <!-- BOTÓN INGRESAR -->
+            <button type="submit"
+                    class="login-submit @(EsCliente ? "client-button" : "tech-button")">
+                Iniciar sesión como @(EsCliente ? "Cliente" : "Técnico")
+                <span>→</span>
+            </button>
+
+        </EditForm>
+
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+    <div class="login-footer">
+        <p>
+            ¿Aún no tienes cuenta en TekniTek?
+
+            <button type="button" @onclick="IrRegistro">
+                Regístrate con tu correo
+            </button>
+        </p>
+    </div>
+
+</div>
+
+@code {
+
+    private bool EsCliente = true;
+    private bool MostrarClave = false;
+    private string Mensaje = "";
+
+    private LoginModel Formulario = new();
+
+    private void SeleccionarCliente()
+    {
+        EsCliente = true;
+        Mensaje = "";
+    }
+
+    private void SeleccionarTecnico()
+    {
+        EsCliente = false;
+        Mensaje = "";
+    }
+
+    private void CambiarVisibilidad()
+    {
+        MostrarClave = !MostrarClave;
+    }
+
+    private void Volver()
+    {
+        Navigation.NavigateTo("/");
+    }
+
+    private void IrRegistro()
+    {
+        Navigation.NavigateTo("/registro");
+    }
+
+    private void RecuperarClave()
+    {
+        Mensaje = "La recuperación de contraseña estará disponible próximamente.";
+    }
+
+    private void IniciarSesion()
+    {
+        // Navegación de demostración.
+        // La autenticación real se implementará posteriormente.
+
+        if (EsCliente)
+        {
+            Navigation.NavigateTo("/dashboard-cliente");
+        }
+        else
+        {
+            Navigation.NavigateTo("/panel-tecnico");
+        }
+    }
+
+    public class LoginModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(
+            ErrorMessage = "Ingresa tu correo electrónico.")]
+
+        [System.ComponentModel.DataAnnotations.EmailAddress(
+            ErrorMessage = "Ingresa un correo válido.")]
+
+        public string Email { get; set; } = "";
+
+        [System.ComponentModel.DataAnnotations.Required(
+            ErrorMessage = "Ingresa tu contraseña.")]
+
+        public string Password { get; set; } = "";
+    }
+
+    private bool EsTecnico => !EsCliente;
+}

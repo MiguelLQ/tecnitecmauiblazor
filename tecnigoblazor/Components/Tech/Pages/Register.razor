@@ -1,0 +1,305 @@
+﻿@page "/registro"
+
+@using System.ComponentModel.DataAnnotations
+@inject NavigationManager Navigation
+
+<div class="register-screen">
+
+    <!-- Encabezado -->
+    <header class="register-header">
+        <button type="button" class="register-back" @onclick="Volver">
+            <svg viewBox="0 0 24 24">
+                <path d="m15 18-6-6 6-6" />
+            </svg>
+        </button>
+
+        <div class="register-header-title">
+            <h1>Crear cuenta en TekniTek</h1>
+            <p>Registro rápido con correo electrónico</p>
+        </div>
+
+        <div class="register-header-space"></div>
+    </header>
+
+    <main class="register-content">
+
+        <!-- Selector de tipo de cuenta -->
+        <div class="register-role-selector">
+
+            <button type="button"
+                    class="register-role-btn @(EsCliente ? "client-active" : "")"
+                    @onclick='() => CambiarRol("client")'>
+
+                <svg viewBox="0 0 24 24">
+                    <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z" />
+                </svg>
+
+                Cuenta Cliente
+            </button>
+
+            <button type="button"
+                    class="register-role-btn @(EsTecnico ? "tech-active" : "")"
+                    @onclick='() => CambiarRol("tech")'>
+
+                <svg viewBox="0 0 24 24">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a6 6 0 0 1-7.9 7.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a6 6 0 0 1 7.9-7.9z" />
+                </svg>
+
+                Cuenta Técnico
+            </button>
+
+        </div>
+
+        <EditForm Model="@Formulario" OnValidSubmit="@Registrar">
+            <DataAnnotationsValidator />
+
+            <div class="register-fields">
+
+                <!-- Nombre completo -->
+                <div class="register-field">
+                    <label>Nombre completo *</label>
+
+                    <InputText @bind-Value="Formulario.Nombre"
+                               placeholder="@(EsCliente ? "Ej. Valeria Quispe" : "Ej. Ing. Luis Huamán")"
+                               class="register-input" />
+
+                    <ValidationMessage For="@(() => Formulario.Nombre)" />
+                </div>
+
+                <!-- Correo electrónico -->
+                <div class="register-field">
+                    <label>Correo electrónico *</label>
+
+                    <div class="register-input-icon">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path d="m3 7 9 6 9-6" />
+                        </svg>
+
+                        <InputText @bind-Value="Formulario.Correo"
+                                   type="email"
+                                   placeholder="nombre@correo.com"
+                                   class="register-input with-icon" />
+                    </div>
+
+                    <ValidationMessage For="@(() => Formulario.Correo)" />
+                </div>
+
+                <!-- Teléfono -->
+                <div class="register-field">
+                    <label>Teléfono / WhatsApp *</label>
+
+                    <InputText @bind-Value="Formulario.Telefono"
+                               type="tel"
+                               placeholder="+51 999 888 777"
+                               class="register-input" />
+
+                    <ValidationMessage For="@(() => Formulario.Telefono)" />
+                </div>
+
+                @if (EsCliente)
+                {
+                    <!-- Dirección del cliente -->
+                    <div class="register-field">
+                        <label>Dirección principal de atención</label>
+
+                        <InputText @bind-Value="Formulario.Direccion"
+                                   placeholder="Av. / Jr. / Distrito"
+                                   class="register-input" />
+                    </div>
+                }
+                else
+                {
+                    <!-- Experiencia y cobertura del técnico -->
+                    <div class="register-two-columns">
+
+                        <div class="register-field">
+                            <label>Años experiencia</label>
+
+                            <InputNumber @bind-Value="Formulario.Experiencia"
+                                         min="1"
+                                         max="40"
+                                         class="register-input" />
+                        </div>
+
+                        <div class="register-field">
+                            <label>Cobertura (km)</label>
+
+                            <InputNumber @bind-Value="Formulario.Cobertura"
+                                         min="2"
+                                         max="50"
+                                         class="register-input" />
+                        </div>
+
+                    </div>
+
+                    <!-- Especialidades -->
+                    <div class="register-field">
+                        <label>Selecciona tus especialidades</label>
+
+                        <div class="register-specialties">
+                            @foreach (var item in Especialidades)
+                            {
+                                <button type="button"
+                                        class="register-chip @(Formulario.Especialidades.Contains(item.Name) ? "selected" : "")"
+                                        @onclick="() => AlternarEspecialidad(item.Name)">
+
+                                    @(Formulario.Especialidades.Contains(item.Name) ? "✓ " : "+ ")
+                                    @item.Short
+                                </button>
+                            }
+                        </div>
+
+                        @if (Formulario.Especialidades.Count == 0)
+                        {
+                            <span class="register-validation">
+                                Selecciona al menos una especialidad.
+                            </span>
+                        }
+                    </div>
+                }
+
+                <!-- Contraseña -->
+                <div class="register-field">
+                    <label>Crea una contraseña *</label>
+
+                    <InputText @bind-Value="Formulario.Password"
+                               type="password"
+                               placeholder="Mínimo 8 caracteres"
+                               class="register-input" />
+
+                    <ValidationMessage For="@(() => Formulario.Password)" />
+                </div>
+
+                <!-- Botón de registro -->
+                <button type="submit"
+                        class="register-submit @(EsCliente ? "submit-client" : "submit-tech")">
+
+                    <svg viewBox="0 0 24 24">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                        <path d="m9 11 3 3L22 4" />
+                    </svg>
+
+                    Registrarme como @(EsCliente ? "Cliente" : "Técnico")
+                </button>
+
+            </div>
+        </EditForm>
+
+        <!-- Acceso al login -->
+        <p class="register-login">
+            ¿Ya tienes una cuenta?
+
+            <button type="button" @onclick="IrLogin">
+                Inicia sesión
+            </button>
+        </p>
+
+    </main>
+</div>
+
+@code {
+    private string Rol = "client";
+
+    private bool EsCliente => Rol == "client";
+    private bool EsTecnico => Rol == "tech";
+
+    private RegistroModel Formulario = new();
+
+    private readonly List<EspecialidadItem> Especialidades = new()
+    {
+        new("Electricidad domiciliaria", "Electricidad"),
+        new("Mantenimiento de computadoras", "Mantenimiento PC"),
+        new("Formateo e instalación de Windows", "Windows / OS"),
+        new("Instalación de programas y software", "Software"),
+        new("Reparación de laptops y PC", "Reparación Laptop"),
+        new("Instalación de impresoras", "Impresoras"),
+        new("Instalación de redes y WiFi", "Redes y WiFi"),
+        new("Configuración de routers", "Routers"),
+        new("Mantenimiento de equipos electrónicos", "Electrónica"),
+        new("Instalación de cámaras de seguridad", "Cámaras CCTV"),
+        new("Soporte técnico general", "Soporte General"),
+        new("Otros servicios técnicos", "Otros Servicios")
+    };
+
+    // Cambiar entre cuenta Cliente y Técnico
+    private void CambiarRol(string nuevoRol)
+    {
+        if (nuevoRol != "client" && nuevoRol != "tech")
+            return;
+
+        Rol = nuevoRol;
+    }
+
+    // Seleccionar o quitar especialidades
+    private void AlternarEspecialidad(string nombre)
+    {
+        if (Formulario.Especialidades.Contains(nombre))
+        {
+            Formulario.Especialidades.Remove(nombre);
+        }
+        else
+        {
+            Formulario.Especialidades.Add(nombre);
+        }
+    }
+
+    // Regresar a bienvenida
+    private void Volver()
+    {
+        Navigation.NavigateTo("/");
+    }
+
+    // Ir al inicio de sesión
+    private void IrLogin()
+    {
+        Navigation.NavigateTo("/login");
+    }
+
+    // Registro de demostración
+    private void Registrar()
+    {
+        if (EsTecnico && Formulario.Especialidades.Count == 0)
+            return;
+
+        // Navegación de demostración.
+        // Todavía no registra usuarios en una base de datos.
+        if (EsCliente)
+        {
+            Navigation.NavigateTo("/dashboard-cliente");
+        }
+        else
+        {
+            Navigation.NavigateTo("/panel-tecnico");
+        }
+    }
+
+    public class RegistroModel
+    {
+        [Required(ErrorMessage = "Ingresa tu nombre completo.")]
+        public string Nombre { get; set; } = "";
+
+        [Required(ErrorMessage = "Ingresa tu correo electrónico.")]
+        [EmailAddress(ErrorMessage = "Ingresa un correo válido.")]
+        public string Correo { get; set; } = "";
+
+        [Required(ErrorMessage = "Ingresa tu teléfono.")]
+        public string Telefono { get; set; } = "";
+
+        public string Direccion { get; set; } = "";
+
+        [Range(1, 40)]
+        public int Experiencia { get; set; } = 1;
+
+        [Range(2, 50)]
+        public int Cobertura { get; set; } = 10;
+
+        [Required(ErrorMessage = "Crea una contraseña.")]
+        [MinLength(8, ErrorMessage = "La contraseña debe tener mínimo 8 caracteres.")]
+        public string Password { get; set; } = "";
+
+        public List<string> Especialidades { get; set; } = new();
+    }
+
+    public record EspecialidadItem(string Name, string Short);
+}

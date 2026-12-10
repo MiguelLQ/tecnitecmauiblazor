@@ -1,0 +1,179 @@
+﻿@page "/"
+@inject NavigationManager Navigation
+
+<PageTitle>TekniTek — Bienvenida</PageTitle>
+
+<div class="welcome-screen">
+
+    <!-- ENCABEZADO -->
+    <header class="welcome-header">
+        <div class="brand">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8Z"
+                          fill="currentColor" />
+                </svg>
+            </div>
+            <span>Tekni<span class="brand-blue">Tek</span></span>
+        </div>
+
+        <span class="support-badge">24/7 Soporte</span>
+    </header>
+
+    <!-- ILUSTRACIÓN -->
+    <section class="welcome-illustration">
+
+        <div class="illustration-glow"></div>
+
+        <svg viewBox="0 0 260 230" class="technician-svg">
+
+            <rect x="46" y="22" width="168" height="168"
+                  rx="46" class="radar-frame" />
+
+            <rect x="46" y="22" width="168" height="168"
+                  rx="46" fill="#2563EB" />
+
+            <circle cx="130" cy="106" r="64"
+                    fill="#EFF6FF"
+                    stroke="#FFFFFF"
+                    stroke-width="4" />
+
+            <!-- CUERPO -->
+            <path d="M84 156C84 136 104 126 130 126
+            C156 126 176 136 176 156V162H84Z"
+                  fill="#1D4ED8" />
+
+            <!-- CARA -->
+            <rect x="104" y="76" width="52" height="56"
+                  rx="24" fill="#FED7AA" />
+
+            <circle cx="120" cy="103" r="3" fill="#172554" />
+            <circle cx="140" cy="103" r="3" fill="#172554" />
+
+            <path d="M123 114C126 118 134 118 137 114"
+                  stroke="#172554"
+                  stroke-width="3"
+                  stroke-linecap="round" />
+
+            <!-- GORRA -->
+            <path d="M102 89C102 74 114 65 130 65
+            C146 65 158 74 158 89H102Z"
+                  fill="#172554" />
+
+            <rect x="98" y="87" width="68" height="6.5"
+                  rx="3.2" fill="#2563EB" />
+
+            <!-- LAPTOP -->
+            <polygon points="98,136 162,136 174,102 86,102"
+                     fill="#60A5FA"
+                     fill-opacity=".22" />
+
+            <rect x="96" y="134" width="68" height="42"
+                  rx="8" fill="#172554"
+                  stroke="#FFFFFF"
+                  stroke-width="2.5" />
+
+            <circle cx="130" cy="155" r="6.5"
+                    fill="#EFF6FF" />
+
+            <rect x="88" y="175" width="84" height="7"
+                  rx="3.5" fill="#DBEAFE"
+                  stroke="#172554"
+                  stroke-width="1.8" />
+
+            <!-- WIFI -->
+            <g transform="translate(46,82)">
+                <circle r="17" fill="#FFFFFF"
+                        stroke="#2563EB" stroke-width="2.2" />
+                <path d="M-7 -1C-3 -5 3 -5 7 -1
+                M-4 2.5C-2 .5 2 .5 4 2.5"
+                      stroke="#2563EB"
+                      stroke-width="2.2"
+                      stroke-linecap="round" />
+            </g>
+
+            <!-- RAYO -->
+            <g transform="translate(214,128)">
+                <circle r="16" fill="#172554"
+                        stroke="#FFFFFF" stroke-width="2.2" />
+                <path d="M1.5 -7L-4.5 1H-.5L-1.5 7
+                L4.5 -1H.5L1.5 -7Z"
+                      fill="#60A5FA" />
+            </g>
+
+            <!-- VERIFICADO -->
+            <g transform="translate(198,38)">
+                <circle r="22" fill="#16A34A"
+                        stroke="#FFFFFF" stroke-width="4.5" />
+                <path d="M-8 0L-2 6L9 -6"
+                      stroke="#FFFFFF"
+                      stroke-width="4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round" />
+            </g>
+
+        </svg>
+    </section>
+
+    <!-- PRESENTACIÓN -->
+    <section class="welcome-text">
+
+        <div class="verified-badge">
+            <span>✓</span>
+            Técnicos verificados cerca de ti
+        </div>
+
+        <h1>
+            Soluciones técnicas
+            <span>a un clic</span>
+        </h1>
+
+        <p>
+            Conecta al instante con especialistas en laptops,
+            redes, electricidad y cámaras a domicilio.
+        </p>
+
+    </section>
+
+    <!-- BOTONES -->
+    <footer class="welcome-actions">
+
+        <button class="btn-primary"
+                @onclick="CrearCuenta">
+            <span>＋</span>
+            Crear cuenta gratis
+        </button>
+
+        <button class="btn-secondary"
+                @onclick="IniciarSesion">
+            <span>↪</span>
+            Iniciar sesión
+        </button>
+
+        <button class="btn-explore"
+                @onclick="Explorar">
+            Explorar prototipo sin contraseña →
+        </button>
+
+    </footer>
+
+</div>
+
+@code {
+
+    private void CrearCuenta()
+    {
+        Navigation.NavigateTo("/registro");
+    }
+
+    private void IniciarSesion()
+    {
+        Navigation.NavigateTo("/login");
+    }
+
+    private void Explorar()
+    {
+        Navigation.NavigateTo("/panel-tecnico");
+    }
+
+}
