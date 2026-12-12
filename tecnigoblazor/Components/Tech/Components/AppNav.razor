@@ -18,7 +18,7 @@
 @code {
     private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
 
-    private bool HideNav => Path is "cliente/publicar" or "cliente/calificar";
+    private bool HideNav => Path is "" or "cliente/publicar" or "cliente/calificar";
 
     protected override void OnInitialized()
     {

@@ -1,204 +1,427 @@
-
-
-/* =====================================
-   PANTALLA 1 - BIENVENIDA TEKNITEK
-===================================== */
+/* ==========================================
+   BIENVENIDA V6 - HERO ANIMADO
+========================================== */
 
 .welcome-screen {
-    min-height: 100vh;
-    width: 100%;
-    padding: 25px 24px 35px;
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: 12px 24px 28px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    overflow-x: hidden;
-    background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 100%);
-    font-family: 'Inter', sans-serif;
-    box-sizing: border-box;
+    justify-content: space-between;
+    align-items: stretch;
+    overflow: hidden;
+    background: linear-gradient( 180deg, #eff6ff 0%, #ffffff 42%, #ffffff 100% );
 }
 
 .welcome-header {
     width: 100%;
     max-width: 430px;
+    margin: 0 auto;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 25px;
+    justify-content: space-between;
 }
 
 .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 23px;
+    gap: 8px;
+    font-size: 20px;
     font-weight: 800;
+    letter-spacing: -0.6px;
     color: #172554;
 }
 
 .brand-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
-    background: #2563EB;
+    width: 36px;
+    height: 36px;
+    border-radius: 15px;
+    background: #2563eb;
     color: white;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 5px 14px rgba(37, 99, 235, .2);
 }
 
     .brand-icon svg {
-        width: 23px;
-        height: 23px;
+        width: 17px;
+        height: 17px;
     }
 
 .brand-blue {
-    color: #2563EB;
+    color: #2563eb;
 }
 
 .support-badge {
-    background: white;
-    color: #2563EB;
-    border: 1px solid #DBEAFE;
-    padding: 8px 12px;
+    padding: 6px 11px;
     border-radius: 30px;
-    font-size: 12px;
+    background: white;
+    border: 1px solid #dbeafe;
+    color: #2563eb;
+    font-size: 11px;
     font-weight: 700;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
 }
 
+/* HERO */
+
 .welcome-illustration {
-    width: 100%;
-    max-width: 300px;
     position: relative;
+    width: 100%;
+    max-width: 340px;
+    height: 268px;
+    margin: 8px auto;
     display: flex;
-    justify-content: center;
     align-items: center;
-    margin: 5px auto 20px;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
 .illustration-glow {
     position: absolute;
-    width: 180px;
-    height: 180px;
-    background: #BFDBFE;
-    filter: blur(55px);
-    opacity: .65;
+    width: 240px;
+    height: 240px;
     border-radius: 50%;
+    background: linear-gradient( 135deg, rgba(147, 197, 253, .4), rgba(186, 230, 253, .3), rgba(167, 243, 208, .25) );
+    filter: blur(30px);
 }
 
-.technician-svg {
-    width: 100%;
-    max-width: 260px;
-    position: relative;
-    z-index: 1;
-    overflow: visible;
+.hero-orbit-outer,
+.hero-orbit-inner {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
 }
 
-.radar-frame {
-    fill: none;
-    stroke: #60A5FA;
-    stroke-width: 3;
-    opacity: .7;
-    animation: radarPulse 2.5s infinite;
+.hero-orbit-outer {
+    width: 244px;
+    height: 244px;
+    border: 1px dashed rgba(96, 165, 250, .8);
+    animation: orbitPulse 4s ease-in-out infinite;
 }
 
-@keyframes radarPulse {
+.hero-orbit-inner {
+    width: 186px;
+    height: 186px;
+    border: 1px solid rgba(147, 197, 253, .5);
+}
+
+@keyframes orbitPulse {
     0%, 100% {
-        opacity: .25;
         transform: scale(1);
-        transform-origin: center;
+        opacity: .7;
     }
 
     50% {
-        opacity: .9;
-        transform: scale(1.04);
-        transform-origin: center;
+        transform: scale(1.035);
+        opacity: 1;
     }
 }
+
+/* ÓRBITA DE HERRAMIENTAS */
+
+.hero-orbit-ring {
+    position: absolute;
+    width: 244px;
+    height: 244px;
+    border-radius: 50%;
+    animation: orbitRotate 24s linear infinite;
+}
+
+@keyframes orbitRotate {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.orbit-item {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+}
+
+.orbit-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .1);
+    border: 1px solid #dbeafe;
+    animation: orbitCounterRotate 24s linear infinite;
+}
+
+@keyframes orbitCounterRotate {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(-360deg);
+    }
+}
+
+.orbit-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.orbit-white {
+    background: white;
+    color: #2563eb;
+}
+
+.orbit-dark {
+    background: #172554;
+    color: #7dd3fc;
+    border-color: #334155;
+}
+
+.orbit-blue {
+    background: #2563eb;
+    color: white;
+    border-color: #60a5fa;
+}
+
+.orbit-amber {
+    color: #f59e0b;
+}
+
+.orbit-rose {
+    color: #f43f5e;
+}
+
+.orbit-green {
+    color: #16a34a;
+}
+
+.orbit-wrench {
+    top: -5px;
+    left: 102px;
+}
+
+.orbit-laptop {
+    top: 36px;
+    right: 2px;
+}
+
+.orbit-zap {
+    bottom: 36px;
+    right: 2px;
+}
+
+.orbit-camera {
+    bottom: -5px;
+    left: 102px;
+}
+
+.orbit-wifi {
+    bottom: 36px;
+    left: 2px;
+}
+
+.orbit-settings {
+    top: 36px;
+    left: 2px;
+}
+
+/* PERSONAJE CENTRAL */
+
+.hero-center-float {
+    position: relative;
+    z-index: 2;
+    animation: heroFloat 3.5s ease-in-out infinite;
+}
+
+.technician-svg {
+    width: 162px;
+    height: 162px;
+    display: block;
+    filter: drop-shadow(0 8px 10px rgba(30, 64, 175, .16));
+}
+
+@keyframes heroFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-7px);
+    }
+}
+
+.hero-verified {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #16a34a;
+    color: white;
+    border: 3.5px solid white;
+    box-shadow: 0 5px 12px rgba(15, 23, 42, .15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+    .hero-verified svg {
+        width: 21px;
+        height: 21px;
+    }
+
+/* PRESENTACIÓN */
 
 .welcome-text {
     width: 100%;
     max-width: 390px;
+    margin: 0 auto;
+    padding: 0 8px;
     text-align: center;
 }
 
 .verified-badge {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 8px 13px;
-    background: #DCFCE7;
-    color: #15803D;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
     border-radius: 30px;
+    background: #ecfdf5;
+    color: #16a34a;
     font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 17px;
+    font-weight: 600;
 }
 
+    .verified-badge svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+    }
+
 .welcome-text h1 {
-    font-size: clamp(29px, 7vw, 39px);
+    margin: 10px 0 8px;
+    color: #172554;
+    font-size: 26px;
     line-height: 1.15;
     font-weight: 800;
-    letter-spacing: -1.3px;
-    color: #172554;
-    margin: 0 0 15px;
+    letter-spacing: -.7px;
 }
 
     .welcome-text h1 span {
-        display: block;
-        color: #2563EB;
+        color: #2563eb;
     }
 
 .welcome-text p {
-    font-size: 14px;
-    line-height: 1.7;
-    color: #64748B;
-    margin: 0 auto;
-    max-width: 340px;
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.65;
 }
+
+/* BOTONES */
 
 .welcome-actions {
     width: 100%;
-    max-width: 390px;
+    max-width: 430px;
+    margin: 16px auto 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-top: 27px;
+    gap: 10px;
 }
 
     .welcome-actions button {
         width: 100%;
-        min-height: 53px;
-        border-radius: 15px;
-        font-family: inherit;
-        font-size: 14px;
+        min-height: 48px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        font-size: 13px;
         font-weight: 700;
         cursor: pointer;
-        transition: transform .2s ease, opacity .2s ease;
+        transition: transform .2s ease, background .2s ease;
     }
 
         .welcome-actions button:active {
-            transform: scale(.98);
+            transform: scale(.97);
         }
 
-.btn-primary {
-    background: #2563EB;
-    color: white;
-    border: none;
-    box-shadow: 0 7px 18px rgba(37, 99, 235, .2);
-}
+        .welcome-actions button svg {
+            width: 17px;
+            height: 17px;
+            flex-shrink: 0;
+        }
 
-.btn-secondary {
-    background: white;
-    color: #172554;
-    border: 1px solid #DBEAFE;
-}
+    .welcome-actions .btn-primary {
+        background: #2563eb;
+        color: white;
+        border: none;
+        box-shadow: 0 6px 15px rgba(37, 99, 235, .2);
+    }
 
-.btn-explore {
-    background: transparent;
-    color: #2563EB;
-    border: none;
-    min-height: 40px !important;
+        .welcome-actions .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+    .welcome-actions .btn-secondary {
+        background: white;
+        color: #172554;
+        border: 1px solid #e2e8f0;
+    }
+
+        .welcome-actions .btn-secondary svg {
+            color: #2563eb;
+        }
+
+    .welcome-actions .btn-explore {
+        min-height: 30px;
+        padding: 4px;
+        background: transparent;
+        color: #94a3b8;
+        border: none;
+        font-size: 11px;
+    }
+
+        .welcome-actions .btn-explore:hover {
+            color: #2563eb;
+        }
+
+/* PANTALLAS DE POCA ALTURA */
+
+@media (max-height: 700px) {
+    .welcome-screen {
+        padding-top: 8px;
+        padding-bottom: 14px;
+    }
+
+    .welcome-illustration {
+        height: 220px;
+        transform: scale(.85);
+        margin: -5px auto;
+    }
+
+    .welcome-text h1 {
+        font-size: 23px;
+    }
+
+    .welcome-actions {
+        margin-top: 10px;
+        gap: 7px;
+    }
+
+        .welcome-actions button {
+            min-height: 43px;
+        }
 }
 
 @media (max-height: 700px) {
@@ -470,7 +693,7 @@
     width: 100%;
     max-width: 430px;
     margin: 25px auto 0;
-    padding-top: 18px;
+    padding-top: 25px;
     border-top: 1px solid #F1F5F9;
     text-align: center;
 }
@@ -492,7 +715,17 @@
         font-weight: 800;
         cursor: pointer;
     }
+.login-eye svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
 
+.login-input-icon svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
 @media (max-height: 650px) {
     .login-screen {
         padding-top: 12px;

@@ -3,21 +3,53 @@
 @inject ClientSession Client
 
 <nav class="bottom-nav" aria-label="Navegación del cliente">
-    <div class="bottom-nav__grid bottom-nav__grid--4">
+
+    <svg class="tabbar-svg-surface"
+         viewBox="0 0 390 76"
+         preserveAspectRatio="none"
+         aria-hidden="true">
+        <path d="@CurvePath" fill="#FFFFFF" />
+    </svg>
+
+    <div class="bottom-nav__items bottom-nav__items--4">
+
         @foreach (var item in Items)
         {
             var active = IsActive(item.Href);
-            <a href="@item.Href" class="nav-item @(active ? "nav-item--active" : "")" aria-current="@(active ? "page" : null)">
-                <span class="nav-item__icon">
-                    <Icon Name="@item.Icon" Size="20" />
-                    @if (item.Badge is not null)
-                    {
-                        <span class="nav-badge nav-badge--blue">@item.Badge</span>
-                    }
-                </span>
-                <span class="nav-item__label">@item.Label</span>
+
+            <a @key="item.Href"
+               href="@item.Href"
+               class="bottom-nav__item @(active ? "bottom-nav__item--active" : "")"
+               aria-current="@(active ? "page" : null)">
+
+                @if (active)
+                {
+                    <span class="bottom-nav__bubble">
+                        <Icon Name="@item.Icon" Size="22" />
+                    </span>
+
+                    <span class="bottom-nav__label bottom-nav__label--active">
+                        @item.Label
+                    </span>
+                }
+                else
+                {
+                    <span class="bottom-nav__inactive-icon">
+                        <Icon Name="@item.Icon" Size="21" />
+
+                        @if (!string.IsNullOrWhiteSpace(item.Badge))
+                        {
+                            <span class="bottom-nav__badge">@item.Badge</span>
+                        }
+                    </span>
+
+                    <span class="bottom-nav__label">
+                        @item.Label
+                    </span>
+                }
             </a>
         }
+
     </div>
 </nav>
 
@@ -27,27 +59,86 @@
     private List<NavItem> Items => new()
     {
         new("/cliente", "Inicio", "home"),
-        new("/cliente/seguimiento", "Solicitudes", "clipboard-list", Client.Requests.Count.ToString()),
-        new("/cliente/mensajes", "Mensajes", "message-square", "2"),
+        new("/solicitudes", "Solicitudes", "clipboard-list", "1"),
+        new("/mensajes", "Mensajes", "message-square", "2"),
         new("/cliente/perfil", "Perfil", "user")
     };
 
-    private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
-
-    protected override void OnInitialized() => Nav.LocationChanged += HandleLocationChanged;
-
-    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e) =>
-        _ = InvokeAsync(StateHasChanged);
-
-    public void Dispose() => Nav.LocationChanged -= HandleLocationChanged;
+    private string Path =>
+        Nav.ToBaseRelativePath(Nav.Uri)
+           .Split('?')[0]
+           .TrimEnd('/')
+           .ToLowerInvariant();
 
     private bool IsActive(string href)
     {
-        if (href == "/cliente")
-        {
-            return Path == "cliente";
-        }
+        var target = href.TrimStart('/').ToLowerInvariant();
 
-        return Path.StartsWith(href.TrimStart('/'), StringComparison.Ordinal);
+        if (Path == target)
+            return true;
+
+        if (target == "solicitudes")
+            return Path.StartsWith("solicitudes/");
+
+        if (target == "mensajes")
+            return Path.StartsWith("mensajes/");
+
+        if (target == "cliente/perfil")
+            return Path.StartsWith("cliente/perfil");
+
+        return false;
+    }
+
+    private int ActiveIndex
+    {
+        get
+        {
+            var index = Items.FindIndex(item => IsActive(item.Href));
+            return index >= 0 ? index : 0;
+        }
+    }
+
+    private string CurvePath
+    {
+        get
+        {
+            const double width = 390;
+            const double height = 76;
+            const double topY = 18;
+            const double valleyY = 55;
+            const double shoulder = 48;
+
+            var count = Items.Count;
+            var center = (ActiveIndex + 0.5) * (width / count);
+
+            var leftStart = Math.Max(0, center - shoulder);
+            var rightEnd = Math.Min(width, center + shoulder);
+
+            return FormattableString.Invariant($@"
+                M 0,{topY}
+                L {leftStart},{topY}
+                C {center - 29},{topY} {center - 27},{valleyY} {center},{valleyY}
+                C {center + 27},{valleyY} {center + 29},{topY} {rightEnd},{topY}
+                L {width},{topY}
+                L {width},{height}
+                L 0,{height}
+                Z
+            ");
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += HandleLocationChanged;
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= HandleLocationChanged;
     }
 }

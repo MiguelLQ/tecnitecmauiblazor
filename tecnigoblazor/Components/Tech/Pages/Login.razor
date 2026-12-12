@@ -1,10 +1,10 @@
 ﻿@page "/login"
 @inject NavigationManager Navigation
+@inject TechSession Session
 
 <PageTitle>TekniTek — Iniciar sesión</PageTitle>
 
 <div class="login-screen">
-
     <div class="login-content">
 
         <!-- ENCABEZADO -->
@@ -80,7 +80,17 @@
                 </div>
 
                 <div class="login-input-wrapper">
-                    <span class="login-input-icon">🔒</span>
+                    <span class="login-input-icon">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <rect x="4" y="10" width="16" height="11" rx="2" />
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                        </svg>
+                    </span>
 
                     <InputText class="login-input"
                                type="@(MostrarClave ? "text" : "password")"
@@ -89,8 +99,31 @@
 
                     <button type="button"
                             class="login-eye"
-                            @onclick="CambiarVisibilidad">
-                        @(MostrarClave ? "◉" : "◎")
+                            @onclick="CambiarVisibilidad"
+                            aria-label="@(MostrarClave ? "Ocultar contraseña" : "Mostrar contraseña")">
+
+                        @if (MostrarClave)
+                        {
+                            <!-- OJO ABIERTO -->
+                            <svg viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        }
+                        else
+                        {
+                            <!-- OJO CERRADO -->
+                            <svg viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m3 3 18 18" />
+                                <path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.5 15.5 0 0 1-4 4.7" />
+                                <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1.3 0 2.5-.3 3.6-.8" />
+                            </svg>
+                        }
+
                     </button>
                 </div>
 
@@ -136,6 +169,8 @@
 
     private LoginModel Formulario = new();
 
+    private bool EsTecnico => !EsCliente;
+
     private void SeleccionarCliente()
     {
         EsCliente = true;
@@ -170,12 +205,13 @@
 
     private void IniciarSesion()
     {
-        // Navegación de demostración.
-        // La autenticación real se implementará posteriormente.
+        // Guardar el rol seleccionado en la sesión compartida.
+        Session.SetRole(!EsCliente);
 
+        // Navegar según el rol.
         if (EsCliente)
         {
-            Navigation.NavigateTo("/dashboard-cliente");
+            Navigation.NavigateTo("/cliente");
         }
         else
         {
@@ -187,17 +223,12 @@
     {
         [System.ComponentModel.DataAnnotations.Required(
             ErrorMessage = "Ingresa tu correo electrónico.")]
-
         [System.ComponentModel.DataAnnotations.EmailAddress(
             ErrorMessage = "Ingresa un correo válido.")]
-
         public string Email { get; set; } = "";
 
         [System.ComponentModel.DataAnnotations.Required(
             ErrorMessage = "Ingresa tu contraseña.")]
-
         public string Password { get; set; } = "";
     }
-
-    private bool EsTecnico => !EsCliente;
 }

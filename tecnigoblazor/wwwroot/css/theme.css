@@ -189,8 +189,10 @@ h1:focus-visible {
 
 .app-viewport {
     flex: 1;
+    min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    padding-bottom: calc(76px + var(--safe-bottom));
     -webkit-overflow-scrolling: touch;
     -ms-overflow-style: none;
     scrollbar-width: none;

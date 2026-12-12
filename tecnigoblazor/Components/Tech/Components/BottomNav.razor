@@ -2,60 +2,194 @@
 @inject NavigationManager Nav
 @inject TechSession Session
 
-<nav class="bottom-nav" aria-label="Navegación principal">
-    <div class="bottom-nav__grid">
-        @foreach (var item in Items)
-        {
-            var active = IsActive(item.Href);
-            <a href="@item.Href" class="nav-item @(active ? "nav-item--active" : "")" aria-current="@(active ? "page" : null)">
-                <span class="nav-item__icon">
-                    <Icon Name="@item.Icon" Size="18" />
-                    @if (item.Badge is not null)
+
+@if (MostrarBarra)
+{
+
+    <nav class="bottom-nav" aria-label="Navegación principal">
+
+        <svg class="tabbar-svg-surface"
+             viewBox="0 0 390 76"
+             preserveAspectRatio="none"
+             aria-hidden="true">
+            <path d="@CurvePath" fill="#FFFFFF" />
+        </svg>
+
+        <div class="bottom-nav__items @(Session.IsClient ? "bottom-nav__items--4" : "bottom-nav__items--5")">
+
+            @foreach (var item in Items)
+            {
+                var active = IsActive(item);
+
+                <a @key="item.Href"
+                   href="@item.Href"
+                   class="bottom-nav__item @(active ? "bottom-nav__item--active" : "")"
+                   aria-current="@(active ? "page" : null)">
+
+                    @if (active)
                     {
-                        <span class="nav-badge">@item.Badge</span>
+                        <span class="bottom-nav__bubble">
+                            <Icon Name="@item.Icon" Size="22" />
+                        </span>
+
+                        <span class="bottom-nav__label bottom-nav__label--active">
+                            @item.Label
+                        </span>
                     }
-                </span>
-                <span class="nav-item__label">@item.Label</span>
-            </a>
-        }
-    </div>
-</nav>
+                    else
+                    {
+                        <span class="bottom-nav__inactive-icon">
+                            <Icon Name="@item.Icon" Size="21" />
+
+                            @if (!string.IsNullOrWhiteSpace(item.Badge))
+                            {
+                                <span class="bottom-nav__badge">
+                                    @item.Badge
+                                </span>
+                            }
+                        </span>
+
+                        <span class="bottom-nav__label">
+                            @item.Label
+                        </span>
+                    }
+                </a>
+            }
+
+        </div>
+    </nav>
+}
 
 @code {
-    private record NavItem(string Href, string Label, string Icon, string? Badge = null);
+    private record NavItem(
+        string Href,
+        string Label,
+        string Icon,
+        string? Badge = null
+    );
 
-    private List<NavItem> Items => new()
-    {
-        new("/", "Inicio", "layout-dashboard"),
-        new("/oportunidades", "Oportunidades", "search", Session.Requests.Count.ToString()),
-        new("/trabajos", "Trabajos", "briefcase"),
-        new("/mensajes", "Mensajes", "message-circle", "1"),
-        new("/perfil", "Perfil", "user-check")
-    };
-
-    private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
-
-    protected override void OnInitialized() => Nav.LocationChanged += HandleLocationChanged;
-
-    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e) =>
-        _ = InvokeAsync(StateHasChanged);
-
-    public void Dispose() => Nav.LocationChanged -= HandleLocationChanged;
-
-    private bool IsActive(string href)
-    {
-        if (href == "/")
+    // Pestañas según el rol
+    private List<NavItem> Items => Session.IsClient
+        ? new()
         {
-            return Path.Length == 0;
+            new("/cliente", "Inicio", "home"),
+            new("/solicitudes", "Solicitudes", "clipboard-list", "1"),
+            new("/mensajes", "Mensajes", "message-square", "2"),
+            new("/cliente/perfil", "Perfil", "user")
         }
+        : new()
+        {
+            new("/panel-tecnico", "Inicio", "layout-dashboard"),
+            new("/oportunidades", "Oportunidades", "search",
+                Session.Requests.Count.ToString()),
+            new("/trabajos", "Trabajos", "briefcase"),
+            new("/mensajes", "Mensajes", "message-circle", "1"),
+            new("/perfil", "Perfil", "user-cog")
+        };
 
-        var target = href.TrimStart('/');
+    private string Path =>
+        Nav.ToBaseRelativePath(Nav.Uri)
+           .Split('?')[0]
+           .TrimEnd('/')
+           .ToLowerInvariant();
+
+    // Ocultar en bienvenida, login y registro
+    private bool MostrarBarra =>
+    Path != "" &&
+    Path != "login" &&
+    Path != "registro";
+
+    // Pestaña activa
+    private int ActiveIndex
+    {
+        get
+        {
+            var index = Items.FindIndex(IsActive);
+
+            if (index >= 0)
+                return index;
+
+            if (Session.IsTechnician &&
+                (Path == "perfil-tecnico" ||
+                 Path == "editar-perfil-tecnico"))
+                return Items.Count - 1;
+
+            return 0;
+        }
+    }
+
+    private bool IsActive(NavItem item)
+    {
+        var target = item.Href.TrimStart('/').ToLowerInvariant();
+
+        if (Path == target)
+            return true;
+
+        if (target == "solicitudes")
+            return Path.StartsWith("solicitudes/");
 
         if (target == "oportunidades")
-        {
-            return Path.StartsWith("oportunidades") || Path.StartsWith("solicitud");
-        }
+            return Path.StartsWith("oportunidades/") ||
+                   Path.StartsWith("solicitud/");
 
-        return Path.StartsWith(target);
+        if (target == "trabajos")
+            return Path.StartsWith("trabajos/");
+
+        if (target == "mensajes")
+            return Path.StartsWith("mensajes/");
+
+        if (target == "perfil" || target == "cliente/perfil")
+            return Path.EndsWith("/perfil") ||
+                   Path.StartsWith("perfil/") ||
+                   Path == "perfil";
+
+        return false;
+    }
+
+    // Curva SVG del prototipo
+    private string CurvePath
+    {
+        get
+        {
+            const double width = 390;
+            const double height = 76;
+            const double topY = 18;
+            const double valleyY = 55;
+            const double shoulder = 48;
+
+            var count = Items.Count;
+            var center = (ActiveIndex + 0.5) * (width / count);
+
+            var leftStart = Math.Max(0, center - shoulder);
+            var rightEnd = Math.Min(width, center + shoulder);
+
+            return FormattableString.Invariant($@"
+                M 0,{topY}
+                L {leftStart},{topY}
+                C {center - 29},{topY} {center - 27},{valleyY} {center},{valleyY}
+                C {center + 27},{valleyY} {center + 29},{topY} {rightEnd},{topY}
+                L {width},{topY}
+                L {width},{height}
+                L 0,{height}
+                Z
+            ");
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += HandleLocationChanged;
+    }
+
+    private void HandleLocationChanged(
+        object? sender,
+        LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= HandleLocationChanged;
     }
 }

@@ -9,8 +9,8 @@
     <header class="welcome-header">
         <div class="brand">
             <div class="brand-icon">
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8Z"
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M13 2L4 14h7l-1 8 10-12h-7l-0-8Z"
                           fill="currentColor" />
                 </svg>
             </div>
@@ -20,106 +20,186 @@
         <span class="support-badge">24/7 Soporte</span>
     </header>
 
-    <!-- ILUSTRACIÓN -->
+    <!-- ILUSTRACIÓN CENTRAL -->
     <section class="welcome-illustration">
 
         <div class="illustration-glow"></div>
 
-        <svg viewBox="0 0 260 230" class="technician-svg">
+        <div class="hero-orbit-outer"></div>
+        <div class="hero-orbit-inner"></div>
 
-            <rect x="46" y="22" width="168" height="168"
-                  rx="46" class="radar-frame" />
+        <!-- HERRAMIENTAS ORBITANDO -->
+        <div class="hero-orbit-ring">
 
-            <rect x="46" y="22" width="168" height="168"
-                  rx="46" fill="#2563EB" />
-
-            <circle cx="130" cy="106" r="64"
-                    fill="#EFF6FF"
-                    stroke="#FFFFFF"
-                    stroke-width="4" />
-
-            <!-- CUERPO -->
-            <path d="M84 156C84 136 104 126 130 126
-            C156 126 176 136 176 156V162H84Z"
-                  fill="#1D4ED8" />
-
-            <!-- CARA -->
-            <rect x="104" y="76" width="52" height="56"
-                  rx="24" fill="#FED7AA" />
-
-            <circle cx="120" cy="103" r="3" fill="#172554" />
-            <circle cx="140" cy="103" r="3" fill="#172554" />
-
-            <path d="M123 114C126 118 134 118 137 114"
-                  stroke="#172554"
-                  stroke-width="3"
-                  stroke-linecap="round" />
-
-            <!-- GORRA -->
-            <path d="M102 89C102 74 114 65 130 65
-            C146 65 158 74 158 89H102Z"
-                  fill="#172554" />
-
-            <rect x="98" y="87" width="68" height="6.5"
-                  rx="3.2" fill="#2563EB" />
+            <!-- LLAVE -->
+            <div class="orbit-item orbit-wrench">
+                <div class="orbit-icon orbit-white">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M14.5 6.5a5 5 0 0 0-6.7 6.7L3 18l3 3 4.8-4.8a5 5 0 0 0 6.7-6.7l-3 3-3-3 3-3Z"
+                              stroke="currentColor" stroke-width="1.8"
+                              stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </div>
+            </div>
 
             <!-- LAPTOP -->
-            <polygon points="98,136 162,136 174,102 86,102"
-                     fill="#60A5FA"
-                     fill-opacity=".22" />
+            <div class="orbit-item orbit-laptop">
+                <div class="orbit-icon orbit-dark">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <rect x="4" y="4" width="16" height="12"
+                              rx="1.5" stroke="currentColor" stroke-width="1.8" />
+                        <path d="M2 20h20l-2-4H4l-2 4Z"
+                              stroke="currentColor" stroke-width="1.8"
+                              stroke-linejoin="round" />
+                    </svg>
+                </div>
+            </div>
 
-            <rect x="96" y="134" width="68" height="42"
-                  rx="8" fill="#172554"
-                  stroke="#FFFFFF"
-                  stroke-width="2.5" />
+            <!-- ELECTRICIDAD -->
+            <div class="orbit-item orbit-zap">
+                <div class="orbit-icon orbit-white orbit-amber">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8Z"
+                              fill="currentColor" />
+                    </svg>
+                </div>
+            </div>
 
-            <circle cx="130" cy="155" r="6.5"
-                    fill="#EFF6FF" />
-
-            <rect x="88" y="175" width="84" height="7"
-                  rx="3.5" fill="#DBEAFE"
-                  stroke="#172554"
-                  stroke-width="1.8" />
+            <!-- CÁMARA -->
+            <div class="orbit-item orbit-camera">
+                <div class="orbit-icon orbit-white orbit-rose">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M3 8h4l2-3h6l2 3h4v11H3V8Z"
+                              stroke="currentColor" stroke-width="1.8"
+                              stroke-linejoin="round" />
+                        <circle cx="12" cy="13" r="3.5"
+                                stroke="currentColor" stroke-width="1.8" />
+                    </svg>
+                </div>
+            </div>
 
             <!-- WIFI -->
-            <g transform="translate(46,82)">
-                <circle r="17" fill="#FFFFFF"
-                        stroke="#2563EB" stroke-width="2.2" />
-                <path d="M-7 -1C-3 -5 3 -5 7 -1
-                M-4 2.5C-2 .5 2 .5 4 2.5"
-                      stroke="#2563EB"
-                      stroke-width="2.2"
-                      stroke-linecap="round" />
-            </g>
+            <div class="orbit-item orbit-wifi">
+                <div class="orbit-icon orbit-blue">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M2 8.8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"
+                              stroke="currentColor" stroke-width="2"
+                              stroke-linecap="round" />
+                        <circle cx="12" cy="19" r="1.4" fill="currentColor" />
+                    </svg>
+                </div>
+            </div>
 
-            <!-- RAYO -->
-            <g transform="translate(214,128)">
-                <circle r="16" fill="#172554"
-                        stroke="#FFFFFF" stroke-width="2.2" />
-                <path d="M1.5 -7L-4.5 1H-.5L-1.5 7
-                L4.5 -1H.5L1.5 -7Z"
-                      fill="#60A5FA" />
-            </g>
+            <!-- CONFIGURACIÓN -->
+            <div class="orbit-item orbit-settings">
+                <div class="orbit-icon orbit-white orbit-green">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="3"
+                                stroke="currentColor" stroke-width="1.8" />
+                        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.1l-.2.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.6-1l-.2.1-2.9-1.7.1-.2a1.7 1.7 0 0 0-.1-1.8l-.1-.2v-3.4l.2-.1a1.7 1.7 0 0 0 1-1.6l-.1-.2 1.7-2.9.2.1a1.7 1.7 0 0 0 1.8-.1l.2-.1h3.4l.1.2a1.7 1.7 0 0 0 1.6 1l.2-.1 2.9 1.7-.1.2a1.7 1.7 0 0 0 .1 1.8l.1.2v3.4Z"
+                              stroke="currentColor" stroke-width="1.4"
+                              stroke-linejoin="round" />
+                    </svg>
+                </div>
+            </div>
 
-            <!-- VERIFICADO -->
-            <g transform="translate(198,38)">
-                <circle r="22" fill="#16A34A"
-                        stroke="#FFFFFF" stroke-width="4.5" />
-                <path d="M-8 0L-2 6L9 -6"
-                      stroke="#FFFFFF"
-                      stroke-width="4"
-                      stroke-linecap="round"
-                      stroke-linejoin="round" />
-            </g>
+        </div>
 
-        </svg>
+        <!-- TÉCNICO CENTRAL -->
+        <div class="hero-center-float">
+            <svg viewBox="0 0 200 200" class="technician-svg">
+                <defs>
+                    <linearGradient id="heroCardGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#2563EB" />
+                        <stop offset="100%" stop-color="#172554" />
+                    </linearGradient>
+                    <linearGradient id="screenGlowGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#60A5FA" stop-opacity=".38" />
+                        <stop offset="100%" stop-color="#2563EB" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+
+                <circle cx="100" cy="100" r="82"
+                        fill="url(#heroCardGrad)"
+                        stroke="#FFFFFF" stroke-width="5" />
+                <circle cx="100" cy="100" r="69" fill="#EFF6FF" />
+
+                <!-- UNIFORME -->
+                <path d="M52 152C54 128 74 117 100 117C126 117 146 128 148 152"
+                      fill="#1E40AF" />
+                <path d="M84 117L100 133L116 117" fill="#FFFFFF" />
+                <rect x="115" y="127" width="14" height="9"
+                      rx="2.5" fill="#60A5FA" />
+
+                <!-- CUELLO Y ROSTRO -->
+                <rect x="91" y="102" width="18" height="18"
+                      rx="8" fill="#FDBA74" />
+                <rect x="74" y="60" width="52" height="52"
+                      rx="25" fill="#FED7AA" />
+
+                <!-- LENTES -->
+                <rect x="79" y="79" width="17" height="12"
+                      rx="4" fill="#FFFFFF" fill-opacity=".55"
+                      stroke="#172554" stroke-width="2.4" />
+                <rect x="104" y="79" width="17" height="12"
+                      rx="4" fill="#FFFFFF" fill-opacity=".55"
+                      stroke="#172554" stroke-width="2.4" />
+                <line x1="96" y1="84" x2="104" y2="84"
+                      stroke="#172554" stroke-width="2.4" />
+                <circle cx="87.5" cy="85" r="2.3" fill="#172554" />
+                <circle cx="112.5" cy="85" r="2.3" fill="#172554" />
+
+                <!-- SONRISA -->
+                <path d="M92 98C95.5 102 104.5 102 108 98"
+                      stroke="#172554" stroke-width="2.6"
+                      stroke-linecap="round" fill="none" />
+
+                <!-- GORRA -->
+                <path d="M72 72C72 55 84 46 100 46C116 46 128 55 128 72H72Z"
+                      fill="#172554" />
+                <path d="M68 71H134C136 71 137 73 137 74.5C137 76 135.5 77 134 77H68C66.5 77 65 76 65 74.5C65 73 66.5 71 68 71Z"
+                      fill="#2563EB" />
+                <circle cx="100" cy="58" r="4.5" fill="#60A5FA" />
+
+                <!-- LUZ DE LAPTOP -->
+                <polygon points="68,128 132,128 144,96 56,96"
+                         fill="url(#screenGlowGrad)" />
+
+                <!-- LAPTOP -->
+                <rect x="64" y="126" width="72" height="44"
+                      rx="9" fill="#0F172A"
+                      stroke="#FFFFFF" stroke-width="2.5" />
+                <circle cx="100" cy="148" r="9.5" fill="#2563EB" />
+                <path d="M101.5 142L96.5 149H100L98.5 154L103.5 147H100L101.5 142Z"
+                      fill="#FFFFFF" />
+                <rect x="55" y="169" width="90" height="6.5"
+                      rx="3.2" fill="#E2E8F0"
+                      stroke="#0F172A" stroke-width="1.5" />
+            </svg>
+
+            <!-- SELLO DE VERIFICACIÓN -->
+            <div class="hero-verified">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M5 12.5L10 17L19 7"
+                          stroke="currentColor" stroke-width="2.8"
+                          stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </div>
+        </div>
     </section>
 
     <!-- PRESENTACIÓN -->
     <section class="welcome-text">
 
         <div class="verified-badge">
-            <span>✓</span>
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3L19 6V11C19 16 16 19 12 21C8 19 5 16 5 11V6L12 3Z"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linejoin="round" />
+                <path d="M9 12L11 14L15 10"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
             Técnicos verificados cerca de ti
         </div>
 
@@ -132,27 +212,41 @@
             Conecta al instante con especialistas en laptops,
             redes, electricidad y cámaras a domicilio.
         </p>
-
     </section>
 
     <!-- BOTONES -->
     <footer class="welcome-actions">
 
-        <button class="btn-primary"
-                @onclick="CrearCuenta">
-            <span>＋</span>
-            Crear cuenta gratis
-        </button>
-
-        <button class="btn-secondary"
-                @onclick="IniciarSesion">
-            <span>↪</span>
+        <button class="btn-primary" @onclick="IniciarSesion">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M10 17L15 12L10 7M15 12H3M21 3V21"
+                      stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
             Iniciar sesión
         </button>
 
-        <button class="btn-explore"
-                @onclick="Explorar">
-            Explorar prototipo sin contraseña →
+        <button class="btn-secondary" @onclick="CrearCuenta">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M16 21V19C16 16.8 14.2 15 12 15H6C3.8 15 2 16.8 2 19V21"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" />
+                <circle cx="9" cy="7" r="4"
+                        stroke="currentColor" stroke-width="1.8" />
+                <path d="M19 8V14M16 11H22"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" />
+            </svg>
+            Crear cuenta gratis
+        </button>
+
+        <button class="btn-explore" @onclick="Explorar">
+            Acceso rápido demo (Elegir rol)
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M5 12H19M13 6L19 12L13 18"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
         </button>
 
     </footer>
@@ -160,7 +254,6 @@
 </div>
 
 @code {
-
     private void CrearCuenta()
     {
         Navigation.NavigateTo("/registro");
@@ -173,7 +266,7 @@
 
     private void Explorar()
     {
+        // Se conserva temporalmente la navegación que ya tenía tu componente.
         Navigation.NavigateTo("/panel-tecnico");
     }
-
 }

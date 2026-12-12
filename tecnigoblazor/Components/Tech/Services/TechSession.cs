@@ -9,6 +9,18 @@ namespace tecnigoblazor.Components.Tech.Services;
 /// </summary>
 public class TechSession
 {
+
+    // ROL DEL USUARIO
+    public bool IsTechnician { get; private set; } = false;
+
+    public bool IsClient => !IsTechnician;
+
+    public void SetRole(bool isTechnician)
+    {
+        IsTechnician = isTechnician;
+    }
+
+    // DATOS DEL TÉCNICO
     public Technician CurrentTechnician { get; } = TechData.Technicians[0];
 
     public bool IsAvailable { get; set; } = true;
