@@ -1,52 +1,300 @@
 @page "/perfil"
+@using tecnigoblazor.Components.Tech.Models
 @inject TechSession Session
-@inject ToastService Toast
+@inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 
-<PageTitle>TecniGo — Mi perfil</PageTitle>
+<PageTitle>TecniGo — Mi perfil técnico</PageTitle>
 
-<div class="screen settings">
-    <div class="card profile-summary">
-        <img src="@Session.CurrentTechnician.Avatar" alt="Foto de perfil" />
-        <h1>@Session.CurrentTechnician.Name</h1>
-        <p>Técnico Certificado • Zona Norte y Centro</p>
-        <button type="button" class="btn btn--soft btn--sm" @onclick="SwitchToClient">
-            Cambiar a modo Cliente
-        </button>
-    </div>
+<div class="screen tech-profile-edit">
+    <header class="tech-edit-head">
+        <a class="icon-btn icon-btn--glass" href="/panel-tecnico" aria-label="Volver al panel">
+            <Icon Name="arrow-left" Size="18" />
+        </a>
+        <div>
+            <h1>Mi Perfil Técnico</h1>
+            <p>Configura tu información profesional</p>
+        </div>
+        <a class="tech-edit-preview" href="/tecnico/tech-1">Vista previa</a>
+    </header>
 
-    <div class="card menu">
-        <a class="menu__item" href="/tecnico/tech-1">
-            <span class="menu__label">
-                <Icon Name="award" Size="16" Class="text-blue" /> Ver perfil público
-            </span>
-            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
-        </a>
-        <a class="menu__item" href="/trabajos">
-            <span class="menu__label">
-                <Icon Name="briefcase" Size="16" Class="text-blue" /> Mis trabajos en curso
-            </span>
-            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
-        </a>
-        <a class="menu__item" href="/oportunidades">
-            <span class="menu__label">
-                <Icon Name="clipboard-list" Size="16" Class="text-blue" /> Oportunidades cercanas
-            </span>
-            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
-        </a>
-        <button type="button" class="menu__item" @onclick="Logout">
-            <span class="menu__label">
-                <Icon Name="log-out" Size="16" Class="text-blue" /> Cerrar sesión
-            </span>
-            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
-        </button>
+    <div class="tech-edit-body">
+        <section class="card tech-edit-photo">
+            <div class="tech-edit-avatar">
+                <img src="@_draft.Avatar" alt="Foto de perfil profesional" />
+                <button type="button" @onclick="CycleAvatar" aria-label="Cambiar foto de perfil">
+                    <Icon Name="camera" Size="16" />
+                </button>
+            </div>
+            <p>Foto de perfil profesional</p>
+            <div class="tech-avatar-options">
+                @foreach (var avatar in AvatarPresets)
+                {
+                    <button @key="avatar"
+                            type="button"
+                            class="@(avatar == _draft.Avatar ? "tech-avatar-option--selected" : "")"
+                            @onclick="() => _draft.Avatar = avatar"
+                            aria-label="Seleccionar foto de perfil">
+                        <img src="@avatar" alt="" />
+                    </button>
+                }
+            </div>
+        </section>
+
+        <section class="card card--pad tech-edit-card">
+            <h2>Información General</h2>
+            <div>
+                <label class="label" for="tech-name">Nombre profesional</label>
+                <input id="tech-name" class="field" @bind="_draft.Name" />
+            </div>
+            <div>
+                <label class="label" for="tech-role">Titular / Especialidad principal</label>
+                <input id="tech-role" class="field" @bind="_draft.Role" />
+            </div>
+            <div class="tech-edit-columns">
+                <div>
+                    <label class="label" for="tech-email">Correo electrónico</label>
+                    <input id="tech-email" class="field" type="email" @bind="_draft.Email" />
+                </div>
+                <div>
+                    <label class="label" for="tech-phone">Teléfono / WhatsApp</label>
+                    <input id="tech-phone" class="field" type="tel" @bind="_draft.Phone" />
+                </div>
+            </div>
+            <div class="tech-edit-columns">
+                <div>
+                    <label class="label" for="tech-experience">Años de experiencia</label>
+                    <input id="tech-experience" class="field" type="number" min="1" max="45" @bind="_draft.ExperienceYears" />
+                </div>
+                <div>
+                    <label class="label" for="tech-rate">Tarifa base visita ($)</label>
+                    <input id="tech-rate" class="field" type="number" min="5" max="500" @bind="_draft.HourlyRate" />
+                </div>
+            </div>
+            <div>
+                <label class="label" for="tech-bio">Descripción profesional (Bio)</label>
+                <textarea id="tech-bio" class="field" rows="3" @bind="_draft.Bio"></textarea>
+            </div>
+        </section>
+
+        <section class="card card--pad tech-edit-card">
+            <div class="tech-edit-section-head">
+                <h2>Especialidades (@_draft.Specialties.Count)</h2>
+                <span>Toca para activar</span>
+            </div>
+            <div class="tech-edit-chips">
+                @foreach (var category in TechData.Categories)
+                {
+                    var isSelected = _draft.Specialties.Contains(category.Name);
+                    <button @key="category.Id"
+                            type="button"
+                            class="tech-edit-chip @(isSelected ? "tech-edit-chip--active" : "")"
+                            @onclick="() => ToggleSpecialty(category.Name)">
+                        <Icon Name="@(isSelected ? "check" : "plus")" Size="13" />
+                        @category.Name
+                    </button>
+                }
+            </div>
+        </section>
+
+        <section class="card card--pad tech-edit-card">
+            <div class="tech-edit-section-head">
+                <h2>Zona de Cobertura</h2>
+                <span class="tech-edit-radius">@_draft.CoverageRadiusKm km</span>
+            </div>
+            <input class="field" aria-label="Zona de cobertura"
+                   placeholder="Distritos o ciudad de cobertura"
+                   @bind="_draft.CoverageZone" />
+            <input class="tech-edit-range" type="range" min="2" max="30"
+                   aria-label="Radio de cobertura en kilómetros"
+                   @bind="_draft.CoverageRadiusKm" />
+            <div class="tech-edit-range-labels">
+                <span>2 km (Local)</span>
+                <span>15 km (Ciudad)</span>
+                <span>30 km (Regional)</span>
+            </div>
+        </section>
+
+        <section class="card card--pad tech-edit-card">
+            <h2>Días y Turnos de Atención</h2>
+            <div class="tech-edit-days">
+                @foreach (var day in Days)
+                {
+                    var selected = _draft.ScheduleDays.Contains(day);
+                    <button @key="day"
+                            type="button"
+                            class="tech-edit-choice @(selected ? "tech-edit-choice--day-selected" : "")"
+                            @onclick="() => ToggleDay(day)">
+                        @day
+                    </button>
+                }
+            </div>
+            <div class="tech-edit-shifts">
+                @foreach (var shift in Shifts)
+                {
+                    var selected = _draft.ScheduleShifts.Contains(shift);
+                    <button @key="shift"
+                            type="button"
+                            class="tech-edit-choice @(selected ? "tech-edit-choice--shift-selected" : "")"
+                            @onclick="() => ToggleShift(shift)">
+                        @if (selected)
+                        {
+                            <Icon Name="check" Size="13" />
+                        }
+                        @shift
+                    </button>
+                }
+            </div>
+        </section>
+
+        <div class="tech-edit-actions">
+            <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="SaveProfile">
+                <Icon Name="save" Size="16" />
+                Guardar cambios del perfil
+            </button>
+            <button type="button" class="btn tech-edit-logout" @onclick="Logout">
+                <Icon Name="log-out" Size="15" />
+                Cerrar sesión
+            </button>
+        </div>
     </div>
 </div>
 
 @code {
-    private void SwitchToClient() =>
-        Nav.NavigateTo("/cliente");
+    private static readonly string[] AvatarPresets =
+    [
+        "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=256&q=80",
+        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80",
+        "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=256&q=80",
+        "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=256&q=80"
+    ];
+
+    private static readonly string[] Days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    private static readonly string[] Shifts = ["Mañana", "Tarde", "Noche"];
+    private TechnicianProfileDraft _draft = default!;
+
+    protected override void OnInitialized()
+    {
+        _draft = TechnicianProfileDraft.From(Session.CurrentTechnician);
+    }
+
+    private void CycleAvatar()
+    {
+        var currentIndex = Array.IndexOf(AvatarPresets, _draft.Avatar);
+        _draft.Avatar = AvatarPresets[(currentIndex + 1) % AvatarPresets.Length];
+    }
+
+    private void ToggleSpecialty(string specialty)
+    {
+        if (_draft.Specialties.Remove(specialty))
+        {
+            if (_draft.Specialties.Count == 0)
+            {
+                _draft.Specialties.Add(specialty);
+            }
+        }
+        else
+        {
+            _draft.Specialties.Add(specialty);
+        }
+    }
+
+    private void ToggleDay(string day) => ToggleSelection(_draft.ScheduleDays, day);
+
+    private void ToggleShift(string shift) => ToggleSelection(_draft.ScheduleShifts, shift);
+
+    private static void ToggleSelection(List<string> selection, string value)
+    {
+        if (selection.Remove(value))
+        {
+            if (selection.Count == 0)
+            {
+                selection.Add(value);
+            }
+        }
+        else
+        {
+            selection.Add(value);
+        }
+    }
+
+    private void SaveProfile()
+    {
+        var technician = Session.CurrentTechnician;
+        technician.Name = string.IsNullOrWhiteSpace(_draft.Name) ? technician.Name : _draft.Name.Trim();
+        technician.Email = string.IsNullOrWhiteSpace(_draft.Email) ? technician.Email : _draft.Email.Trim();
+        technician.Phone = string.IsNullOrWhiteSpace(_draft.Phone) ? technician.Phone : _draft.Phone.Trim();
+        technician.Role = string.IsNullOrWhiteSpace(_draft.Role) ? technician.Role : _draft.Role.Trim();
+        technician.Avatar = _draft.Avatar;
+        technician.ExperienceYears = Math.Clamp(_draft.ExperienceYears, 1, 45);
+        technician.Experience = $"{technician.ExperienceYears} años de exp.";
+        technician.HourlyRateNum = Math.Clamp(_draft.HourlyRate, 5, 500);
+        technician.HourlyRate = $"${technician.HourlyRateNum}";
+        technician.Bio = string.IsNullOrWhiteSpace(_draft.Bio) ? technician.Bio : _draft.Bio.Trim();
+        technician.Specialties = [.. _draft.Specialties];
+        technician.CoverageZone = string.IsNullOrWhiteSpace(_draft.CoverageZone)
+            ? technician.CoverageZone
+            : _draft.CoverageZone.Trim();
+        technician.CoverageRadiusKm = Math.Clamp(_draft.CoverageRadiusKm, 2, 30);
+        technician.ScheduleDays = [.. _draft.ScheduleDays];
+        technician.ScheduleShifts = [.. _draft.ScheduleShifts];
+
+        Nav.NavigateTo($"/tecnico/{technician.Id}");
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "Perfil actualizado",
+            Subtitle = "Tus especialidades, tarifas y disponibilidad ya son visibles para los clientes.",
+            ButtonText = "Listo",
+            AutoCloseMs = 1850
+        });
+    }
 
     private void Logout() =>
-        Toast.Show("Sesión cerrada correctamente.");
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "Sesión cerrada",
+            Subtitle = "Has salido de tu cuenta de forma segura. ¡Hasta pronto!",
+            Variant = "info",
+            ButtonText = "Aceptar",
+            AutoCloseMs = 1900,
+            OnDone = () =>
+            {
+                Nav.NavigateTo("/");
+                return Task.CompletedTask;
+            }
+        });
+
+    private sealed class TechnicianProfileDraft
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public string Role { get; set; } = string.Empty;
+        public string Avatar { get; set; } = string.Empty;
+        public int ExperienceYears { get; set; }
+        public int HourlyRate { get; set; }
+        public string Bio { get; set; } = string.Empty;
+        public List<string> Specialties { get; set; } = new();
+        public string CoverageZone { get; set; } = string.Empty;
+        public int CoverageRadiusKm { get; set; }
+        public List<string> ScheduleDays { get; set; } = new();
+        public List<string> ScheduleShifts { get; set; } = new();
+
+        public static TechnicianProfileDraft From(Technician technician) => new()
+        {
+            Name = technician.Name,
+            Email = technician.Email,
+            Phone = technician.Phone,
+            Role = technician.Role,
+            Avatar = technician.Avatar,
+            ExperienceYears = technician.ExperienceYears,
+            HourlyRate = technician.HourlyRateNum,
+            Bio = technician.Bio,
+            Specialties = [.. technician.Specialties],
+            CoverageZone = technician.CoverageZone,
+            CoverageRadiusKm = technician.CoverageRadiusKm,
+            ScheduleDays = [.. technician.ScheduleDays],
+            ScheduleShifts = [.. technician.ScheduleShifts]
+        };
+    }
 }

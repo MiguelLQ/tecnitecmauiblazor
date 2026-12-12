@@ -15,48 +15,12 @@
         <img class="avatar avatar--sm" src="@tech.Avatar" alt="Técnico" />
         <div class="chat-head__who">
             <p class="chat-head__name">@tech.Name</p>
-            <span class="chat-head__online">● En línea ahora</span>
+            <span class="chat-head__online"><span class="chat-online-dot"></span>En línea ahora</span>
         </div>
         <a class="pill pill--blue" href="/cliente/seguimiento">Ver Mapa</a>
     </header>
 
-    <div class="chat-body">
-        @foreach (var message in Client.ChatMessages)
-        {
-            var mine = message.Sender == "client";
-            <div class="bubble-row @(mine ? "bubble-row--me" : "")">
-                <div class="bubble">@message.Text</div>
-                <span class="bubble__time">@message.Time</span>
-            </div>
-        }
-    </div>
-
-    <form class="chat-input" @onsubmit="Send" @onsubmit:preventDefault>
-        <input type="text" @bind="_draft" @bind:event="oninput" placeholder="Escribe un mensaje..." aria-label="Mensaje" />
-        <button type="submit" class="send-btn" aria-label="Enviar mensaje">
-            <Icon Name="send" Size="16" />
-        </button>
-    </form>
+    <ChatConversation Messages="Client.ChatMessages"
+                      IsClient="true"
+                      PartnerName="@tech.Name" />
 </div>
-
-@code {
-    private string _draft = string.Empty;
-
-    private void Send()
-    {
-        var text = _draft.Trim();
-        if (text.Length == 0)
-        {
-            return;
-        }
-
-        Client.ChatMessages.Add(new ChatMessage
-        {
-            Sender = "client",
-            Text = text,
-            Time = "Ahora"
-        });
-
-        _draft = string.Empty;
-    }
-}

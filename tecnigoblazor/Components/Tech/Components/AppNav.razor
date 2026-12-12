@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject NavigationManager Nav
 @inject AppModeState Mode
+@inject TechSession Session
 @inject IJSRuntime JS
 
 @if (!HideNav)
@@ -18,7 +19,7 @@
 @code {
     private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
 
-    private bool HideNav => Path is "" or "cliente/publicar" or "cliente/calificar";
+    private bool HideNav => Path is "" or "login" or "registro" or "elegir-rol" or "cliente/publicar" or "cliente/calificar";
 
     protected override void OnInitialized()
     {
@@ -45,15 +46,24 @@
 
     private void SyncMode()
     {
-        // Las pantallas de cliente fuerzan modo cliente. Las del técnico
-        // mantienen el modo actual para compartir /tecnico/{id}.
         if (Path.StartsWith("cliente", StringComparison.Ordinal))
         {
             Mode.SetClient(true);
+            Session.SetRole(false);
         }
-        else if (!Path.StartsWith("tecnico", StringComparison.Ordinal))
+        else if (Path.StartsWith("tecnico", StringComparison.Ordinal))
+        {
+            return;
+        }
+        else if (Path is "" or "login" or "registro" or "elegir-rol")
         {
             Mode.SetClient(false);
+            Session.SetRole(false);
+        }
+        else
+        {
+            Mode.SetClient(false);
+            Session.SetRole(true);
         }
     }
 

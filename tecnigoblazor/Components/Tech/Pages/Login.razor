@@ -1,6 +1,8 @@
 ﻿@page "/login"
 @inject NavigationManager Navigation
 @inject TechSession Session
+@inject ClientSession Client
+@inject CenterDialogService Dialogs
 
 <PageTitle>TekniTek — Iniciar sesión</PageTitle>
 
@@ -12,7 +14,7 @@
             <button class="login-back"
                     type="button"
                     @onclick="Volver">
-                <span>←</span>
+                <Icon Name="arrow-left" Size="18" />
             </button>
 
             <span class="login-brand">
@@ -25,7 +27,7 @@
         <!-- TÍTULO -->
         <div class="login-heading">
             <h1>¡Bienvenido de nuevo!</h1>
-            <p>Ingresa con tu correo electrónico para continuar.</p>
+            <p>Selecciona tu perfil e ingresa con tu correo electrónico.</p>
         </div>
 
         <!-- SELECTOR DE USUARIO -->
@@ -34,117 +36,63 @@
             <button type="button"
                     class="login-role @(EsCliente ? "active-client" : "")"
                     @onclick="SeleccionarCliente">
-                <span>♙</span>
+                <span><Icon Name="user" Size="16" /></span>
                 Soy Cliente
             </button>
 
             <button type="button"
                     class="login-role @(EsTecnico ? "active-tech" : "")"
                     @onclick="SeleccionarTecnico">
-                <span>⚒</span>
+                <span><Icon Name="wrench" Size="16" /></span>
                 Soy Técnico
             </button>
 
         </div>
 
-        <!-- FORMULARIO -->
-        <EditForm Model="Formulario" OnValidSubmit="IniciarSesion">
-
-            <DataAnnotationsValidator />
-
-            <div class="login-field">
-                <label>Correo electrónico</label>
-
-                <div class="login-input-wrapper">
-                    <span class="login-input-icon">✉</span>
-
-                    <InputText class="login-input"
-                               type="email"
-                               @bind-Value="Formulario.Email"
-                               placeholder="tu@correo.com" />
-                </div>
-
-                <ValidationMessage For="@(() => Formulario.Email)" />
+        <div class="login-field">
+            <label for="login-email">Correo electrónico</label>
+            <div class="login-input-wrapper">
+                <span class="login-input-icon"><Icon Name="mail" Size="17" /></span>
+                <input id="login-email"
+                       class="login-input"
+                       type="email"
+                       autocomplete="username"
+                       placeholder="tu@correo.com"
+                       @bind="LoginEmail" />
             </div>
+        </div>
 
-            <div class="login-field">
-
-                <div class="login-password-heading">
-                    <label>Contraseña</label>
-
-                    <button type="button"
-                            class="login-forgot"
-                            @onclick="RecuperarClave">
-                        ¿Olvidaste tu clave?
-                    </button>
-                </div>
-
-                <div class="login-input-wrapper">
-                    <span class="login-input-icon">
-                        <svg viewBox="0 0 24 24"
-                             fill="none"
-                             stroke="currentColor"
-                             stroke-width="1.8"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
-                            <rect x="4" y="10" width="16" height="11" rx="2" />
-                            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                        </svg>
-                    </span>
-
-                    <InputText class="login-input"
-                               type="@(MostrarClave ? "text" : "password")"
-                               @bind-Value="Formulario.Password"
-                               placeholder="Ingresa tu contraseña" />
-
-                    <button type="button"
-                            class="login-eye"
-                            @onclick="CambiarVisibilidad"
-                            aria-label="@(MostrarClave ? "Ocultar contraseña" : "Mostrar contraseña")">
-
-                        @if (MostrarClave)
-                        {
-                            <!-- OJO ABIERTO -->
-                            <svg viewBox="0 0 24 24" fill="none"
-                                 stroke="currentColor" stroke-width="1.8"
-                                 stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                                <circle cx="12" cy="12" r="3" />
-                            </svg>
-                        }
-                        else
-                        {
-                            <!-- OJO CERRADO -->
-                            <svg viewBox="0 0 24 24" fill="none"
-                                 stroke="currentColor" stroke-width="1.8"
-                                 stroke-linecap="round" stroke-linejoin="round">
-                                <path d="m3 3 18 18" />
-                                <path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.5 15.5 0 0 1-4 4.7" />
-                                <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1.3 0 2.5-.3 3.6-.8" />
-                            </svg>
-                        }
-
-                    </button>
-                </div>
-
-                <ValidationMessage For="@(() => Formulario.Password)" />
+        <div class="login-field">
+            <label for="login-password">Contraseña</label>
+            <div class="login-input-wrapper">
+                <span class="login-input-icon"><Icon Name="lock" Size="17" /></span>
+                <input id="login-password"
+                       class="login-input"
+                       type="@(_showPassword ? "text" : "password")"
+                       autocomplete="current-password"
+                       placeholder="Ingresa tu contraseña"
+                       @bind="LoginPassword" />
+                <button type="button"
+                        class="login-eye"
+                        @onclick="TogglePasswordVisibility"
+                        aria-label="@(_showPassword ? "Ocultar contraseña" : "Mostrar contraseña")">
+                    <Icon Name="@(_showPassword ? "eye-off" : "eye")" Size="18" />
+                </button>
             </div>
+        </div>
 
-            @if (!string.IsNullOrWhiteSpace(Mensaje))
-            {
-                <div class="login-message">
-                    @Mensaje
-                </div>
-            }
+        <p class="login-demo-note">
+            <Icon Name="info" Size="16" />
+            Estos campos son opcionales para entrar a la demostración.
+        </p>
 
-            <!-- BOTÓN INGRESAR -->
-            <button type="submit"
-                    class="login-submit @(EsCliente ? "client-button" : "tech-button")">
-                Iniciar sesión como @(EsCliente ? "Cliente" : "Técnico")
-                <span>→</span>
-            </button>
-
-        </EditForm>
+        <!-- BOTÓN INGRESAR -->
+        <button type="button"
+                class="login-submit @(EsCliente ? "client-button" : "tech-button")"
+                @onclick="IniciarSesion">
+            Iniciar sesión como @(EsCliente ? "Cliente" : "Técnico")
+            <span><Icon Name="arrow-right" Size="16" /></span>
+        </button>
 
     </div>
 
@@ -154,7 +102,7 @@
             ¿Aún no tienes cuenta en TekniTek?
 
             <button type="button" @onclick="IrRegistro">
-                Regístrate con tu correo
+                Regístrate gratis
             </button>
         </p>
     </div>
@@ -164,29 +112,27 @@
 @code {
 
     private bool EsCliente = true;
-    private bool MostrarClave = false;
-    private string Mensaje = "";
-
-    private LoginModel Formulario = new();
+    private bool _showPassword;
+    private string LoginEmail { get; set; } = string.Empty;
+    private string LoginPassword { get; set; } = string.Empty;
 
     private bool EsTecnico => !EsCliente;
+
+    protected override void OnInitialized() => LoginEmail = Client.Email;
 
     private void SeleccionarCliente()
     {
         EsCliente = true;
-        Mensaje = "";
+        LoginEmail = Client.Email;
     }
 
     private void SeleccionarTecnico()
     {
         EsCliente = false;
-        Mensaje = "";
+        LoginEmail = Session.CurrentTechnician.Email;
     }
 
-    private void CambiarVisibilidad()
-    {
-        MostrarClave = !MostrarClave;
-    }
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
 
     private void Volver()
     {
@@ -198,37 +144,32 @@
         Navigation.NavigateTo("/registro");
     }
 
-    private void RecuperarClave()
-    {
-        Mensaje = "La recuperación de contraseña estará disponible próximamente.";
-    }
-
     private void IniciarSesion()
     {
-        // Guardar el rol seleccionado en la sesión compartida.
+        if (!string.IsNullOrWhiteSpace(LoginEmail))
+        {
+            if (EsCliente)
+            {
+                Client.Email = LoginEmail.Trim();
+            }
+            else
+            {
+                Session.CurrentTechnician.Email = LoginEmail.Trim();
+            }
+        }
+
         Session.SetRole(!EsCliente);
-
-        // Navegar según el rol.
-        if (EsCliente)
+        Navigation.NavigateTo(EsCliente ? "/cliente" : "/panel-tecnico");
+        Dialogs.Show(new CenterDialogOptions
         {
-            Navigation.NavigateTo("/cliente");
-        }
-        else
-        {
-            Navigation.NavigateTo("/panel-tecnico");
-        }
+            Title = "¡Sesión iniciada!",
+            Subtitle = EsCliente
+                ? $"Bienvenido de vuelta, {Client.Name}."
+                : $"Panel profesional de {Session.CurrentTechnician.Name}.",
+            Variant = EsCliente ? "success" : "info",
+            ButtonText = EsCliente ? "Continuar" : "Ir al panel",
+            AutoCloseMs = 1700
+        });
     }
 
-    public class LoginModel
-    {
-        [System.ComponentModel.DataAnnotations.Required(
-            ErrorMessage = "Ingresa tu correo electrónico.")]
-        [System.ComponentModel.DataAnnotations.EmailAddress(
-            ErrorMessage = "Ingresa un correo válido.")]
-        public string Email { get; set; } = "";
-
-        [System.ComponentModel.DataAnnotations.Required(
-            ErrorMessage = "Ingresa tu contraseña.")]
-        public string Password { get; set; } = "";
-    }
 }

@@ -110,8 +110,7 @@
                 return index;
 
             if (Session.IsTechnician &&
-                (Path == "perfil-tecnico" ||
-                 Path == "editar-perfil-tecnico"))
+                Path.StartsWith("tecnico/", StringComparison.Ordinal))
                 return Items.Count - 1;
 
             return 0;
@@ -137,6 +136,11 @@
 
         if (target == "mensajes")
             return Path.StartsWith("mensajes/");
+
+        if (target == "perfil" &&
+            Session.IsTechnician &&
+            Path.StartsWith("tecnico/", StringComparison.Ordinal))
+            return true;
 
         if (target == "perfil" || target == "cliente/perfil")
             return Path.EndsWith("/perfil") ||

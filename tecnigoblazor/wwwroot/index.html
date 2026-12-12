@@ -20,7 +20,11 @@
     <div id="blazor-error-ui" data-nosnippet>
         Ocurrió un error inesperado.
         <a href="." class="reload">Recargar</a>
-        <span class="dismiss">🗙</span>
+        <span class="dismiss" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="m18 6-12 12M6 6l12 12" />
+            </svg>
+        </span>
     </div>
 
     <script src="_framework/blazor.webview.js" autostart="false"></script>
@@ -32,9 +36,12 @@
                     el.scrollTop = 0;
                 }
             },
-            setSafeTop: function (height) {
-                if (typeof height === 'number' && isFinite(height) && height >= 0) {
-                    document.documentElement.style.setProperty('--safe-top', height + 'px');
+            setSafeAreas: function (top, bottom) {
+                if (typeof top === 'number' && isFinite(top) && top >= 0) {
+                    document.documentElement.style.setProperty('--safe-top', top + 'px');
+                }
+                if (typeof bottom === 'number' && isFinite(bottom) && bottom >= 0) {
+                    document.documentElement.style.setProperty('--safe-bottom', bottom + 'px');
                 }
             }
         };
