@@ -1,8 +1,5 @@
 @page "/solicitud/{Id}"
 @inject TechSession Session
-@inject ClientSession Client
-@inject CenterDialogService Dialogs
-@inject NavigationManager Nav
 
 <PageTitle>TecniGo — Detalle de solicitud</PageTitle>
 
@@ -69,22 +66,6 @@
             </svg>
             <span class="mini-map__label">A @Request.Distance de tu ubicación</span>
         </div>
-
-        <div class="proposal-box">
-            <h2>Enviar tu propuesta económica</h2>
-
-            <div class="proposal-row">
-                <label for="detail-price">Precio ($):</label>
-                <input id="detail-price" type="number" @bind="_price" />
-            </div>
-
-            <textarea rows="2" @bind="_message" placeholder="Escribe un mensaje breve indicando tu disponibilidad y garantía..."></textarea>
-
-            <button type="button" class="btn btn--primary btn--block" @onclick="SendProposal">
-                <Icon Name="send" Size="16" />
-                <span>Enviar propuesta y aceptar servicio</span>
-            </button>
-        </div>
     </div>
 </div>
 
@@ -92,36 +73,4 @@
     [Parameter] public string? Id { get; set; }
 
     private ServiceRequest Request => Session.GetRequest(Id);
-    private int _price;
-    private string _message = "Hola, puedo acudir puntualmente con equipo de diagnóstico completo. Garantía incluida.";
-    private string? _loadedId;
-
-    protected override void OnParametersSet()
-    {
-        // Solo inicializamos el formulario cuando cambia la solicitud.
-        if (_loadedId == Id)
-        {
-            return;
-        }
-
-        _loadedId = Id;
-        _price = Request.Budget;
-    }
-
-    private void SendProposal()
-    {
-        Request.Applied = true;
-        Request.ProposalsCount += 1;
-        Session.TrackingRequestId = Request.Id;
-        Client.ActiveRequestId = Request.Id;
-        Session.TrackingStep = 2;
-        Nav.NavigateTo("/trabajos");
-        Dialogs.Show(new CenterDialogOptions
-        {
-            Title = "¡Propuesta enviada!",
-            Subtitle = "El servicio quedó asociado a tu panel de trabajos.",
-            Variant = "info",
-            ButtonText = "Ir a mis trabajos"
-        });
-    }
 }

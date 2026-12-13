@@ -23,8 +23,9 @@
         <label class="label" for="proposal-message">Mensaje al cliente</label>
         <textarea id="proposal-message" class="field" rows="3" @bind="_message"></textarea>
 
-        <button type="button" class="btn btn--primary btn--block" @onclick="Confirm">
-            Confirmar y enviar propuesta
+        <button type="button" class="btn btn--primary btn--block" @onclick="Confirm" disabled="@Request.Applied">
+            <Icon Name="send" Size="16" />
+            <span>Confirmar y enviar propuesta</span>
         </button>
     </div>
 </div>
@@ -47,6 +48,12 @@
 
     private async Task Confirm()
     {
+        if (Request.Applied)
+        {
+            await OnClose.InvokeAsync();
+            return;
+        }
+
         Request.Applied = true;
         Request.ProposalsCount += 1;
         await OnClose.InvokeAsync();

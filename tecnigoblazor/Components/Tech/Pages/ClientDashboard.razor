@@ -10,27 +10,24 @@
         .Where(c => string.IsNullOrEmpty(query) || c.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
         .ToList();
     var active = Client.ActiveRequest;
-    var firstName = Client.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? Client.Name;
 }
 
 <div class="screen client-home">
     <header class="client-hero">
         <div class="client-hero__top">
-            <div>
+            <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
+                <img src="@Client.Avatar" alt="@Client.Name" />
+            </a>
+            <div class="client-identity">
+                <h1 class="client-greeting">@Client.Name</h1>
                 <div class="client-location">
                     <Icon Name="map-pin" Size="14" />
                     <span>@Client.Location</span>
-                    <Icon Name="chevron-down" Size="12" />
+                    <Icon Name="chevron-down" Size="13" />
                 </div>
-                <h1 class="client-greeting">
-                    Hola, @firstName <Icon Name="hand" Size="20" Class="text-blue" />
-                </h1>
             </div>
             <div class="client-hero__actions">
                 <NotificationBell IsClient="true" />
-                <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
-                    <img src="@Client.Avatar" alt="@Client.Name" />
-                </a>
             </div>
         </div>
 

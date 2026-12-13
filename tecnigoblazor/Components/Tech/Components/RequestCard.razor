@@ -25,19 +25,23 @@
 
     <div class="request-card__actions">
         <button type="button" class="btn btn--soft btn--sm" @onclick="Open">
+            <Icon Name="eye" Size="14" />
             Ver solicitud
         </button>
-        <button type="button" class="btn @(Request.Applied ? "btn--success" : "btn--primary") btn--sm" @onclick="Apply">
-            @if (Request.Applied)
-            {
+        @if (Request.Applied)
+        {
+            <span class="btn btn--success btn--sm request-card__applied" role="status">
                 <Icon Name="check" Size="14" />
-                <span>Propuesta enviada</span>
-            }
-            else
-            {
+                <span>Enviada</span>
+            </span>
+        }
+        else
+        {
+            <button type="button" class="btn btn--primary btn--sm" @onclick="Apply">
+                <Icon Name="send" Size="14" />
                 <span>Postularme</span>
-            }
-        </button>
+            </button>
+        }
     </div>
 </article>
 
@@ -52,5 +56,5 @@
 
     private void Open() => Nav.NavigateTo($"/solicitud/{Request.Id}");
 
-    private Task Apply() => OnApply.InvokeAsync(Request);
+    private Task Apply() => Request.Applied ? Task.CompletedTask : OnApply.InvokeAsync(Request);
 }

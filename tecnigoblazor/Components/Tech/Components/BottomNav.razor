@@ -84,7 +84,7 @@
                 Session.Requests.Count.ToString()),
             new("/trabajos", "Trabajos", "briefcase"),
             new("/mensajes", "Mensajes", "message-circle", "1"),
-            new("/perfil", "Perfil", "user-cog")
+            new($"/tecnico/{Session.CurrentTechnician.Id}", "Perfil", "user-cog")
         };
 
     private string Path =>
@@ -140,6 +140,11 @@
         if (target == "perfil" &&
             Session.IsTechnician &&
             Path.StartsWith("tecnico/", StringComparison.Ordinal))
+            return true;
+
+        if (target.StartsWith("tecnico/", StringComparison.Ordinal) &&
+            Session.IsTechnician &&
+            Path == "perfil")
             return true;
 
         if (target == "perfil" || target == "cliente/perfil")

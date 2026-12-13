@@ -15,7 +15,6 @@
             <h1>Mi Perfil Técnico</h1>
             <p>Configura tu información profesional</p>
         </div>
-        <a class="tech-edit-preview" href="/tecnico/tech-1">Vista previa</a>
     </header>
 
     <div class="tech-edit-body">
@@ -25,19 +24,6 @@
                 <button type="button" @onclick="CycleAvatar" aria-label="Cambiar foto de perfil">
                     <Icon Name="camera" Size="16" />
                 </button>
-            </div>
-            <p>Foto de perfil profesional</p>
-            <div class="tech-avatar-options">
-                @foreach (var avatar in AvatarPresets)
-                {
-                    <button @key="avatar"
-                            type="button"
-                            class="@(avatar == _draft.Avatar ? "tech-avatar-option--selected" : "")"
-                            @onclick="() => _draft.Avatar = avatar"
-                            aria-label="Seleccionar foto de perfil">
-                        <img src="@avatar" alt="" />
-                    </button>
-                }
             </div>
         </section>
 
