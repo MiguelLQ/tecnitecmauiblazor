@@ -31,6 +31,8 @@ public class TechSession
 
     public int TrackingStep { get; set; } = 2;
 
+    public string TrackingRequestId { get; set; } = "req-101";
+
     public ServiceRequest GetRequest(string? id) =>
         Requests.FirstOrDefault(r => r.Id == id) ?? Requests[0];
 

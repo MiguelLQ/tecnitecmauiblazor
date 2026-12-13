@@ -1,0 +1,58 @@
+@page "/elegir-rol"
+@inject NavigationManager Navigation
+
+<PageTitle>TekniTek — Elegir perfil</PageTitle>
+
+<main class="role-selection">
+    <button type="button" class="role-selection__back" @onclick="Volver" aria-label="Volver a bienvenida">
+        <Icon Name="chevron-left" Size="20" />
+    </button>
+
+    <header class="role-selection__heading">
+        <span class="role-selection__eyebrow">Acceso rápido demo</span>
+        <h1>¿Qué perfil deseas explorar?</h1>
+        <p>Cada experiencia tiene su propio flujo y pantallas dedicadas.</p>
+    </header>
+
+    <div class="role-selection__cards">
+        <button type="button" class="role-card role-card--client" @onclick="EntrarComoCliente">
+            <span class="role-card__top">
+                <span class="role-card__icon"><Icon Name="home" Size="28" /></span>
+                <span class="role-card__badge">Flujo Cliente</span>
+            </span>
+            <span class="role-card__title">
+                <span>Soy cliente</span>
+                <Icon Name="arrow-right" Size="20" />
+            </span>
+            <span class="role-card__description">
+                Publica tu problema técnico, elige especialista, sigue su llegada en mapa y califica el servicio.
+            </span>
+        </button>
+
+        <button type="button" class="role-card role-card--tech" @onclick="EntrarComoTecnico">
+            <span class="role-card__top">
+                <span class="role-card__icon"><Icon Name="wrench" Size="28" /></span>
+                <span class="role-card__badge">Flujo Técnico</span>
+            </span>
+            <span class="role-card__title">
+                <span>Soy técnico</span>
+                <Icon Name="arrow-right" Size="20" />
+            </span>
+            <span class="role-card__description">
+                Explora solicitudes cercanas, envía tu cotización, acude al domicilio y gestiona tu perfil profesional.
+            </span>
+        </button>
+    </div>
+
+    <p class="role-selection__footnote">
+        Para cambiar de cuenta más adelante, usa "Cerrar sesión" en tu perfil.
+    </p>
+</main>
+
+@code {
+    private void Volver() => Navigation.NavigateTo("/");
+
+    private void EntrarComoCliente() => Navigation.NavigateTo("/cliente");
+
+    private void EntrarComoTecnico() => Navigation.NavigateTo("/panel-tecnico");
+}

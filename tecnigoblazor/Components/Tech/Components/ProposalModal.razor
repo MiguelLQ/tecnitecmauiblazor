@@ -1,4 +1,4 @@
-@inject ToastService Toast
+@inject CenterDialogService Dialogs
 
 <div class="modal-backdrop" @onclick="Close">
     <div class="modal-sheet" @onclick:stopPropagation="true">
@@ -49,7 +49,12 @@
     {
         Request.Applied = true;
         Request.ProposalsCount += 1;
-        Toast.Show("¡Propuesta enviada con éxito al cliente!");
         await OnClose.InvokeAsync();
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "¡Propuesta enviada!",
+            Subtitle = "El cliente recibió tu propuesta y podrá responderte por el chat.",
+            ButtonText = "Continuar"
+        });
     }
 }

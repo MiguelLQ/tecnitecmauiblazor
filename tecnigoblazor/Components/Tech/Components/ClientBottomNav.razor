@@ -59,8 +59,8 @@
     private List<NavItem> Items => new()
     {
         new("/cliente", "Inicio", "home"),
-        new("/solicitudes", "Solicitudes", "clipboard-list", "1"),
-        new("/mensajes", "Mensajes", "message-square", "2"),
+        new("/cliente/seguimiento", "Solicitudes", "clipboard-list", "1"),
+        new("/cliente/mensajes", "Mensajes", "message-square", "2"),
         new("/cliente/perfil", "Perfil", "user")
     };
 
@@ -74,19 +74,14 @@
     {
         var target = href.TrimStart('/').ToLowerInvariant();
 
+        if (target == "cliente/perfil" &&
+            (Path == "tecnico" || Path.StartsWith("tecnico/", StringComparison.Ordinal)))
+            return true;
+
         if (Path == target)
             return true;
 
-        if (target == "solicitudes")
-            return Path.StartsWith("solicitudes/");
-
-        if (target == "mensajes")
-            return Path.StartsWith("mensajes/");
-
-        if (target == "cliente/perfil")
-            return Path.StartsWith("cliente/perfil");
-
-        return false;
+        return target != "cliente" && Path.StartsWith(target + "/");
     }
 
     private int ActiveIndex

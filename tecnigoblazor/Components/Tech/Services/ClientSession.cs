@@ -21,14 +21,20 @@ public class ClientSession
 
     public ClientSession(TechSession tech) => _tech = tech;
 
-    public string Name => "Carlos Mendoza";
+    public string Name { get; set; } = "Carlos Mendoza";
 
-    public string Email => "carlos.m@email.com";
+    public string Email { get; set; } = "carlos.mendoza@correo.com";
+
+    public string Phone { get; set; } = "+51 987 654 321";
 
     public string Avatar =>
         "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80";
 
-    public string Location { get; set; } = "Av. Los Laureles 450, Dpto 302";
+    public string Location
+    {
+        get => Address;
+        set => Address = value;
+    }
 
     public string SearchQuery { get; set; } = string.Empty;
 
@@ -52,8 +58,11 @@ public class ClientSession
     public string Description { get; set; } = string.Empty;
     public string Address { get; set; } = "Av. Los Laureles 450, Dpto 302";
     public string Date { get; set; } = "Hoy, 4:30 PM";
-    public string Budget { get; set; } = "45";
-    public List<string> Photos { get; } = new();
+    public string Budget { get; set; } = "50";
+    public List<string> Photos { get; } =
+    [
+        "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=400&q=80"
+    ];
 
     public void AddSamplePhoto()
     {
@@ -102,16 +111,7 @@ public class ClientSession
 
         _tech.Requests.Insert(0, created);
         ActiveRequestId = created.Id;
-        ResetDraft();
+        _tech.TrackingRequestId = created.Id;
         return created;
-    }
-
-    public void ResetDraft()
-    {
-        Title = string.Empty;
-        Description = string.Empty;
-        Budget = "45";
-        Date = "Hoy, 4:30 PM";
-        Photos.Clear();
     }
 }

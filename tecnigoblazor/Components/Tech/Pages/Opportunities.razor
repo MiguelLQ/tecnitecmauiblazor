@@ -1,4 +1,5 @@
 @page "/oportunidades"
+@implements IDisposable
 @inject TechSession Session
 
 <PageTitle>TecniGo — Solicitudes disponibles</PageTitle>
@@ -17,7 +18,7 @@
         </div>
 
         <div class="filters">
-            <select class="filter-select filter-select--blue" @bind="_category">
+            <select class="filter-select filter-select--blue" value="@_category" @onchange="ChangeCategory">
                 <option value="Todas">Categoría: Todas</option>
                 @foreach (var category in TechData.Categories)
                 {
@@ -25,13 +26,13 @@
                 }
             </select>
 
-            <select class="filter-select" @bind="_maxDistance">
+            <select class="filter-select" value="@_maxDistance" @onchange="ChangeDistance">
                 <option value="10">Distancia: &lt; 10 km</option>
                 <option value="3">Distancia: &lt; 3 km</option>
                 <option value="2">Distancia: &lt; 2 km</option>
             </select>
 
-            <select class="filter-select" @bind="_minBudget">
+            <select class="filter-select" value="@_minBudget" @onchange="ChangeBudget">
                 <option value="0">Presupuesto: Todos</option>
                 <option value="40">Más de $40</option>
                 <option value="50">Más de $50</option>
@@ -40,7 +41,27 @@
     </header>
 
     <div class="opps-list">
-        @if (!Filtered.Any())
+        @if (_isFiltering)
+        {
+            @for (var index = 0; index < 3; index++)
+            {
+                <div class="opps-skeleton-card" aria-hidden="true">
+                    <div class="opps-skeleton-card__top">
+                        <div class="opps-skeleton-card__photo skeleton-shimmer"></div>
+                        <div class="opps-skeleton-card__lines">
+                            <span class="opps-skeleton-card__line opps-skeleton-card__line--short skeleton-shimmer"></span>
+                            <span class="opps-skeleton-card__line opps-skeleton-card__line--long skeleton-shimmer"></span>
+                            <span class="opps-skeleton-card__line opps-skeleton-card__line--medium skeleton-shimmer"></span>
+                        </div>
+                    </div>
+                    <div class="opps-skeleton-card__actions">
+                        <span class="opps-skeleton-card__button skeleton-shimmer"></span>
+                        <span class="opps-skeleton-card__button skeleton-shimmer"></span>
+                    </div>
+                </div>
+            }
+        }
+        else if (!Filtered.Any())
         {
             <p class="empty-state">No encontramos solicitudes con esos filtros. Prueba ampliando la distancia o el presupuesto.</p>
         }
@@ -64,6 +85,8 @@
     private int _maxDistance = 10;
     private int _minBudget;
     private ServiceRequest? _proposal;
+    private bool _isFiltering;
+    private CancellationTokenSource? _filterCancellation;
 
     private IEnumerable<ServiceRequest> Filtered => Session.Requests.Where(request =>
         (_category == "Todas" || request.Category == _category) &&
@@ -73,4 +96,67 @@
     private void OpenProposal(ServiceRequest request) => _proposal = request;
 
     private void CloseProposal() => _proposal = null;
+
+    private Task ChangeCategory(ChangeEventArgs args)
+    {
+        _category = args.Value?.ToString() ?? "Todas";
+        return ShowFilteringSkeleton();
+    }
+
+    private Task ChangeDistance(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var distance))
+        {
+            _maxDistance = distance;
+        }
+
+        return ShowFilteringSkeleton();
+    }
+
+    private Task ChangeBudget(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var budget))
+        {
+            _minBudget = budget;
+        }
+
+        return ShowFilteringSkeleton();
+    }
+
+    private async Task ShowFilteringSkeleton()
+    {
+        _filterCancellation?.Cancel();
+        _filterCancellation?.Dispose();
+
+        var cancellation = _filterCancellation = new CancellationTokenSource();
+        _isFiltering = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            await Task.Delay(260, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            cancellation.Dispose();
+            return;
+        }
+
+        if (!ReferenceEquals(_filterCancellation, cancellation))
+        {
+            cancellation.Dispose();
+            return;
+        }
+
+        _isFiltering = false;
+        _filterCancellation = null;
+        cancellation.Dispose();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _filterCancellation?.Cancel();
+        _filterCancellation?.Dispose();
+    }
 }

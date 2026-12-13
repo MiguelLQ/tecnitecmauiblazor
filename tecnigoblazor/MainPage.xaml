@@ -1,5 +1,6 @@
 ﻿<ContentPage xmlns:local="clr-namespace:tecnigoblazor"
              xmlns:components="clr-namespace:tecnigoblazor.Components"
+             SafeAreaEdges="None"
              x:Class="tecnigoblazor.MainPage">
 
     <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
