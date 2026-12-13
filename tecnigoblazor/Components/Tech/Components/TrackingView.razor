@@ -11,7 +11,6 @@
     var currentStep = Math.Clamp(Session.TrackingStep, 0, steps.Length - 1);
     var isClient = Mode == "client";
     var request = isClient ? Client.ActiveRequest : Session.GetRequest(Session.TrackingRequestId);
-    var homeHref = isClient ? "/cliente" : "/panel-tecnico";
     var chatHref = isClient ? "/cliente/mensajes" : "/mensajes";
 }
 
@@ -23,9 +22,6 @@
     </div>
 
     <div class="tracking__top">
-        <a class="icon-btn icon-btn--white" href="@homeHref" aria-label="Volver">
-            <Icon Name="arrow-left" Size="18" />
-        </a>
         <div class="tracking__info">
             <div>
                 <p class="tracking__time-label">Tiempo estimado</p>
