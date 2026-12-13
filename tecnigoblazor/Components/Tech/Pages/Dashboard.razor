@@ -4,28 +4,20 @@
 <PageTitle>TecniGo — Panel del Técnico</PageTitle>
 
 @{
-    var techName = string.Join(' ', Session.CurrentTechnician.Name
-        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-        .Take(2));
+    var profileHref = $"/tecnico/{Session.CurrentTechnician.Id}";
 }
 
 <div class="screen dash">
     <header class="dash-hero">
         <div class="dash-hero__top">
             <div class="dash-hero__id">
-                <img class="avatar avatar--md avatar--ring" src="@Session.CurrentTechnician.Avatar" alt="Foto de perfil" />
-                <div>
-                    <span class="eyebrow eyebrow--on-dark">Panel Profesional</span>
-                    <h1 class="dash-hero__greeting">
-                        Hola, @techName <Icon Name="wrench" Size="16" Class="text-blue" />
-                    </h1>
-                </div>
+                <a class="dash-hero__profile-link" href="@profileHref" aria-label="Ver mi perfil profesional">
+                    <img class="avatar avatar--md avatar--ring" src="@Session.CurrentTechnician.Avatar" alt="" />
+                </a>
+                <h1 class="dash-hero__name">@Session.CurrentTechnician.Name</h1>
             </div>
             <div class="dash-hero__actions">
                 <NotificationBell Dark="true" IsClient="false" />
-                <a class="chip-btn" href="/tecnico/tech-1">
-                    <Icon Name="eye" Size="14" /> Mi Perfil
-                </a>
             </div>
         </div>
 
@@ -72,7 +64,9 @@
         <section>
             <div class="section-head">
                 <h2 class="section-title">Mis Especialidades (@Session.CurrentTechnician.Specialties.Count)</h2>
-                <a class="section-link" href="/perfil">+ Gestionar</a>
+                <button type="button" class="section-link section-link--button" @onclick="OpenSpecialties">
+                    + Gestionar
+                </button>
             </div>
             <div class="tag-wrap">
                 @foreach (var specialty in Session.CurrentTechnician.Specialties)
@@ -110,12 +104,65 @@
     <ProposalModal Request="_proposal" OnClose="CloseProposal" />
 }
 
+@if (_showSpecialties)
+{
+    <div class="modal-backdrop" @onclick="CloseSpecialties">
+        <div class="modal-sheet specialty-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="specialties-modal-title"
+             @onclick:stopPropagation="true">
+            <div class="specialty-modal__head">
+                <h3 id="specialties-modal-title">Especialidades (@Session.CurrentTechnician.Specialties.Count)</h3>
+                <button type="button" class="icon-btn icon-btn--gray" @onclick="CloseSpecialties" aria-label="Cerrar">
+                    <Icon Name="x" Size="16" />
+                </button>
+            </div>
+
+            <div class="specialty-modal__chips">
+                @foreach (var category in TechData.Categories)
+                {
+                    var isSelected = Session.CurrentTechnician.Specialties.Contains(category.Name);
+                    <button @key="category.Id"
+                            type="button"
+                            class="specialty-modal__chip @(isSelected ? "specialty-modal__chip--active" : "")"
+                            aria-pressed="@isSelected"
+                            @onclick="() => ToggleSpecialty(category.Name)">
+                        <Icon Name="@(isSelected ? "check" : "plus")" Size="13" />
+                        @category.Name
+                    </button>
+                }
+            </div>
+
+            <button type="button" class="btn btn--primary btn--block" @onclick="CloseSpecialties">Listo</button>
+        </div>
+    </div>
+}
+
 @code {
     private ServiceRequest? _proposal;
+    private bool _showSpecialties;
 
     private void ToggleAvailability()
     {
         Session.IsAvailable = !Session.IsAvailable;
+    }
+
+    private void OpenSpecialties() => _showSpecialties = true;
+
+    private void CloseSpecialties() => _showSpecialties = false;
+
+    private void ToggleSpecialty(string name)
+    {
+        var specialties = Session.CurrentTechnician.Specialties;
+        if (specialties.Contains(name))
+        {
+            specialties.Remove(name);
+        }
+        else
+        {
+            specialties.Add(name);
+        }
     }
 
     private void OpenProposal(ServiceRequest request) => _proposal = request;

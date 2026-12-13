@@ -6,22 +6,22 @@
 <PageTitle>TecniGo — Mi perfil</PageTitle>
 
 <div class="screen settings">
-    <div class="card profile-summary">
+    <div class="card profile-summary client-profile-summary">
         <img src="@Client.Avatar" alt="Foto de perfil" />
         <h1>@Client.Name</h1>
         <p>@Client.Email • @Client.Phone</p>
         <span class="client-profile__verified">Cuenta Cliente Verificada</span>
     </div>
 
-    <div class="card card--pad client-profile__address">
-        <h2 class="card-title">Dirección guardada</h2>
+    <div class="card client-profile__address">
+        <h2>Dirección guardada</h2>
         <div>
             <Icon Name="map-pin" Size="16" Class="text-blue" />
             <span>@Client.Address</span>
         </div>
     </div>
 
-    <div class="card menu">
+    <div class="card menu client-profile-menu">
         <a class="menu__item" href="/cliente/publicar">
             <span class="menu__label">
                 <Icon Name="plus-circle" Size="16" Class="text-blue" /> Solicitar nuevo soporte técnico
@@ -34,9 +34,9 @@
             </span>
             <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
         </a>
-        <button type="button" class="menu__item" @onclick="Logout">
+        <button type="button" class="menu__item client-profile-menu__logout" @onclick="Logout">
             <span class="menu__label">
-                <Icon Name="log-out" Size="16" Class="text-blue" /> Cerrar sesión
+                <Icon Name="log-out" Size="16" /> Cerrar sesión
             </span>
             <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
         </button>

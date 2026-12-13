@@ -22,7 +22,7 @@
             @if (isOwnProfile)
             {
                 <a class="icon-btn icon-btn--glass" href="/perfil" aria-label="Editar perfil">
-                    <Icon Name="edit-3" Size="16" />
+                    <Icon Name="edit-3" Size="18" />
                 </a>
             }
             else
@@ -44,8 +44,8 @@
             <h1>@tech.Name</h1>
             <p class="profile-card__role">@tech.Role</p>
             <p class="profile-card__coverage">
-                <Icon Name="map-pin" Size="14" />
-                @tech.CoverageZone (Radio @tech.CoverageRadiusKm km)
+                <Icon Name="phone" Size="14" />
+                @tech.Phone
             </p>
 
             <div class="metrics">
@@ -110,14 +110,7 @@
             }
         </div>
 
-        @if (isOwnProfile)
-        {
-            <a class="btn btn--primary btn--block btn--lg" href="/perfil">
-                <Icon Name="edit-3" Size="16" />
-                <span>Editar mi perfil profesional</span>
-            </a>
-        }
-        else
+        @if (!isOwnProfile)
         {
             <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Hire">
                 <Icon Name="check-circle" Size="16" />

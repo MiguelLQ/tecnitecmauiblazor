@@ -30,11 +30,10 @@
             <p>Selecciona tu perfil e ingresa con tu correo electrónico.</p>
         </div>
 
-        <!-- SELECTOR DE USUARIO -->
-        <div class="login-role-selector">
-
+        <div class="login-role-selector" role="group" aria-label="Tipo de cuenta">
             <button type="button"
                     class="login-role @(EsCliente ? "active-client" : "")"
+                    aria-pressed="@EsCliente"
                     @onclick="SeleccionarCliente">
                 <span><Icon Name="user" Size="16" /></span>
                 Soy Cliente
@@ -42,11 +41,11 @@
 
             <button type="button"
                     class="login-role @(EsTecnico ? "active-tech" : "")"
+                    aria-pressed="@EsTecnico"
                     @onclick="SeleccionarTecnico">
                 <span><Icon Name="wrench" Size="16" /></span>
                 Soy Técnico
             </button>
-
         </div>
 
         <div class="login-field">
@@ -80,11 +79,6 @@
                 </button>
             </div>
         </div>
-
-        <p class="login-demo-note">
-            <Icon Name="info" Size="16" />
-            Estos campos son opcionales para entrar a la demostración.
-        </p>
 
         <!-- BOTÓN INGRESAR -->
         <button type="button"

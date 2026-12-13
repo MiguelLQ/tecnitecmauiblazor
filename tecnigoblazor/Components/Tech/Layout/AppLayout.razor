@@ -4,7 +4,7 @@
 @inject NavigationManager Navigation
 
 <div class="app-shell">
-    <div class="app-viewport @(HideBottomNav ? "app-viewport--no-nav" : "")">
+    <div class="app-viewport @(HideBottomNav ? "app-viewport--no-nav" : "") @(IsTracking ? "app-viewport--tracking" : "")">
         @Body
     </div>
 
@@ -25,9 +25,12 @@
     private bool HideBottomNav =>
         Path is "" or "login" or "registro" or "elegir-rol" or "cliente/publicar" or "cliente/calificar";
 
+    private bool IsTracking => Path is "cliente/seguimiento" or "trabajos";
+
     protected override void OnInitialized()
     {
         Navigation.LocationChanged += HandleLocationChanged;
+        Microsoft.Maui.Devices.DeviceDisplay.MainDisplayInfoChanged += HandleDisplayInfoChanged;
     }
 
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -37,42 +40,60 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _safeAreasApplied)
+        if (firstRender || !_safeAreasApplied)
         {
-            return;
-        }
-
-        var (top, bottom) = GetSafeAreaInsets();
-
-        try
-        {
-            await JS.InvokeVoidAsync("tecniGo.setSafeAreas", top, bottom);
-            _safeAreasApplied = true;
-        }
-        catch
-        {
-            _safeAreasApplied = false;
+            await ApplySafeAreasAsync();
         }
     }
 
-    private static (double Top, double Bottom) GetSafeAreaInsets()
+    private async Task ApplySafeAreasAsync()
+    {
+        var (top, bottom, left, right) = GetSafeAreaInsets();
+
+        try
+        {
+            await JS.InvokeVoidAsync("tecniGo.setSafeAreas", top, bottom, left, right);
+            _safeAreasApplied = true;
+        }
+        catch (JSException exception)
+        {
+            Console.Error.WriteLine($"No se pudieron aplicar las áreas seguras: {exception.Message}");
+        }
+        catch (InvalidOperationException exception)
+        {
+            Console.Error.WriteLine($"Aún no se pueden aplicar las áreas seguras: {exception.Message}");
+        }
+    }
+
+    private void HandleDisplayInfoChanged(
+        object? sender,
+        Microsoft.Maui.Devices.DisplayInfoChangedEventArgs e)
+    {
+        _ = InvokeAsync(ApplySafeAreasAsync);
+    }
+
+    private static (double Top, double Bottom, double Left, double Right) GetSafeAreaInsets()
     {
 #if ANDROID
         var activity = Platform.CurrentActivity;
-        if (activity?.Window?.DecorView is { } decorView && OperatingSystem.IsAndroidVersionAtLeast(30))
+        if (activity?.Window?.DecorView is { } decorView &&
+            OperatingSystem.IsAndroidVersionAtLeast(30) &&
+            decorView.RootWindowInsets is { } windowInsets)
         {
-            var insets = decorView.RootWindowInsets;
-            if (insets is not null)
+            var safeInsets = windowInsets.GetInsets(
+                Android.Views.WindowInsets.Type.SystemBars() |
+                Android.Views.WindowInsets.Type.DisplayCutout());
+            var density = activity.Resources?.DisplayMetrics?.Density ?? 1f;
+            if (density <= 0)
             {
-                var bars = insets.GetInsets(Android.Views.WindowInsets.Type.SystemBars());
-                var density = activity.Resources?.DisplayMetrics?.Density ?? 1f;
-                if (density <= 0)
-                {
-                    density = 1f;
-                }
-
-                return (bars.Top / density, bars.Bottom / density);
+                density = 1f;
             }
+
+            return (
+                safeInsets.Top / density,
+                safeInsets.Bottom / density,
+                safeInsets.Left / density,
+                safeInsets.Right / density);
         }
 
         var resources = Android.App.Application.Context.Resources;
@@ -88,14 +109,27 @@
             var bottomId = resources.GetIdentifier("navigation_bar_height", "dimen", "android");
             var top = topId > 0 ? resources.GetDimensionPixelSize(topId) / density : 0;
             var bottom = bottomId > 0 ? resources.GetDimensionPixelSize(bottomId) / density : 0;
-            return (top, bottom);
+            var left = 0d;
+            var right = 0d;
+
+            if (OperatingSystem.IsAndroidVersionAtLeast(28) &&
+                activity?.Window?.DecorView?.RootWindowInsets is { DisplayCutout: { } cutout })
+            {
+                top = Math.Max(top, cutout.SafeInsetTop / density);
+                bottom = Math.Max(bottom, cutout.SafeInsetBottom / density);
+                left = cutout.SafeInsetLeft / density;
+                right = cutout.SafeInsetRight / density;
+            }
+
+            return (top, bottom, left, right);
         }
 #endif
-        return (-1, -1);
+        return (-1, -1, -1, -1);
     }
 
     public void Dispose()
     {
         Navigation.LocationChanged -= HandleLocationChanged;
+        Microsoft.Maui.Devices.DeviceDisplay.MainDisplayInfoChanged -= HandleDisplayInfoChanged;
     }
 }

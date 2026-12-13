@@ -100,75 +100,6 @@
                     <ValidationMessage For="@(() => Formulario.Telefono)" />
                 </div>
 
-                @if (EsCliente)
-                {
-                    <!-- Dirección del cliente -->
-                    <div class="register-field">
-                        <label>Dirección principal de atención</label>
-
-                        <InputText @bind-Value="Formulario.Direccion"
-                                   placeholder="Av. / Jr. / Distrito"
-                                   class="register-input" />
-                    </div>
-                }
-                else
-                {
-                    <!-- Experiencia y cobertura del técnico -->
-                    <div class="register-two-columns">
-
-                        <div class="register-field">
-                            <label>Años experiencia</label>
-
-                            <InputNumber @bind-Value="Formulario.Experiencia"
-                                         min="1"
-                                         max="40"
-                                         class="register-input" />
-                        </div>
-
-                        <div class="register-field">
-                            <label>Cobertura (km)</label>
-
-                            <InputNumber @bind-Value="Formulario.Cobertura"
-                                         min="2"
-                                         max="50"
-                                         class="register-input" />
-                        </div>
-
-                    </div>
-
-                    <!-- Especialidades -->
-                    <div class="register-field">
-                        <label>Selecciona tus especialidades</label>
-
-                        <div class="register-specialties">
-                            @foreach (var item in Especialidades)
-                            {
-                                <button type="button"
-                                        class="register-chip @(Formulario.Especialidades.Contains(item.Name) ? "selected" : "")"
-                                        @onclick="() => AlternarEspecialidad(item.Name)">
-
-                                    @if (Formulario.Especialidades.Contains(item.Name))
-                                    {
-                                        <Icon Name="check" Size="14" />
-                                    }
-                                    else
-                                    {
-                                        <Icon Name="plus" Size="14" />
-                                    }
-                                    @item.Short
-                                </button>
-                            }
-                        </div>
-
-                        @if (Formulario.Especialidades.Count == 0)
-                        {
-                            <span class="register-validation">
-                                Selecciona al menos una especialidad.
-                            </span>
-                        }
-                    </div>
-                }
-
                 <!-- Contraseña -->
                 <div class="register-field">
                     <label>Crea una contraseña *</label>
@@ -216,22 +147,6 @@
 
     private RegistroModel Formulario = new();
 
-    private readonly List<EspecialidadItem> Especialidades = new()
-    {
-        new("Electricidad domiciliaria", "Electricidad"),
-        new("Mantenimiento de computadoras", "Mantenimiento PC"),
-        new("Formateo e instalación de Windows", "Windows / OS"),
-        new("Instalación de programas y software", "Software"),
-        new("Reparación de laptops y PC", "Reparación Laptop"),
-        new("Instalación de impresoras", "Impresoras"),
-        new("Instalación de redes y WiFi", "Redes y WiFi"),
-        new("Configuración de routers", "Routers"),
-        new("Mantenimiento de equipos electrónicos", "Electrónica"),
-        new("Instalación de cámaras de seguridad", "Cámaras CCTV"),
-        new("Soporte técnico general", "Soporte General"),
-        new("Otros servicios técnicos", "Otros Servicios")
-    };
-
     // Cambiar entre cuenta Cliente y Técnico
     private void CambiarRol(string nuevoRol)
     {
@@ -239,19 +154,6 @@
             return;
 
         Rol = nuevoRol;
-    }
-
-    // Seleccionar o quitar especialidades
-    private void AlternarEspecialidad(string nombre)
-    {
-        if (Formulario.Especialidades.Contains(nombre))
-        {
-            Formulario.Especialidades.Remove(nombre);
-        }
-        else
-        {
-            Formulario.Especialidades.Add(nombre);
-        }
     }
 
     // Regresar a bienvenida
@@ -269,18 +171,12 @@
     // Registro de demostración
     private void Registrar()
     {
-        if (EsTecnico && Formulario.Especialidades.Count == 0)
-            return;
-
         if (EsCliente)
         {
             Session.SetRole(false);
             Client.Name = Formulario.Nombre.Trim();
             Client.Email = Formulario.Correo.Trim();
             Client.Phone = Formulario.Telefono.Trim();
-            Client.Address = string.IsNullOrWhiteSpace(Formulario.Direccion)
-                ? "Av. Perú 320, Andahuaylas"
-                : Formulario.Direccion.Trim();
 
             Navigation.NavigateTo("/cliente");
             Dialogs.Show(new CenterDialogOptions
@@ -298,10 +194,6 @@
             technician.Name = Formulario.Nombre.Trim();
             technician.Email = Formulario.Correo.Trim();
             technician.Phone = Formulario.Telefono.Trim();
-            technician.ExperienceYears = Formulario.Experiencia;
-            technician.Experience = $"{Formulario.Experiencia} años de exp.";
-            technician.CoverageRadiusKm = Formulario.Cobertura;
-            technician.Specialties = new List<string>(Formulario.Especialidades);
 
             Navigation.NavigateTo("/panel-tecnico");
             Dialogs.Show(new CenterDialogOptions
@@ -327,24 +219,8 @@
         [Required(ErrorMessage = "Ingresa tu teléfono.")]
         public string Telefono { get; set; } = "";
 
-        public string Direccion { get; set; } = "Av. Perú 320, Andahuaylas";
-
-        [Range(1, 40)]
-        public int Experiencia { get; set; } = 4;
-
-        [Range(2, 50)]
-        public int Cobertura { get; set; } = 10;
-
         [Required(ErrorMessage = "Crea una contraseña.")]
         [MinLength(8, ErrorMessage = "La contraseña debe tener mínimo 8 caracteres.")]
         public string Password { get; set; } = "";
-
-        public List<string> Especialidades { get; set; } =
-        [
-            "Reparación de laptops y PC",
-            "Instalación de redes y WiFi"
-        ];
     }
-
-    public record EspecialidadItem(string Name, string Short);
 }
