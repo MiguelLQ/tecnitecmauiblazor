@@ -1,0 +1,86 @@
+<div class="center-dialog-backdrop" @onclick="OnDismiss">
+    <section class="center-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="center-dialog-title"
+             aria-describedby="center-dialog-description"
+             @onclick:stopPropagation="true">
+        @if (Options.Stars > 0)
+        {
+            <div class="center-dialog__celebration">
+                @for (var index = 0; index < 24; index++)
+                {
+                    var piece = index;
+                    <span @key="piece"
+                          class="confetti-piece"
+                          style="@GetConfettiStyle(piece)"
+                          aria-hidden="true"></span>
+                }
+
+                <span class="center-dialog__pulse" aria-hidden="true"></span>
+                <span class="center-dialog__award">
+                    <Icon Name="award" Size="32" />
+                </span>
+            </div>
+
+            <div class="center-dialog__stars" aria-label="@($"{Options.Stars} de 5 estrellas")">
+                @for (var index = 1; index <= Options.Stars; index++)
+                {
+                    var star = index;
+                    <span @key="star"
+                          class="star-cascade-item"
+                          style="@GetStarDelay(star)">
+                        <Icon Name="star" Size="24" Fill="true" />
+                    </span>
+                }
+            </div>
+        }
+        else
+        {
+            <span class="center-dialog__status-icon @(Options.Variant == "info" ? "center-dialog__status-icon--info" : "")">
+                <svg viewBox="0 0 36 36" class="center-dialog__check" fill="none" aria-hidden="true">
+                    <circle cx="18" cy="18" r="15" stroke="currentColor" stroke-width="2.2" stroke-opacity=".22" />
+                    <path d="M11 18.5L15.8 23.2L25.5 13.5"
+                          stroke="currentColor"
+                          stroke-width="3"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="center-dialog-check-path" />
+                </svg>
+            </span>
+        }
+
+        <h2 id="center-dialog-title">@Options.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(Options.Subtitle))
+        {
+            <p id="center-dialog-description">@Options.Subtitle</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Options.ButtonText))
+        {
+            <button type="button" class="center-dialog__button" @onclick="OnDismiss">
+                @Options.ButtonText
+            </button>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CenterDialogOptions Options { get; set; } = default!;
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    private static readonly string[] ConfettiColors =
+    [
+        "#2563EB", "#16A34A", "#F59E0B", "#38BDF8", "#10B981", "#FBBF24"
+    ];
+
+    private static string GetConfettiStyle(int index)
+    {
+        var left = 8 + (index * 17 % 84);
+        var delay = index % 6 * 0.06;
+        var color = ConfettiColors[index % ConfettiColors.Length];
+        return FormattableString.Invariant($"left:{left}%;top:8px;background:{color};animation-delay:{delay:0.00}s");
+    }
+
+    private static string GetStarDelay(int star) =>
+        FormattableString.Invariant($"animation-delay:{0.1 + (star - 1) * 0.08:0.00}s");
+}

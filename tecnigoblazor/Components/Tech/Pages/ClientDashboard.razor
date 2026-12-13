@@ -10,6 +10,7 @@
         .Where(c => string.IsNullOrEmpty(query) || c.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
         .ToList();
     var active = Client.ActiveRequest;
+    var firstName = Client.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? Client.Name;
 }
 
 <div class="screen client-home">
@@ -21,11 +22,16 @@
                     <span>@Client.Location</span>
                     <Icon Name="chevron-down" Size="12" />
                 </div>
-                <h1 class="client-greeting">Hola, Carlos 👋</h1>
+                <h1 class="client-greeting">
+                    Hola, @firstName <Icon Name="hand" Size="20" Class="text-blue" />
+                </h1>
             </div>
-            <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
-                <img src="@Client.Avatar" alt="Carlos" />
-            </a>
+            <div class="client-hero__actions">
+                <NotificationBell IsClient="true" />
+                <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
+                    <img src="@Client.Avatar" alt="@Client.Name" />
+                </a>
+            </div>
         </div>
 
         <div class="search-box">
@@ -105,7 +111,7 @@
         <section>
             <div class="section-head">
                 <h2 class="section-title">Técnicos Mejor Calificados</h2>
-                <a class="section-link" href="/tecnico/tech-1">Ver todos</a>
+                <a class="section-link" href="/tecnico/tech-1">Ver detalle</a>
             </div>
 
             <div class="tech-list">

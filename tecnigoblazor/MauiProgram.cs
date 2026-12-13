@@ -22,6 +22,8 @@ namespace tecnigoblazor
             builder.Services.AddSingleton<ClientSession>();
             builder.Services.AddSingleton<AppModeState>();
             builder.Services.AddSingleton<ToastService>();
+            builder.Services.AddSingleton<CenterDialogService>();
+            builder.Services.AddSingleton<NotificationCenterService>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();

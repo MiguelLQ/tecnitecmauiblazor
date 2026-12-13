@@ -1,8 +1,13 @@
 @page "/panel-tecnico"
 @inject TechSession Session
-@inject ToastService Toast
 
 <PageTitle>TecniGo — Panel del Técnico</PageTitle>
+
+@{
+    var techName = string.Join(' ', Session.CurrentTechnician.Name
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2));
+}
 
 <div class="screen dash">
     <header class="dash-hero">
@@ -11,12 +16,17 @@
                 <img class="avatar avatar--md avatar--ring" src="@Session.CurrentTechnician.Avatar" alt="Foto de perfil" />
                 <div>
                     <span class="eyebrow eyebrow--on-dark">Panel Profesional</span>
-                    <h1 class="dash-hero__greeting">Hola, Ing. Marcos 🔧</h1>
+                    <h1 class="dash-hero__greeting">
+                        Hola, @techName <Icon Name="wrench" Size="16" Class="text-blue" />
+                    </h1>
                 </div>
             </div>
-            <a class="chip-btn" href="/tecnico/tech-1">
-                <Icon Name="eye" Size="14" /> Mi Perfil
-            </a>
+            <div class="dash-hero__actions">
+                <NotificationBell Dark="true" IsClient="false" />
+                <a class="chip-btn" href="/tecnico/tech-1">
+                    <Icon Name="eye" Size="14" /> Mi Perfil
+                </a>
+            </div>
         </div>
 
         <div class="availability @(Session.IsAvailable ? "availability--on" : "")">
@@ -61,8 +71,8 @@
     <div class="dash-body">
         <section>
             <div class="section-head">
-                <h2 class="section-title">Mis Especialidades</h2>
-                <span class="section-link">@Session.CurrentTechnician.Specialties.Count activas</span>
+                <h2 class="section-title">Mis Especialidades (@Session.CurrentTechnician.Specialties.Count)</h2>
+                <a class="section-link" href="/perfil">+ Gestionar</a>
             </div>
             <div class="tag-wrap">
                 @foreach (var specialty in Session.CurrentTechnician.Specialties)
@@ -106,7 +116,6 @@
     private void ToggleAvailability()
     {
         Session.IsAvailable = !Session.IsAvailable;
-        Toast.Show(Session.IsAvailable ? "Estado: Disponible en línea" : "Estado: No disponible");
     }
 
     private void OpenProposal(ServiceRequest request) => _proposal = request;

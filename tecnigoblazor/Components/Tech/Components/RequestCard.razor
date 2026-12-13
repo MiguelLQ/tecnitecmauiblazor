@@ -1,5 +1,3 @@
-@inject ToastService Toast
-
 <article class="request-card">
     <div class="request-card__main">
         @if (ShowPhoto && Request.Photos.Count > 0)
@@ -30,7 +28,15 @@
             Ver solicitud
         </button>
         <button type="button" class="btn @(Request.Applied ? "btn--success" : "btn--primary") btn--sm" @onclick="Apply">
-            @(Request.Applied ? "✓ Propuesta enviada" : "Postularme")
+            @if (Request.Applied)
+            {
+                <Icon Name="check" Size="14" />
+                <span>Propuesta enviada</span>
+            }
+            else
+            {
+                <span>Postularme</span>
+            }
         </button>
     </div>
 </article>

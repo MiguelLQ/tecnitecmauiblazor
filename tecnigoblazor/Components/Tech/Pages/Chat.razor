@@ -4,60 +4,23 @@
 <PageTitle>TecniGo — Mensajes</PageTitle>
 
 @{
-    var client = Session.Requests[0];
-    var conversation = Session.ChatMessages;
+    var client = Session.GetRequest(Session.TrackingRequestId);
 }
 
 <div class="screen chat">
     <header class="chat-head">
-        <a class="icon-btn icon-btn--gray" href="/" aria-label="Volver">
+        <a class="icon-btn icon-btn--gray" href="/panel-tecnico" aria-label="Volver">
             <Icon Name="arrow-left" Size="16" />
         </a>
         <img class="avatar avatar--sm" src="@client.ClientAvatar" alt="Cliente" />
         <div class="chat-head__who">
             <p class="chat-head__name">@client.ClientName</p>
-            <span class="chat-head__online">● En línea ahora</span>
+            <span class="chat-head__online"><span class="chat-online-dot"></span>En línea ahora</span>
         </div>
         <a class="pill pill--blue" href="/trabajos">Ver Mapa</a>
     </header>
 
-    <div class="chat-body">
-        @foreach (var message in conversation)
-        {
-            var mine = message.Sender == "tech";
-            <div class="bubble-row @(mine ? "bubble-row--me" : "")">
-                <div class="bubble">@message.Text</div>
-                <span class="bubble__time">@message.Time</span>
-            </div>
-        }
-    </div>
-
-    <form class="chat-input" @onsubmit="Send" @onsubmit:preventDefault>
-        <input type="text" @bind="_draft" @bind:event="oninput" placeholder="Escribe un mensaje..." aria-label="Mensaje" />
-        <button type="submit" class="send-btn" aria-label="Enviar mensaje">
-            <Icon Name="send" Size="16" />
-        </button>
-    </form>
+    <ChatConversation Messages="Session.ChatMessages"
+                      IsClient="false"
+                      PartnerName="@client.ClientName" />
 </div>
-
-@code {
-    private string _draft = string.Empty;
-
-    private void Send()
-    {
-        var text = _draft.Trim();
-        if (text.Length == 0)
-        {
-            return;
-        }
-
-        Session.ChatMessages.Add(new ChatMessage
-        {
-            Sender = "tech",
-            Text = text,
-            Time = "Ahora"
-        });
-
-        _draft = string.Empty;
-    }
-}

@@ -198,6 +198,10 @@ h1:focus-visible {
     scrollbar-width: none;
 }
 
+.app-viewport--no-nav {
+    padding-bottom: var(--safe-bottom);
+}
+
 .app-viewport::-webkit-scrollbar {
     display: none;
 }

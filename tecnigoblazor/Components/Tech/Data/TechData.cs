@@ -30,16 +30,24 @@ public static class TechData
         {
             Id = "tech-1",
             Name = "Ing. Marcos Mendoza",
+            Email = "marcos.mendoza@teknitek.com",
+            Phone = "+51 983 412 890",
             Role = "Especialista en Redes, Laptops y Soporte IT",
             Avatar = "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=256&q=80",
             Rating = 4.9,
             ReviewsCount = 128,
             JobsCompleted = 142,
             Experience = "7 años de exp.",
+            ExperienceYears = 7,
             Distance = "850 m",
             HourlyRate = "$35",
+            HourlyRateNum = 35,
             Verified = true,
             Available = true,
+            CoverageZone = "Andahuaylas Centro y San Jerónimo",
+            CoverageRadiusKm = 10,
+            ScheduleDays = new List<string> { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb" },
+            ScheduleShifts = new List<string> { "Mañana", "Tarde" },
             Specialties = new List<string>
             {
                 "Reparación de laptops y PC",
@@ -58,16 +66,24 @@ public static class TechData
         {
             Id = "tech-2",
             Name = "Téc. Sofía Paredes",
+            Email = "sofia.paredes@teknitek.com",
+            Phone = "+51 974 220 115",
             Role = "Electricidad Domiciliaria y Cámaras CCTV",
             Avatar = "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=256&q=80",
             Rating = 4.95,
             ReviewsCount = 94,
             JobsCompleted = 110,
             Experience = "6 años de exp.",
+            ExperienceYears = 6,
             Distance = "1.4 km",
             HourlyRate = "$40",
+            HourlyRateNum = 40,
             Verified = true,
             Available = true,
+            CoverageZone = "Todo el valle",
+            CoverageRadiusKm = 15,
+            ScheduleDays = new List<string> { "Lun", "Mar", "Mié", "Jue", "Vie" },
+            ScheduleShifts = new List<string> { "Mañana", "Tarde" },
             Specialties = new List<string>
             {
                 "Electricidad domiciliaria",
@@ -84,16 +100,24 @@ public static class TechData
         {
             Id = "tech-3",
             Name = "Diego Villalobos",
+            Email = "diego.v@teknitek.com",
+            Phone = "+51 961 884 302",
             Role = "Soporte PC, Impresoras y Software",
             Avatar = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&q=80",
             Rating = 4.8,
             ReviewsCount = 76,
             JobsCompleted = 89,
             Experience = "5 años de exp.",
+            ExperienceYears = 5,
             Distance = "2.1 km",
             HourlyRate = "$28",
+            HourlyRateNum = 28,
             Verified = true,
             Available = true,
+            CoverageZone = "Centro y Talavera",
+            CoverageRadiusKm = 8,
+            ScheduleDays = new List<string> { "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" },
+            ScheduleShifts = new List<string> { "Tarde", "Noche" },
             Specialties = new List<string>
             {
                 "Mantenimiento de computadoras",
@@ -207,7 +231,7 @@ public static class TechData
 
     public static List<ChatMessage> CreateChat() => new()
     {
-        new() { Sender = "tech", Text = "¡Hola Carlos! Ya revisé las fotos de tu laptop Dell. Llevo multímetro y cargador de prueba.", Time = "14:42" },
+        new() { Sender = "tech", Text = "¡Hola! Ya revisé las fotos de tu laptop Dell. Llevo multímetro y cargador de prueba.", Time = "14:42" },
         new() { Sender = "client", Text = "Genial Ing. Marcos, te espero en portería. El ascensor funciona normal.", Time = "14:44" },
         new() { Sender = "tech", Text = "Perfecto, estoy a 4 minutos de tu domicilio.", Time = "14:46" }
     };
