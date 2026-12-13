@@ -1,0 +1,112 @@
+@inject NavigationManager Navigation
+@inject NotificationCenterService Notifications
+
+<button type="button"
+        class="notification-bell @(Dark ? "notification-bell--dark" : "")"
+        aria-label="@($"Notificaciones, {UnreadCount} sin leer")"
+        aria-expanded="@_isOpen"
+        @onclick="Toggle">
+    <Icon Name="bell" Size="16" />
+    @if (UnreadCount > 0)
+    {
+        <span class="notification-bell__badge" aria-hidden="true"></span>
+    }
+</button>
+
+@if (_isOpen)
+{
+    <div class="notification-backdrop" @onclick="Close">
+        <section class="notification-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="notification-title"
+                 @onclick:stopPropagation="true">
+            <header class="notification-modal__header">
+                <div>
+                    <h2 id="notification-title">Notificaciones</h2>
+                    <p>Actividad reciente en tu cuenta</p>
+                </div>
+                <div class="notification-modal__actions">
+                    <button type="button"
+                            class="notification-modal__read-all"
+                            disabled="@(UnreadCount == 0)"
+                            @onclick="MarkAllRead">
+                        Marcar leídas
+                    </button>
+                    <button type="button"
+                            class="notification-modal__close"
+                            aria-label="Cerrar notificaciones"
+                            @onclick="Close">
+                        <Icon Name="x" Size="16" />
+                    </button>
+                </div>
+            </header>
+
+            @if (CurrentNotifications.Count == 0)
+            {
+                <p class="notification-modal__empty">No tienes notificaciones.</p>
+            }
+            else
+            {
+                <div class="notification-list">
+                    @foreach (var notification in CurrentNotifications)
+                    {
+                        <button @key="notification.Id"
+                                type="button"
+                                class="notification-item @(notification.IsRead ? "" : "notification-item--unread")"
+                                @onclick="() => OpenNotification(notification.Id)">
+                            <span class="notification-item__icon notification-item__icon--@notification.Tone">
+                                <Icon Name="@notification.Icon" Size="16" />
+                            </span>
+                            <span class="notification-item__body">
+                                <span class="notification-item__title-row">
+                                    <span class="notification-item__title">@notification.Title</span>
+                                    @if (!notification.IsRead)
+                                    {
+                                        <span class="notification-item__unread" aria-label="Sin leer"></span>
+                                    }
+                                </span>
+                                <span class="notification-item__description">@notification.Description</span>
+                                <span class="notification-item__time">@notification.Time</span>
+                            </span>
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Dark { get; set; }
+
+    private bool _isOpen;
+
+    [Parameter] public bool IsClient { get; set; }
+
+    private IReadOnlyList<AppNotification> CurrentNotifications =>
+        Notifications.GetNotifications(IsClient);
+
+    private int UnreadCount => Notifications.GetUnreadCount(IsClient);
+
+    private void Toggle() => _isOpen = !_isOpen;
+
+    private void Close() => _isOpen = false;
+
+    private void MarkAllRead()
+    {
+        Notifications.MarkAllRead(IsClient);
+        Close();
+    }
+
+    private void OpenNotification(string id)
+    {
+        var notification = Notifications.MarkRead(IsClient, id);
+        Close();
+
+        if (notification is not null)
+        {
+            Navigation.NavigateTo(notification.TargetRoute);
+        }
+    }
+}

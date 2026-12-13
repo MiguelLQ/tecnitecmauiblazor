@@ -2,6 +2,9 @@
 
 @using System.ComponentModel.DataAnnotations
 @inject NavigationManager Navigation
+@inject CenterDialogService Dialogs
+@inject ClientSession Client
+@inject TechSession Session
 
 <div class="register-screen">
 
@@ -15,7 +18,7 @@
 
         <div class="register-header-title">
             <h1>Crear cuenta en TekniTek</h1>
-            <p>Registro rápido con correo electrónico</p>
+            <p>Elige tu tipo de perfil para empezar.</p>
         </div>
 
         <div class="register-header-space"></div>
@@ -144,7 +147,14 @@
                                         class="register-chip @(Formulario.Especialidades.Contains(item.Name) ? "selected" : "")"
                                         @onclick="() => AlternarEspecialidad(item.Name)">
 
-                                    @(Formulario.Especialidades.Contains(item.Name) ? "✓ " : "+ ")
+                                    @if (Formulario.Especialidades.Contains(item.Name))
+                                    {
+                                        <Icon Name="check" Size="14" />
+                                    }
+                                    else
+                                    {
+                                        <Icon Name="plus" Size="14" />
+                                    }
                                     @item.Short
                                 </button>
                             }
@@ -262,15 +272,46 @@
         if (EsTecnico && Formulario.Especialidades.Count == 0)
             return;
 
-        // Navegación de demostración.
-        // Todavía no registra usuarios en una base de datos.
         if (EsCliente)
         {
-            Navigation.NavigateTo("/dashboard-cliente");
+            Session.SetRole(false);
+            Client.Name = Formulario.Nombre.Trim();
+            Client.Email = Formulario.Correo.Trim();
+            Client.Phone = Formulario.Telefono.Trim();
+            Client.Address = string.IsNullOrWhiteSpace(Formulario.Direccion)
+                ? "Av. Perú 320, Andahuaylas"
+                : Formulario.Direccion.Trim();
+
+            Navigation.NavigateTo("/cliente");
+            Dialogs.Show(new CenterDialogOptions
+            {
+                Title = "¡Cuenta creada con éxito!",
+                Subtitle = $"Bienvenido a TekniTek, {Formulario.Nombre}.",
+                ButtonText = "Empezar ahora",
+                AutoCloseMs = 1850
+            });
         }
         else
         {
+            Session.SetRole(true);
+            var technician = Session.CurrentTechnician;
+            technician.Name = Formulario.Nombre.Trim();
+            technician.Email = Formulario.Correo.Trim();
+            technician.Phone = Formulario.Telefono.Trim();
+            technician.ExperienceYears = Formulario.Experiencia;
+            technician.Experience = $"{Formulario.Experiencia} años de exp.";
+            technician.CoverageRadiusKm = Formulario.Cobertura;
+            technician.Specialties = new List<string>(Formulario.Especialidades);
+
             Navigation.NavigateTo("/panel-tecnico");
+            Dialogs.Show(new CenterDialogOptions
+            {
+                Title = "¡Perfil profesional creado!",
+                Subtitle = $"Tu cuenta técnica de {Formulario.Nombre} está lista para recibir solicitudes.",
+                Variant = "info",
+                ButtonText = "Ir a mi panel",
+                AutoCloseMs = 1850
+            });
         }
     }
 
@@ -286,10 +327,10 @@
         [Required(ErrorMessage = "Ingresa tu teléfono.")]
         public string Telefono { get; set; } = "";
 
-        public string Direccion { get; set; } = "";
+        public string Direccion { get; set; } = "Av. Perú 320, Andahuaylas";
 
         [Range(1, 40)]
-        public int Experiencia { get; set; } = 1;
+        public int Experiencia { get; set; } = 4;
 
         [Range(2, 50)]
         public int Cobertura { get; set; } = 10;
@@ -298,7 +339,11 @@
         [MinLength(8, ErrorMessage = "La contraseña debe tener mínimo 8 caracteres.")]
         public string Password { get; set; } = "";
 
-        public List<string> Especialidades { get; set; } = new();
+        public List<string> Especialidades { get; set; } =
+        [
+            "Reparación de laptops y PC",
+            "Instalación de redes y WiFi"
+        ];
     }
 
     public record EspecialidadItem(string Name, string Short);

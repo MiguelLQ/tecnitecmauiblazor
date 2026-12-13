@@ -1,6 +1,7 @@
 @page "/cliente/calificar"
+@implements IDisposable
 @inject ClientSession Client
-@inject ToastService Toast
+@inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 
 <PageTitle>TecniGo — Calificar servicio</PageTitle>
@@ -23,15 +24,19 @@
         <div class="rating-tech">
             <img src="@tech.Avatar" alt="@tech.Name" />
             <h1>¿Cómo fue tu experiencia con Ing. Marcos?</h1>
-            <p>@Client.ActiveRequest.Title • $@Client.ActiveRequest.Budget.00</p>
+            <p>Reparación de laptop Dell • $@Client.ActiveRequest.Budget.00</p>
         </div>
 
         <div class="stars-box">
-            <div class="stars-row">
+            <div class="stars-row" @key="_starAnimationVersion">
                 @for (var i = 1; i <= 5; i++)
                 {
                     var star = i;
-                    <button type="button" class="star-btn @(star <= _stars ? "star-btn--on" : "")" @onclick="() => _stars = star" aria-label="@star estrellas">
+                    <button type="button"
+                            class="star-btn @(star <= _stars ? "star-btn--on star-selected-pop" : "")"
+                            style="@($"animation-delay:{(star - 1) * 0.04:0.00}s")"
+                            @onclick="() => SetStars(star)"
+                            aria-label="@star estrellas">
                         <Icon Name="star" Size="32" Fill="@(star <= _stars)" />
                     </button>
                 }
@@ -68,18 +73,63 @@
     <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Submit" style="margin-top:16px">
         Enviar calificación
     </button>
+
 </div>
 
 @code {
+    private CancellationTokenSource? _successTimer;
+    private bool _submitted;
+    private int _starAnimationVersion;
     private int _stars = 5;
-    private string _punctuality = "Muy puntual";
-    private string _quality = "Profesional";
+    private string _punctuality = "Excelente";
+    private string _quality = "Impecable";
     private string _comment = "Excelente técnico, detectó la falla en la placa de carga rápidamente y dejó todo funcionando perfecto.";
+
+    private void SetStars(int stars)
+    {
+        _stars = stars;
+        _starAnimationVersion++;
+    }
 
     private async Task Submit()
     {
-        Toast.Show($"¡Gracias! Tu reseña de {_stars} ★ ha sido publicada.");
-        await Task.Delay(800);
+        if (_submitted)
+        {
+            return;
+        }
+
+        _submitted = true;
+        var timer = _successTimer = new CancellationTokenSource();
+
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "¡Calificación enviada!",
+            Subtitle = $"Calificaste con {_stars} de 5 estrellas el servicio de {TechData.Technicians[0].Name}.",
+            Stars = _stars,
+            ButtonText = "Volver al inicio",
+            OnDone = ReturnToClient
+        });
+
+        try
+        {
+            await Task.Delay(1850, timer.Token);
+            await Dialogs.DismissAsync();
+        }
+        catch (OperationCanceledException) when (timer.IsCancellationRequested)
+        {
+        }
+    }
+
+    private Task ReturnToClient()
+    {
+        _submitted = false;
         Nav.NavigateTo("/cliente");
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        _successTimer?.Cancel();
+        _successTimer?.Dispose();
     }
 }

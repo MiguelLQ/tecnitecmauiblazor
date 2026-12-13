@@ -1,5 +1,6 @@
 @inject TechSession Session
-@inject ToastService Toast
+@inject ClientSession Client
+@inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 
 @{
@@ -7,7 +8,8 @@
     var tech = Session.CurrentTechnician;
     var currentStep = Math.Clamp(Session.TrackingStep, 0, steps.Length - 1);
     var isClient = Mode == "client";
-    var homeHref = isClient ? "/cliente" : "/";
+    var request = isClient ? Client.ActiveRequest : Session.GetRequest(Session.TrackingRequestId);
+    var homeHref = isClient ? "/cliente" : "/panel-tecnico";
     var chatHref = isClient ? "/cliente/mensajes" : "/mensajes";
 }
 
@@ -27,14 +29,14 @@
         </svg>
 
         <div class="map-marker map-marker--home">
-            <span class="map-marker__label">Tu domicilio</span>
+            <span class="map-marker__label">@(isClient ? "Tu domicilio" : "Domicilio Cliente")</span>
             <span class="map-marker__pin">
                 <Icon Name="home" Size="16" />
             </span>
         </div>
 
         <div class="map-marker map-marker--tech">
-            <span class="map-marker__label">Ing. Marcos • 4 min</span>
+            <span class="map-marker__label">@(isClient ? $"{tech.Name.Split(' ')[0]} • 4 min" : "Tu ubicación • 4 min")</span>
             <span class="map-marker__pin">
                 <Icon Name="navigation" Size="16" Fill="true" />
             </span>
@@ -59,7 +61,7 @@
             <div class="stepper-head">
                 <span class="stepper-head__label">Progreso del servicio</span>
                 <button type="button" class="stepper-sim" @onclick="AdvanceStep">
-                    Simular siguiente estado →
+                    Simular siguiente estado <Icon Name="arrow-right" Size="12" />
                 </button>
             </div>
             <div class="stepper">
@@ -79,11 +81,26 @@
 
         <div class="job-card">
             <div class="job-card__info">
-                <img class="avatar avatar--md" src="@tech.Avatar" alt="Técnico" />
+                <img class="avatar avatar--md"
+                     src="@(isClient ? tech.Avatar : request.ClientAvatar)"
+                     alt="@(isClient ? "Técnico" : "Cliente")" />
                 <div>
-                    <p class="job-card__name">@tech.Name</p>
-                    <p class="job-card__sub">Laptop Dell • Diagnóstico a domicilio</p>
-                    <span class="job-card__rating">★ @tech.Rating.ToString("0.0") (@tech.JobsCompleted servicios)</span>
+                    <p class="job-card__name">@(isClient ? tech.Name : request.ClientName)</p>
+                    <p class="job-card__sub">@request.Title</p>
+                    @if (isClient)
+                    {
+                        <span class="job-card__rating">
+                            <Icon Name="star" Size="10" Fill="true" />
+                            @tech.Rating.ToString("0.0") (@tech.JobsCompleted servicios)
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="job-card__rating">
+                            <Icon Name="badge-check" Size="10" />
+                            Cliente verificado • $@request.Budget
+                        </span>
+                    }
                 </div>
             </div>
             <div class="job-card__actions">
@@ -98,7 +115,7 @@
 
         <button type="button" class="btn btn--success btn--block" @onclick="Finish">
             <Icon Name="check-circle" Size="16" />
-            <span>Confirmar finalización del servicio</span>
+            <span>@(isClient ? "Confirmar finalización del servicio" : "Marcar trabajo como finalizado")</span>
         </button>
     </div>
 </div>
@@ -113,7 +130,6 @@
         if (Session.TrackingStep < 4)
         {
             Session.TrackingStep += 1;
-            Toast.Show("Estado actualizado: " + StepName(Session.TrackingStep));
         }
         else
         {
@@ -123,7 +139,15 @@
 
     private void SetStep(int index) => Session.TrackingStep = index;
 
-    private void Call() => Toast.Show("Llamando a " + Session.CurrentTechnician.Name + "...");
+    private void Call() =>
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "Llamada segura",
+            Subtitle = "Conectando llamada cifrada a través de TekniTek...",
+            Variant = "info",
+            ButtonText = "Colgar",
+            AutoCloseMs = 2000
+        });
 
     private void Finish()
     {
@@ -135,16 +159,14 @@
             return;
         }
 
-        Toast.Show("¡Servicio finalizado con éxito!");
-        Nav.NavigateTo("/");
+        Session.TrackingStep = 2;
+        Nav.NavigateTo("/panel-tecnico");
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "¡Trabajo finalizado!",
+            Subtitle = "El cliente recibió la notificación para calificar tu servicio.",
+            ButtonText = "Volver al panel",
+            AutoCloseMs = 2200
+        });
     }
-
-    private static string StepName(int index) => index switch
-    {
-        0 => "Solicitado",
-        1 => "Aceptado",
-        2 => "En camino",
-        3 => "En atención",
-        _ => "Finalizado"
-    };
 }

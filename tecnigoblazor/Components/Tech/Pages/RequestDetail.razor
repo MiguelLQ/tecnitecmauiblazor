@@ -1,6 +1,7 @@
 @page "/solicitud/{Id}"
 @inject TechSession Session
-@inject ToastService Toast
+@inject ClientSession Client
+@inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 
 <PageTitle>TecniGo — Detalle de solicitud</PageTitle>
@@ -111,7 +112,16 @@
     {
         Request.Applied = true;
         Request.ProposalsCount += 1;
-        Toast.Show("¡Propuesta enviada! Servicio aceptado.");
+        Session.TrackingRequestId = Request.Id;
+        Client.ActiveRequestId = Request.Id;
+        Session.TrackingStep = 2;
         Nav.NavigateTo("/trabajos");
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "¡Propuesta enviada!",
+            Subtitle = "El servicio quedó asociado a tu panel de trabajos.",
+            Variant = "info",
+            ButtonText = "Ir a mis trabajos"
+        });
     }
 }

@@ -1,25 +1,34 @@
 @page "/tecnico/{Id}"
 @inject TechSession Session
-@inject ToastService Toast
+@inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 @inject AppModeState Mode
+@inject ClientSession Client
 
 <PageTitle>TecniGo — Perfil profesional</PageTitle>
 
 @{
     var tech = Session.GetTechnician(Id);
+    var isOwnProfile = !Mode.IsClient && Session.IsTechnician && tech.Id == Session.CurrentTechnician.Id;
 }
 
 <div class="screen profile-pub">
     <div class="cover">
         <div class="cover__top">
-            <a class="icon-btn icon-btn--glass" href="@(Mode.IsClient ? "/cliente" : "/")" aria-label="Volver">
+            <a class="icon-btn icon-btn--glass" href="@(Mode.IsClient ? "/cliente" : "/panel-tecnico")" aria-label="Volver">
                 <Icon Name="arrow-left" Size="18" />
             </a>
             <span class="cover__label">Perfil Profesional</span>
-            <button type="button" class="icon-btn icon-btn--glass" @onclick="Share" aria-label="Compartir">
-                <Icon Name="share-2" Size="16" />
-            </button>
+            @if (isOwnProfile)
+            {
+                <a class="icon-btn icon-btn--glass" href="/perfil" aria-label="Editar perfil">
+                    <Icon Name="edit-3" Size="16" />
+                </a>
+            }
+            else
+            {
+                <span style="width:38px"></span>
+            }
         </div>
     </div>
 
@@ -34,6 +43,10 @@
             </div>
             <h1>@tech.Name</h1>
             <p class="profile-card__role">@tech.Role</p>
+            <p class="profile-card__coverage">
+                <Icon Name="map-pin" Size="14" />
+                @tech.CoverageZone (Radio @tech.CoverageRadiusKm km)
+            </p>
 
             <div class="metrics">
                 <div class="metric">
@@ -70,13 +83,26 @@
         </div>
 
         <div class="card card--pad">
+            <h2 class="card-title">Disponibilidad semanal</h2>
+            <div class="profile-schedule">
+                <strong>@string.Join(" • ", tech.ScheduleDays)</strong>
+                <span>@string.Join(" / ", tech.ScheduleShifts)</span>
+            </div>
+        </div>
+
+        <div class="card card--pad">
             <h2 class="card-title">Comentarios de clientes</h2>
             @foreach (var review in tech.Reviews)
             {
                 <div class="review-item">
                     <div class="review-item__head">
                         <span class="review-item__name">@review.Client</span>
-                        <span class="review-item__stars">★★★★★</span>
+                        <span class="review-item__stars" aria-label="5 estrellas">
+                            @for (var star = 0; star < 5; star++)
+                            {
+                                <Icon Name="star" Size="10" Fill="true" />
+                            }
+                        </span>
                     </div>
                     <p class="review-item__text">"@review.Comment"</p>
                     <span class="review-item__date">@review.Date</span>
@@ -84,22 +110,41 @@
             }
         </div>
 
-        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Hire">
-            <Icon Name="check-circle" Size="16" />
-            <span>Contratar técnico • Desde @tech.HourlyRate</span>
-        </button>
+        @if (isOwnProfile)
+        {
+            <a class="btn btn--primary btn--block btn--lg" href="/perfil">
+                <Icon Name="edit-3" Size="16" />
+                <span>Editar mi perfil profesional</span>
+            </a>
+        }
+        else
+        {
+            <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Hire">
+                <Icon Name="check-circle" Size="16" />
+                <span>Contratar técnico • Desde @tech.HourlyRate</span>
+            </button>
+        }
     </div>
 </div>
 
 @code {
     [Parameter] public string? Id { get; set; }
 
-    private void Share() => Toast.Show("Enlace de perfil copiado");
-
     private void Hire()
     {
         Session.TrackingStep = 2;
-        Toast.Show($"Servicio asignado a {Session.GetTechnician(Id).Name}");
-        Nav.NavigateTo(Mode.IsClient ? "/cliente/seguimiento" : "/trabajos");
+        Session.TrackingRequestId = Client.ActiveRequestId;
+        var target = Mode.IsClient ? "/cliente/seguimiento" : "/trabajos";
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "Servicio asignado",
+            Subtitle = $"Has solicitado el servicio de {Session.GetTechnician(Id).Name}.",
+            ButtonText = "Ver seguimiento",
+            OnDone = () =>
+            {
+                Nav.NavigateTo(target);
+                return Task.CompletedTask;
+            }
+        });
     }
 }

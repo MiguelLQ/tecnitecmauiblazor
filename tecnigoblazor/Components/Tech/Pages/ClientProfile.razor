@@ -1,6 +1,6 @@
 @page "/cliente/perfil"
 @inject ClientSession Client
-@inject ToastService Toast
+@inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 
 <PageTitle>TecniGo — Mi perfil</PageTitle>
@@ -9,28 +9,28 @@
     <div class="card profile-summary">
         <img src="@Client.Avatar" alt="Foto de perfil" />
         <h1>@Client.Name</h1>
-        <p>Cliente Verificado • @Client.Email</p>
-        <button type="button" class="btn btn--soft btn--sm" @onclick="SwitchToTech">
-            Cambiar a modo Técnico
-        </button>
+        <p>@Client.Email • @Client.Phone</p>
+        <span class="client-profile__verified">Cuenta Cliente Verificada</span>
+    </div>
+
+    <div class="card card--pad client-profile__address">
+        <h2 class="card-title">Dirección guardada</h2>
+        <div>
+            <Icon Name="map-pin" Size="16" Class="text-blue" />
+            <span>@Client.Address</span>
+        </div>
     </div>
 
     <div class="card menu">
+        <a class="menu__item" href="/cliente/publicar">
+            <span class="menu__label">
+                <Icon Name="plus-circle" Size="16" Class="text-blue" /> Solicitar nuevo soporte técnico
+            </span>
+            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
+        </a>
         <a class="menu__item" href="/cliente/seguimiento">
             <span class="menu__label">
-                <Icon Name="clipboard-list" Size="16" Class="text-blue" /> Mis solicitudes
-            </span>
-            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
-        </a>
-        <a class="menu__item" href="/cliente">
-            <span class="menu__label">
-                <Icon Name="search" Size="16" Class="text-blue" /> Técnicos cerca de mí
-            </span>
-            <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
-        </a>
-        <a class="menu__item" href="/tecnico/tech-1">
-            <span class="menu__label">
-                <Icon Name="award" Size="16" Class="text-blue" /> Ver perfil de técnico
+                <Icon Name="navigation" Size="16" Class="text-green" /> Ver servicio activo en mapa
             </span>
             <Icon Name="chevron-right" Size="16" Class="menu__chevron" />
         </a>
@@ -44,7 +44,18 @@
 </div>
 
 @code {
-    private void SwitchToTech() => Nav.NavigateTo("/");
-
-    private void Logout() => Toast.Show("Sesión cerrada correctamente.");
+    private void Logout() =>
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "Sesión cerrada",
+            Subtitle = "Has salido de tu cuenta de forma segura. ¡Hasta pronto!",
+            Variant = "info",
+            ButtonText = "Aceptar",
+            AutoCloseMs = 1900,
+            OnDone = () =>
+            {
+                Nav.NavigateTo("/");
+                return Task.CompletedTask;
+            }
+        });
 }

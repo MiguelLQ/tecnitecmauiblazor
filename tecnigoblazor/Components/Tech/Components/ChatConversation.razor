@@ -1,0 +1,101 @@
+@implements IDisposable
+@using tecnigoblazor.Components.Tech.Models
+
+<div class="chat-body">
+    @foreach (var message in Messages)
+    {
+        var mine = message.Sender == (IsClient ? "client" : "tech");
+        <div class="bubble-row @(mine ? "bubble-row--me" : "")">
+            <div class="bubble">@message.Text</div>
+            <span class="bubble__time">@message.Time</span>
+        </div>
+    }
+
+    @if (_isPartnerTyping)
+    {
+        <div class="bubble-row">
+            <span class="chat-typing" aria-label="@($"{PartnerName} está escribiendo")">
+                <span></span><span></span><span></span>
+            </span>
+            <span class="bubble__time">@PartnerName.Split(' ')[0] está escribiendo...</span>
+        </div>
+    }
+</div>
+
+<form class="chat-input" @onsubmit="Send" @onsubmit:preventDefault>
+    <input type="text"
+           @bind="_draft"
+           @bind:event="oninput"
+           placeholder="Escribe un mensaje..."
+           aria-label="Mensaje" />
+    <button type="submit" class="send-btn" aria-label="Enviar mensaje">
+        <Icon Name="send" Size="16" />
+    </button>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public List<ChatMessage> Messages { get; set; } = [];
+    [Parameter] public bool IsClient { get; set; }
+    [Parameter, EditorRequired] public string PartnerName { get; set; } = string.Empty;
+
+    private string _draft = string.Empty;
+    private bool _isPartnerTyping;
+    private CancellationTokenSource? _replyCancellation;
+
+    private async Task Send()
+    {
+        var text = _draft.Trim();
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        Messages.Add(new ChatMessage
+        {
+            Sender = IsClient ? "client" : "tech",
+            Text = text,
+            Time = "Ahora"
+        });
+
+        _draft = string.Empty;
+        _isPartnerTyping = true;
+        _replyCancellation?.Cancel();
+        _replyCancellation?.Dispose();
+
+        var cancellation = _replyCancellation = new CancellationTokenSource();
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            await Task.Delay(1100, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            cancellation.Dispose();
+            return;
+        }
+
+        if (ReferenceEquals(_replyCancellation, cancellation))
+        {
+            _isPartnerTyping = false;
+            Messages.Add(new ChatMessage
+            {
+                Sender = IsClient ? "tech" : "client",
+                Text = IsClient
+                    ? "¡Recibido! Ya estoy llegando con todo el equipo listo."
+                    : "¡Perfecto! Aquí te espero, muchas gracias por avisar.",
+                Time = "Ahora"
+            });
+            _replyCancellation = null;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        cancellation.Dispose();
+    }
+
+    public void Dispose()
+    {
+        _replyCancellation?.Cancel();
+        _replyCancellation?.Dispose();
+    }
+}

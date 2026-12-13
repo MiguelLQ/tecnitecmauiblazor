@@ -1,0 +1,15 @@
+@implements IDisposable
+@inject CenterDialogService Dialogs
+
+@if (Dialogs.Current is { } dialog)
+{
+    <CenterDialog Options="dialog" OnDismiss="Dialogs.DismissAsync" />
+}
+
+@code {
+    protected override void OnInitialized() => Dialogs.Changed += HandleChanged;
+
+    private void HandleChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Dialogs.Changed -= HandleChanged;
+}

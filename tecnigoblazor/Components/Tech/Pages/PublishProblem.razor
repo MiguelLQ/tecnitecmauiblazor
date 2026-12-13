@@ -1,6 +1,6 @@
 @page "/cliente/publicar"
+@implements IDisposable
 @inject ClientSession Client
-@inject ToastService Toast
 @inject NavigationManager Nav
 
 <PageTitle>TecniGo — Publicar un problema</PageTitle>
@@ -57,7 +57,9 @@
                     var index = i;
                     <span class="photo-thumb">
                         <img src="@Client.Photos[index]" alt="Foto del problema" />
-                        <button type="button" class="photo-remove" @onclick="() => Client.RemovePhoto(index)" aria-label="Quitar foto">✕</button>
+                        <button type="button" class="photo-remove" @onclick="() => Client.RemovePhoto(index)" aria-label="Quitar foto">
+                            <Icon Name="x" Size="12" />
+                        </button>
                     </span>
                 }
             </div>
@@ -105,17 +107,72 @@
     </div>
 </div>
 
+@if (_isSearching)
+{
+    <div class="modal-backdrop publish-search-backdrop" role="dialog" aria-modal="true" aria-labelledby="publish-search-title">
+        <section class="modal-sheet publish-search-sheet">
+            <div class="publish-search-animation" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span class="publish-search-icon"><Icon Name="radar" Size="28" /></span>
+            </div>
+            <h2 id="publish-search-title">Buscando técnicos cercanos...</h2>
+            <p>Notificando tu solicitud de <strong>@_publishedCategory</strong> a especialistas verificados en tu zona.</p>
+        </section>
+    </div>
+}
+
 @code {
+    private CancellationTokenSource? _searchCancellation;
+    private bool _isSearching;
+    private string _publishedCategory = string.Empty;
+
     private void AddPhoto()
     {
         Client.AddSamplePhoto();
-        Toast.Show("Fotografía adjuntada correctamente");
     }
 
-    private void Publish()
+    private async Task Publish()
     {
-        Client.Publish();
-        Toast.Show("¡Solicitud publicada! Notificando a 14 técnicos cercanos...");
+        if (_isSearching)
+        {
+            return;
+        }
+
+        var published = Client.Publish();
+        _publishedCategory = TechData.Categories
+            .FirstOrDefault(category => category.Id == published.CategoryId)?.Short
+            ?? published.Category;
+        _isSearching = true;
+
+        var cancellation = _searchCancellation = new CancellationTokenSource();
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            await Task.Delay(1500, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            if (ReferenceEquals(_searchCancellation, cancellation))
+            {
+                _searchCancellation = null;
+                _isSearching = false;
+            }
+
+            cancellation.Dispose();
+        }
+
         Nav.NavigateTo("/cliente");
+    }
+
+    public void Dispose()
+    {
+        _searchCancellation?.Cancel();
+        _searchCancellation?.Dispose();
     }
 }

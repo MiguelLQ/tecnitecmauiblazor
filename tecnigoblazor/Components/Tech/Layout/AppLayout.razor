@@ -1,72 +1,101 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <div class="app-shell">
-    <div class="app-viewport">
+    <div class="app-viewport @(HideBottomNav ? "app-viewport--no-nav" : "")">
         @Body
     </div>
 
     <AppNav />
     <ToastHost />
+    <CenterDialogHost />
 </div>
 
 @code {
-    private bool _safeTopApplied;
+    private bool _safeAreasApplied;
+
+    private string Path =>
+        Navigation.ToBaseRelativePath(Navigation.Uri)
+            .Split('?')[0]
+            .TrimEnd('/')
+            .ToLowerInvariant();
+
+    private bool HideBottomNav =>
+        Path is "" or "login" or "registro" or "elegir-rol" or "cliente/publicar" or "cliente/calificar";
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += HandleLocationChanged;
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _safeTopApplied)
+        if (!firstRender || _safeAreasApplied)
         {
             return;
         }
 
-        _safeTopApplied = true;
-
-        var top = GetStatusBarHeight();
-        if (top < 0)
-        {
-            return;
-        }
+        var (top, bottom) = GetSafeAreaInsets();
 
         try
         {
-            await JS.InvokeVoidAsync("tecniGo.setSafeTop", top);
+            await JS.InvokeVoidAsync("tecniGo.setSafeAreas", top, bottom);
+            _safeAreasApplied = true;
         }
         catch
         {
-            // El interop puede no estar listo todavía; se reintenta en el siguiente render.
-            _safeTopApplied = false;
+            _safeAreasApplied = false;
         }
     }
 
-    /// <summary>
-    /// Altura de la barra de estado en píxeles CSS para que el contenido no
-    /// quede debajo de ella en Android edge-to-edge. Devuelve -1 cuando la
-    /// plataforma ya gestiona el espacio (o el navegador usa env()).
-    /// </summary>
-    private static double GetStatusBarHeight()
+    private static (double Top, double Bottom) GetSafeAreaInsets()
     {
 #if ANDROID
-        if (OperatingSystem.IsAndroidVersionAtLeast(35))
+        var activity = Platform.CurrentActivity;
+        if (activity?.Window?.DecorView is { } decorView && OperatingSystem.IsAndroidVersionAtLeast(30))
         {
-            var resources = Android.App.Application.Context.Resources;
-            if (resources is not null)
+            var insets = decorView.RootWindowInsets;
+            if (insets is not null)
             {
-                var id = resources.GetIdentifier("status_bar_height", "dimen", "android");
-                if (id > 0)
+                var bars = insets.GetInsets(Android.Views.WindowInsets.Type.SystemBars());
+                var density = activity.Resources?.DisplayMetrics?.Density ?? 1f;
+                if (density <= 0)
                 {
-                    var pixels = resources.GetDimensionPixelSize(id);
-                    var density = resources.DisplayMetrics?.Density ?? 1f;
-                    if (density <= 0)
-                    {
-                        density = 1f;
-                    }
-
-                    return pixels / density;
+                    density = 1f;
                 }
+
+                return (bars.Top / density, bars.Bottom / density);
             }
         }
+
+        var resources = Android.App.Application.Context.Resources;
+        if (resources is not null)
+        {
+            var density = resources.DisplayMetrics?.Density ?? 1f;
+            if (density <= 0)
+            {
+                density = 1f;
+            }
+
+            var topId = resources.GetIdentifier("status_bar_height", "dimen", "android");
+            var bottomId = resources.GetIdentifier("navigation_bar_height", "dimen", "android");
+            var top = topId > 0 ? resources.GetDimensionPixelSize(topId) / density : 0;
+            var bottom = bottomId > 0 ? resources.GetDimensionPixelSize(bottomId) / density : 0;
+            return (top, bottom);
+        }
 #endif
-        return -1;
+        return (-1, -1);
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= HandleLocationChanged;
     }
 }
