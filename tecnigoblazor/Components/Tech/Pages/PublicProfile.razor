@@ -15,9 +15,12 @@
 <div class="screen profile-pub">
     <div class="cover">
         <div class="cover__top">
+        @if (!isOwnProfile)
+        {
             <a class="icon-btn icon-btn--glass" href="@(Mode.IsClient ? "/cliente" : "/panel-tecnico")" aria-label="Volver">
                 <Icon Name="arrow-left" Size="18" />
             </a>
+        }
             <span class="cover__label">Perfil Profesional</span>
             @if (isOwnProfile)
             {

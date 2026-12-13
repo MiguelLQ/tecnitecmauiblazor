@@ -1881,12 +1881,6 @@
     padding: 8px 16px;
 }
 
-.tracking__top .icon-btn--white {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-lg);
-}
-
 .tracking__info {
     display: flex;
     flex: 1;
