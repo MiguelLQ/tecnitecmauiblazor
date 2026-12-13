@@ -185,9 +185,7 @@
         Nav.LocationChanged += HandleLocationChanged;
     }
 
-    private void HandleLocationChanged(
-        object? sender,
-        LocationChangedEventArgs e)
+    private void HandleLocationChanged(object? sender,  LocationChangedEventArgs e)
     {
         _ = InvokeAsync(StateHasChanged);
     }
