@@ -2,20 +2,20 @@
 
 ## Proyecto
 
-El único cliente móvil es la app .NET MAUI Blazor Hybrid en `tecnigoblazor/` (`tecnigoblazor/tecnigoblazor.csproj`), integrada en `tecnigoblazor.slnx` junto con `TekniTek.Api/` y `TekniTek.Api.Tests/`. El espacio de nombres raíz es `tecnigoblazor`. No existe proyecto MAUI nativo XAML/Shell.
+El único cliente móvil es la app .NET MAUI Blazor Hybrid en `TekniTek.AppBlazor/` (`TekniTek.AppBlazor/TekniTek.AppBlazor.csproj`), integrada en `TekniTek.slnx` junto con `TekniTek.Api/` y `TekniTek.Api.Tests/`. El espacio de nombres raíz es `TekniTek.AppBlazor`. No existe proyecto MAUI nativo XAML/Shell.
 
 ## Árbol actual
 
-Se omiten `bin/`, `obj/` y recursos binarios. Fuente real: carpeta `tecnigoblazor/`.
+Se omiten `bin/`, `obj/` y recursos binarios. Fuente real: carpeta `TekniTek.AppBlazor/`.
 
 ```text
-tecnigoblazor/
+TekniTek.AppBlazor/
 ├── App.xaml
 ├── App.xaml.cs
 ├── MainPage.xaml
 ├── MainPage.xaml.cs
 ├── MauiProgram.cs
-├── tecnigoblazor.csproj
+├── TekniTek.AppBlazor.csproj
 ├── Components/
 │   ├── _Imports.razor
 │   ├── Routes.razor

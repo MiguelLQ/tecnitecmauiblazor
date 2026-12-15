@@ -7,7 +7,7 @@ En progreso. [welcome-onboarding.md](welcome-onboarding.md) y [client-dashboard.
 Clientes y técnicos necesitan recorrer los flujos principales del marketplace desde una aplicación móvil nativa, siguiendo el prototipo visual local proporcionado.
 
 ## Objetivos
-- Implementar las pantallas móviles del prototipo en el cliente único .NET MAUI Blazor Hybrid (`tecnigoblazor/`) con componentes Razor, DI de MAUI/Blazor y ruteo de Blazor; sin XAML, MVVM ni Shell nativo.
+- Implementar las pantallas móviles del prototipo en el cliente único .NET MAUI Blazor Hybrid (`TekniTek.AppBlazor/`) con componentes Razor, DI de MAUI/Blazor y ruteo de Blazor; sin XAML, MVVM ni Shell nativo.
 - Mantener los recorridos para clientes y técnicos separados, con acciones de navegación y retorno predecibles.
 - Mantener el lenguaje visual, jerarquía, datos de demostración y comportamiento observable del prototipo.
 - Usar el `BlazorWebView` de MAUI con componentes Razor/CSS locales e iconos Fluent; no existe un cliente MAUI nativo XAML/Shell en la solución.
@@ -59,7 +59,7 @@ Clientes y técnicos necesitan recorrer los flujos principales del marketplace d
 ## Notas de implementación y trazabilidad
 | Criterio | Implementación | Verificación |
 | --- | --- | --- |
-| 1-2 | `tecnigoblazor/Components/Tech/Pages/Welcome.razor`, `RoleSelection.razor`, `ClientDashboard.razor` | Implementado en MAUI Blazor Hybrid. |
-| 3-9, 11-12 | `tecnigoblazor/Components/Tech/Pages/*.razor`, `Services/*.cs`, `Data/TechData.cs` | Interacción local de demostración; integración real pendiente de contratos y autenticación. |
-| 13 | `tecnigoblazor.slnx`, `TekniTek.Api`, `TekniTek.Api.Tests`, `tecnigoblazor/` | Solución unificada; sin proyecto MAUI nativo. |
+| 1-2 | `TekniTek.AppBlazor/Components/Tech/Pages/Welcome.razor`, `RoleSelection.razor`, `ClientDashboard.razor` | Implementado en MAUI Blazor Hybrid. |
+| 3-9, 11-12 | `TekniTek.AppBlazor/Components/Tech/Pages/*.razor`, `Services/*.cs`, `Data/TechData.cs` | Interacción local de demostración; integración real pendiente de contratos y autenticación. |
+| 13 | `TekniTek.slnx`, `TekniTek.Api`, `TekniTek.Api.Tests`, `TekniTek.AppBlazor/` | Solución unificada; sin proyecto MAUI nativo. |
 | 10 | `TekniTek.Api/Features/Chat/` y `Common/Realtime/` | Backend de chat/SignalR implementado; el cliente MAUI Blazor aún no consume la API/SignalR. |

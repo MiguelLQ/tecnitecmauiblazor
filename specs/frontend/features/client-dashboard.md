@@ -1,7 +1,7 @@
 # Funcionalidad: dashboard de cliente
 
 ## Estado
-Especificación histórica del flujo, hoy implementado en el cliente único MAUI Blazor Hybrid (`tecnigoblazor/Components/Tech/Pages/ClientDashboard.razor`). El contenido actual es demostrativo y no consume la API; las referencias a `TekniTek.Fronted` y MVVM corresponden al cliente MAUI nativo retirado.
+Especificación histórica del flujo, hoy implementado en el cliente único MAUI Blazor Hybrid (`TekniTek.AppBlazor/Components/Tech/Pages/ClientDashboard.razor`). El contenido actual es demostrativo y no consume la API; las referencias a `TekniTek.Fronted` y MVVM corresponden al cliente MAUI nativo retirado.
 
 ## Problema y actores
 Los clientes necesitan un resumen de sus solicitudes, categorías de soporte y técnicos destacados desde la pantalla principal de TekniTek.
@@ -47,4 +47,4 @@ La pantalla no solicita ni almacena datos personales y no realiza solicitudes de
 ## Notas de implementación y trazabilidad
 | Criterio de aceptación | Implementación | Verificación |
 | --- | --- | --- |
-| 1-8 | `tecnigoblazor/Components/Tech/Pages/ClientDashboard.razor`, `Components/Tech/Pages/RoleSelection.razor`, `Components/Tech/Data/TechData.cs`, `Components/Tech/Services/ClientSession.cs` | Implementado en MAUI Blazor Hybrid; verificación visual en dispositivo pendiente. |
+| 1-8 | `TekniTek.AppBlazor/Components/Tech/Pages/ClientDashboard.razor`, `Components/Tech/Pages/RoleSelection.razor`, `Components/Tech/Data/TechData.cs`, `Components/Tech/Services/ClientSession.cs` | Implementado en MAUI Blazor Hybrid; verificación visual en dispositivo pendiente. |

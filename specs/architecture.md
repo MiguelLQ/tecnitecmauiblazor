@@ -20,7 +20,7 @@ Aprobada para su adopción incremental.
 - Esta arquitectura no requiere controladores MVC, una capa genérica de repositorios, un mediador ni un bus de servicios distribuido.
 
 ## Convenciones del frontend
-- El cliente actual es Blazor Hybrid dentro de `tecnigoblazor/` y organiza pantallas, componentes, modelos y servicios en `Components/Tech/`; no aplica la estructura MVVM de `Features/*/Views` y `ViewModels` del proyecto nativo anterior.
+- El cliente actual es Blazor Hybrid dentro de `TekniTek.AppBlazor/` y organiza pantallas, componentes, modelos y servicios en `Components/Tech/`; no aplica la estructura MVVM de `Features/*/Views` y `ViewModels` del proyecto nativo anterior.
 - `Components/Tech/Pages/` contiene las pantallas enrutables; `Components/Tech/Components/`, `Layout/` y `Models/` contienen UI, layout y modelos locales; `Components/Tech/Services/` contiene estado de sesión, modo y notificaciones registrado por DI en `MauiProgram.cs`; `Components/Tech/Data/TechData.cs` es el seed local de demostración.
 - `Services/` (cuando exista integración real) contiene las integraciones compartidas de API, autenticación, tiempo real, ubicación y medios.
 - El frontend consume contratos HTTP/SignalR y nunca referencia `TekniTek.Api`.
@@ -34,5 +34,5 @@ Aprobada para su adopción incremental.
 ## Estado de implementación
 - API: se mantienen los cortes Minimal API alineados con la estructura objetivo; las entidades y enumeraciones actuales están en `Domain`, la persistencia, configuraciones, migraciones y tiempo real están en `Common`, y la composición del host está en `Common/Extensions`.
 - Se están implementando los contratos de autenticación, seguridad, chat, almacenamiento privado, paneles, seguimiento y reseñas definidos en [la especificación del Web API completo](webapi/features/complete-marketplace-api.md).
-- Frontend: el proyecto MAUI Blazor Hybrid en `tecnigoblazor/` mantiene datos locales de demostración y aún no consume la API ni SignalR; la integración HTTP/SignalR está especificada en [api-integration.md](frontend/features/api-integration.md) y pendiente de implementación.
+- Frontend: el proyecto MAUI Blazor Hybrid en `TekniTek.AppBlazor/` mantiene datos locales de demostración y aún no consume la API ni SignalR; la integración HTTP/SignalR está especificada en [api-integration.md](frontend/features/api-integration.md) y pendiente de implementación.
 - Verificación: la compilación de la API pasó tras la migración estructural. La compilación MAUI para Android pasó en la actualización anterior del frontend. Se intentó compilar toda la solución; los destinos iOS y Windows están bloqueados por archivos faltantes en la caché local de paquetes NuGet.

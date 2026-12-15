@@ -1,7 +1,7 @@
 # Funcionalidad: pantalla de bienvenida de TekniTek
 
 ## Estado
-Especificación histórica del flujo, hoy implementado en el cliente único MAUI Blazor Hybrid (`tecnigoblazor/Components/Tech/Pages/Welcome.razor` y `RoleSelection.razor`). La referencia a MVVM y archivos `TekniTek.Fronted/...` es histórica del proyecto MAUI nativo retirado; el cliente actual usa Razor/Blazor y datos locales.
+Especificación histórica del flujo, hoy implementado en el cliente único MAUI Blazor Hybrid (`TekniTek.AppBlazor/Components/Tech/Pages/Welcome.razor` y `RoleSelection.razor`). La referencia a MVVM y archivos `TekniTek.Fronted/...` es histórica del proyecto MAUI nativo retirado; el cliente actual usa Razor/Blazor y datos locales.
 
 ## Problema y actores
 Los usuarios nuevos y recurrentes necesitan una primera impresión clara de TekniTek y opciones separadas para comenzar a usar el servicio o iniciar sesión.
@@ -56,4 +56,4 @@ La pantalla no realiza solicitudes de red ni contiene datos personales.
 ## Notas de implementación y trazabilidad
 | Criterio de aceptación | Implementación | Verificación |
 | --- | --- | --- |
-| 1-10 | `tecnigoblazor/Components/Tech/Pages/Welcome.razor`, `Components/Tech/Pages/RoleSelection.razor`, `Components/Tech/Pages/ClientDashboard.razor`, `Components/Tech/Services/AppModeState.cs`, `wwwroot/css/*.css` | Implementado en el cliente único MAUI Blazor Hybrid; la ruta de archivos `TekniTek.Fronted` es histórica del cliente nativo retirado. Verificación visual en ejecución pendiente. |
+| 1-10 | `TekniTek.AppBlazor/Components/Tech/Pages/Welcome.razor`, `Components/Tech/Pages/RoleSelection.razor`, `Components/Tech/Pages/ClientDashboard.razor`, `Components/Tech/Services/AppModeState.cs`, `wwwroot/css/*.css` | Implementado en el cliente único MAUI Blazor Hybrid; la ruta de archivos `TekniTek.Fronted` es histórica del cliente nativo retirado. Verificación visual en ejecución pendiente. |

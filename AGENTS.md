@@ -1,8 +1,8 @@
 # AGENTS.md
 
 ## Project snapshot
-Solucion unificada TekniTek en `tecnigoblazor.slnx`:
-- `tecnigoblazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Aun usa datos locales/in-memory de demostracion; todavia no consume la API.
+Solucion unificada TekniTek en `TekniTek.slnx`:
+- `TekniTek.AppBlazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Aun usa datos locales/in-memory de demostracion; todavia no consume la API.
 - `TekniTek.Api/` (ASP.NET Core Minimal API `net11.0`, EF Core + Npgsql/PostGIS, JWT, SignalR, almacenamiento local). Cortes verticales en `Features/<Area>/<UseCase>.cs`.
 - `TekniTek.Api.Tests/` (xUnit; pruebas de esquema de persistencia y notificador SignalR).
 - `database/init.sql` (esquema inicial PostgreSQL/PostGIS) y `specs/` (fuente de verdad de producto y arquitectura; leer `specs/README.md`).
@@ -11,18 +11,18 @@ Solucion unificada TekniTek en `tecnigoblazor.slnx`:
 
 ## Commands
 Run from repo root.
-- Build solucion: `dotnet build tecnigoblazor.slnx` (o por proyecto: `dotnet build tecnigoblazor/tecnigoblazor.csproj`, `dotnet build TekniTek.Api/TekniTek.Api.csproj`).
+- Build solucion: `dotnet build TekniTek.slnx` (o por proyecto: `dotnet build TekniTek.AppBlazor/TekniTek.AppBlazor.csproj`, `dotnet build TekniTek.Api/TekniTek.Api.csproj`).
 - API: `dotnet run --project TekniTek.Api/TekniTek.Api.csproj` (HTTP en `http://localhost:5283`; perfil `https` en `http://localhost:5283;https://localhost:7079`).
 - Tests API: `dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj`.
-- Run Android (requiere dispositivo/emulador): `dotnet build tecnigoblazor/tecnigoblazor.csproj -t:Run -f net11.0-android`.
-- Run Windows (solo Windows): `dotnet run --project tecnigoblazor/tecnigoblazor.csproj -f net11.0-windows10.0.19041.0`.
+- Run Android (requiere dispositivo/emulador): `dotnet build TekniTek.AppBlazor/TekniTek.AppBlazor.csproj -t:Run -f net11.0-android`.
+- Run Windows (solo Windows): `dotnet run --project TekniTek.AppBlazor/TekniTek.AppBlazor.csproj -f net11.0-windows10.0.19041.0`.
 
 ## Architecture (what to read first)
 - Contexto: `specs/README.md`, `specs/architecture.md`, `specs/webapi/structure.md`, `specs/frontend/structure.md`, `specs/database/schema.md`, `specs/webapi/features/complete-marketplace-api.md`.
 - API: `Program.cs` es composicion; `Common/Extensions` registra servicios/rutas/canalizaciones; `Domain/Entities` y `Domain/Enums`; `Common/Persistence` (EF Core, configuraciones, migraciones); `Common/Realtime`, `Common/Security`, `Common/Storage`; `Contracts/` DTOs HTTP (nunca devolver entidades); rutas en `Features/`.
 - Base de datos: PostgreSQL/PostGIS con nombres fisicos en espanol `snake_case` y enums en espanol; entidades C# y JSON en ingles; mapeo en `Common/Persistence/Configurations`; `database/init.sql` para base nueva, migraciones EF para existentes.
-- Frontend MAUI: host `tecnigoblazor/MauiProgram.cs` (DI con singletons `TechSession`, `ClientSession`, `AppModeState`, `ToastService`); cadena `App.xaml.cs` -> `MainPage.xaml` -> `wwwroot/index.html` -> `Components/Routes.razor` (layout `Components/Tech/Layout/AppLayout.razor`).
-- Codigo de features MAUI en `tecnigoblazor/Components/Tech/`: `Pages/`, `Components/`, `Layout/`, `Services/` (sesion/modo), `Data/TechData.cs` (seed local), `Models/`. Flujos cliente y tecnico comparten datos locales via `TechSession`/`ClientSession`.
+- Frontend MAUI: host `TekniTek.AppBlazor/MauiProgram.cs` (DI con singletons `TechSession`, `ClientSession`, `AppModeState`, `ToastService`); cadena `App.xaml.cs` -> `MainPage.xaml` -> `wwwroot/index.html` -> `Components/Routes.razor` (layout `Components/Tech/Layout/AppLayout.razor`).
+- Codigo de features MAUI en `TekniTek.AppBlazor/Components/Tech/`: `Pages/`, `Components/`, `Layout/`, `Services/` (sesion/modo), `Data/TechData.cs` (seed local), `Models/`. Flujos cliente y tecnico comparten datos locales via `TechSession`/`ClientSession`.
 - El frontend debe consumir HTTP/SignalR y nunca referenciar `TekniTek.Api` (ver `specs/architecture.md`).
 
 ## Repo-specific conventions/gotchas

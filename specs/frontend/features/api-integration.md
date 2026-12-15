@@ -7,7 +7,7 @@ Fase 1 implementada: `ApiOptions`, `ApiException`, `AuthSession` (SecureStorage)
 Conectar el cliente único MAUI Blazor Hybrid con `TekniTek.Api` mediante HTTP (JWT) y SignalR, sin referenciar el ensamblado backend y sin simular éxito del servidor.
 
 ## Alcance de arquitectura en el frontend
-- Crear `tecnigoblazor/Components/Tech/Services/Api/` (o `Services/`) para infraestructura HTTP compartida:
+- Crear `TekniTek.AppBlazor/Components/Tech/Services/Api/` (o `Services/`) para infraestructura HTTP compartida:
   - `ApiOptions` con `BaseUrl` (por ambiente; no hardcodeada en pantallas).
   - `HttpClient`/`HttpClientFactory` registrado en `MauiProgram.cs`; incluir `Authorization: Bearer <token>` cuando exista sesión.
   - Serialización JSON compatible con los DTO/records de `TekniTek.Api/Contracts` (los modelos del front se definen propios, espejo de los contratos HTTP, no referencian el proyecto API).
@@ -78,6 +78,6 @@ Conectar el cliente único MAUI Blazor Hybrid con `TekniTek.Api` mediante HTTP (
 ## Reglas
 - No mostrar datos demo como si vinieran del servidor ni simular éxito ante error HTTP/SignalR.
 - No inventar IDs de actor: el backend deriva identidad/rol del JWT.
-- No referenciar `TekniTek.Api` desde `tecnigoblazor/`; duplicar solo los DTO necesarios.
+- No referenciar `TekniTek.Api` desde `TekniTek.AppBlazor/`; duplicar solo los DTO necesarios.
 - Las credenciales/URLs locales no se versionan.
 - Cualquier cambio de ruta o contrato en la API debe reflejarse aquí y en `specs/webapi/`.
