@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using tecnigoblazor.Components.Tech.Services;
+using tecnigoblazor.Components.Tech.Services.Api;
 
 namespace tecnigoblazor
 {
@@ -24,6 +25,17 @@ namespace tecnigoblazor
             builder.Services.AddSingleton<ToastService>();
             builder.Services.AddSingleton<CenterDialogService>();
             builder.Services.AddSingleton<NotificationCenterService>();
+
+            // Integración con TekniTek.Api.
+            var apiOptions = ApiOptions.CreateDefault();
+            builder.Services.AddSingleton(apiOptions);
+            builder.Services.AddSingleton<AuthSession>();
+            builder.Services.AddSingleton(sp => new HttpClient
+            {
+                BaseAddress = new Uri(apiOptions.BaseUrl),
+                Timeout = apiOptions.Timeout
+            });
+            builder.Services.AddSingleton<TekniTekApiClient>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();

@@ -1,7 +1,7 @@
 # Funcionalidad: integración del frontend MAUI Blazor con la API
 
 ## Estado
-Pendiente de implementación. El backend ya expone los contratos; el frontend (`tecnigoblazor/`) sigue con datos locales en memoria.
+Fase 1 implementada: `ApiOptions`, `ApiException`, `AuthSession` (SecureStorage), `TekniTekApiClient` (JWT + errores ProblemDetails) registrados en `MauiProgram.cs`, y `usesCleartextTraffic` en Android para desarrollo local. Compilación Android correcta. Fases 2-7 pendientes; el frontend sigue usando datos locales en pantallas.
 
 ## Objetivo
 Conectar el cliente único MAUI Blazor Hybrid con `TekniTek.Api` mediante HTTP (JWT) y SignalR, sin referenciar el ensamblado backend y sin simular éxito del servidor.
@@ -67,7 +67,7 @@ Conectar el cliente único MAUI Blazor Hybrid con `TekniTek.Api` mediante HTTP (
 | Hub | `/hubs/tracking` | eventos `ProposalSubmitted`, `ProposalAccepted`, `RequestCancelled`, `ServiceLocationUpdated`, `ServiceStatusUpdated` |
 
 ## Plan de implementación por fases
-1. **Base**: `ApiOptions` + `HttpClient` + manejo de errores + `AuthSession` con `SecureStorage`; registrar en `MauiProgram.cs`. Verificar `/health`.
+1. **Base** (implementada): `ApiOptions` + `HttpClient` + manejo de errores + `AuthSession` con `SecureStorage`; registrar en `MauiProgram.cs`; `IsHealthyAsync()` disponible para verificar `/health`.
 2. **Auth**: conectar `Register.razor` y `Login.razor` a los endpoints de auth; restaurar sesión al iniciar y `GET /api/users/me`.
 3. **Lectura**: `ClientDashboard` y `Dashboard` técnico + categorías desde API; reemplazar `TechData` en esas pantallas.
 4. **Escritura cliente**: publicar solicitud, fotos, detalle, cancelar, aceptar propuesta, reseña.
