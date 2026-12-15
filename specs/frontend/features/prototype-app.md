@@ -1,7 +1,7 @@
 # Funcionalidad: implementación MAUI Blazor Hybrid del prototipo TekniTek
 
 ## Estado
-En progreso. [welcome-onboarding.md](welcome-onboarding.md) y [client-dashboard.md](client-dashboard.md) cubren la bienvenida, selección de perfil y dashboard del cliente. Los recorridos sin contratos de servidor implementados siguen como demostración local en memoria.
+En progreso. [welcome-onboarding.md](welcome-onboarding.md) y [client-dashboard.md](client-dashboard.md) cubren la bienvenida, selección de perfil y dashboard del cliente. En sesión autenticada, los dashboards de cliente/técnico, el perfil público de técnico y el flujo de escritura del cliente (publicar, detalle, propuestas, cancelar y calificar) consumen la API (fases 4-5; fotos diferidas a Cloudinary); los recorridos sin contratos conectados siguen como demostración local en memoria.
 
 ## Problema y actores
 Clientes y técnicos necesitan recorrer los flujos principales del marketplace desde una aplicación móvil nativa, siguiendo el prototipo visual local proporcionado.
@@ -16,11 +16,11 @@ Clientes y técnicos necesitan recorrer los flujos principales del marketplace d
 ## Inventario y escenarios de usuario
 1. **Bienvenida y perfil**: la bienvenida conduce a la selección de rol. La selección de cliente abre el dashboard del cliente y la selección de técnico abre el dashboard técnico. El botón Atrás devuelve a la pantalla previa.
 2. **Dashboard de cliente**: muestra ubicación y saludo, búsqueda de servicios, publicación de solicitud, solicitud activa, categorías de servicio cargadas de la API y técnicos destacados. La barra inferior permanece oculta por decisión explícita del usuario. Su alcance visual y acciones se detalla en [client-dashboard.md](client-dashboard.md).
-3. **Publicar un problema**: el cliente selecciona una categoría, ingresa título, descripción, dirección, fecha y presupuesto opcional, adjunta fotografías usando el selector del dispositivo y revisa los datos antes de enviar. Errores de validación se muestran junto a los campos; el envío solo confirma publicación si el API responde correctamente.
-4. **Dashboard del técnico**: presenta disponibilidad, métricas, especialidades y oportunidades. El cambio de disponibilidad solo se confirma si el servicio remoto lo acepta.
+3. **Publicar un problema**: el cliente selecciona una categoría, ingresa título, descripción, dirección, fecha y presupuesto opcional, adjunta fotografías usando el selector del dispositivo (diferido a Cloudinary en modo autenticado) y revisa los datos antes de enviar. Errores de validación se muestran junto a los campos; el envío solo confirma publicación si el API responde correctamente.
+4. **Dashboard del técnico**: presenta disponibilidad, métricas, especialidades y oportunidades. En sesión autenticada, las métricas y especialidades provienen de `GET /api/technician/dashboard`, la cobertura ocupa el tercer KPI y el cambio de disponibilidad se confirma mediante `PATCH /api/technician/availability`; las oportunidades cercanas quedan pendientes de fase 6. Sin sesión se conserva la demo local.
 5. **Solicitudes disponibles**: el técnico puede filtrar solicitudes por categoría, distancia y presupuesto, abrir un detalle y preparar una propuesta.
 6. **Detalle y propuesta**: el detalle presenta la solicitud, ubicación aproximada, fecha y condiciones. El técnico indica precio, mensaje y tiempo estimado; una propuesta se muestra como enviada únicamente después de la respuesta exitosa del API.
-7. **Perfil de técnico**: muestra datos públicos del perfil, especialidades, métricas y reseñas disponibles. Contratar o compartir solo realiza la acción descrita por un contrato disponible; si no existe, la interfaz informa que aún no está disponible.
+7. **Perfil de técnico**: muestra datos públicos del perfil, especialidades, métricas y reseñas disponibles. En sesión autenticada carga `GET /api/technicians/{technicianId}` y oculta los campos que la API no expone (teléfono, verificación, horario y tarifa); contratar informa que está pendiente hasta conectar el flujo de solicitudes. Sin sesión se conserva el perfil demo local.
 8. **Seguimiento**: muestra el estado del servicio y la ubicación recibida del servidor. El cliente no puede avanzar arbitrariamente el estado de una solicitud real.
 9. **Calificación**: permite seleccionar estrellas, puntualidad, calidad y comentario. La reseña solo se confirma después de la respuesta exitosa del API.
 10. **Chat**: un usuario autenticado abre una conversación de una solicitud aceptada o en curso, carga el historial persistido, envía mensajes y recibe mensajes nuevos en tiempo real. La bandeja incluye solo solicitudes donde es cliente propietario o técnico asignado; errores de autorización y conexión se muestran sin simular éxito.
@@ -60,6 +60,6 @@ Clientes y técnicos necesitan recorrer los flujos principales del marketplace d
 | Criterio | Implementación | Verificación |
 | --- | --- | --- |
 | 1-2 | `TekniTek.AppBlazor/Components/Tech/Pages/Welcome.razor`, `RoleSelection.razor`, `ClientDashboard.razor` | Implementado en MAUI Blazor Hybrid. |
-| 3-9, 11-12 | `TekniTek.AppBlazor/Components/Tech/Pages/*.razor`, `Services/*.cs`, `Services/Api/*.cs`, `Data/TechData.cs` | Autenticación, conectividad (`/health`) y categorías (`/api/categories`) conectadas a la API; el resto de interacciones sigue siendo demostración local. |
+| 3-9, 11-12 | `TekniTek.AppBlazor/Components/Tech/Pages/*.razor`, `Services/*.cs`, `Services/Api/*.cs`, `Data/TechData.cs` | Autenticación, conectividad (`/health`), categorías (`/api/categories`), lectura de dashboards/perfil, disponibilidad técnica y escritura cliente (publicar, detalle, propuestas, cancelar, reseña) conectadas a la API (fases 1-5); fotos, escritura técnica, seguimiento/chat y oportunidades siguen siendo demostración local o pendientes. |
 | 13 | `TekniTek.slnx`, `TekniTek.Api`, `TekniTek.Api.Tests`, `TekniTek.AppBlazor/` | Solución unificada; sin proyecto MAUI nativo. |
 | 10 | `TekniTek.Api/Features/Chat/` y `Common/Realtime/` | Backend de chat/SignalR implementado; el cliente MAUI Blazor aún no consume la API/SignalR. |

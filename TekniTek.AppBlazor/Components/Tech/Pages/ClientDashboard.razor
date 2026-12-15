@@ -1,8 +1,11 @@
 @page "/cliente"
 @implements IDisposable
+@using System.Text.Json
 @inject ClientSession Client
 @inject NavigationManager Nav
 @inject CategoryService Categories
+@inject AuthSession Auth
+@inject MarketplaceReadService Marketplace
 
 <PageTitle>TecniGo — Inicio del cliente</PageTitle>
 
@@ -11,21 +14,29 @@
     var categories = Categories.Categories
         .Where(c => string.IsNullOrEmpty(query) || c.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
         .ToList();
-    var active = Client.ActiveRequest;
+    var demoActive = Client.ActiveRequest;
 }
 
 <div class="screen client-home">
     <header class="client-hero">
         <div class="client-hero__top">
             <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
-                <img src="@Client.Avatar" alt="@Client.Name" />
+                <img src="@Client.Avatar" alt="@DisplayName" />
             </a>
             <div class="client-identity">
-                <h1 class="client-greeting">@Client.Name</h1>
+                <h1 class="client-greeting">@DisplayName</h1>
                 <div class="client-location">
-                    <Icon Name="map-pin" Size="14" />
-                    <span>@Client.Location</span>
-                    <Icon Name="chevron-down" Size="13" />
+                    @if (IsApiMode)
+                    {
+                        <Icon Name="user" Size="14" />
+                        <span>Cuenta cliente</span>
+                    }
+                    else
+                    {
+                        <Icon Name="map-pin" Size="14" />
+                        <span>@Client.Location</span>
+                        <Icon Name="chevron-down" Size="13" />
+                    }
                 </div>
             </div>
             <div class="client-hero__actions">
@@ -57,29 +68,110 @@
         <section>
             <div class="section-head">
                 <h2 class="section-title">Solicitud Activa</h2>
-                <span class="live-pill"><span class="live-dot"></span> En curso</span>
+                @if (!IsApiMode || _dashboard?.ActiveRequest is not null)
+                {
+                    <span class="live-pill"><span class="live-dot"></span> En curso</span>
+                }
             </div>
 
-            <a class="active-job" href="/cliente/seguimiento">
-                <div class="active-job__top">
-                    <div>
-                        <span class="active-job__cat">@active.Category</span>
-                        <h3 class="active-job__title">@active.Title</h3>
-                    </div>
-                    <span class="active-job__time">4 min</span>
-                </div>
-                <div class="active-job__foot">
-                    <div class="active-job__tech">
-                        <img src="@TechData.Technicians[0].Avatar" alt="Técnico" />
+            @if (!IsApiMode)
+            {
+                <a class="active-job" href="/cliente/seguimiento">
+                    <div class="active-job__top">
                         <div>
-                            <p>@TechData.Technicians[0].Name</p>
-                            <small>En camino a tu domicilio</small>
+                            <span class="active-job__cat">@demoActive.Category</span>
+                            <h3 class="active-job__title">@demoActive.Title</h3>
                         </div>
+                        <span class="active-job__time">4 min</span>
                     </div>
-                    <span class="active-job__map">Ver mapa <Icon Name="navigation" Size="14" /></span>
+                    <div class="active-job__foot">
+                        <div class="active-job__tech">
+                            <img src="@TechData.Technicians[0].Avatar" alt="Técnico" />
+                            <div>
+                                <p>@TechData.Technicians[0].Name</p>
+                                <small>En camino a tu domicilio</small>
+                            </div>
+                        </div>
+                        <span class="active-job__map">Ver mapa <Icon Name="navigation" Size="14" /></span>
+                    </div>
+                </a>
+            }
+            else if (_isLoading && _dashboard is null)
+            {
+                <div class="inline-state" role="status">Cargando tu panel...</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_error</span>
+                    <button type="button" class="inline-state__retry" @onclick="RetryDashboard">Reintentar</button>
                 </div>
-            </a>
+            }
+            else if (_dashboard?.ActiveRequest is { } apiActive)
+            {
+                <a class="active-job" href="@($"/solicitud/{apiActive.RequestId}")">
+                    <div class="active-job__top">
+                        <div>
+                            <span class="active-job__cat">@apiActive.CategoryName</span>
+                            <h3 class="active-job__title">@apiActive.Title</h3>
+                        </div>
+                        <span class="active-job__time">@StatusLabel(apiActive.Status)</span>
+                    </div>
+                    <div class="active-job__foot">
+                        <span>Publicada @FormatDate(apiActive.CreatedAt)</span>
+                        <span class="active-job__map">@ProposalCountLabel(apiActive.ProposalCount)</span>
+                    </div>
+                </a>
+            }
+            else
+            {
+                <p class="empty-state">No tienes una solicitud activa. Publica un problema para recibir propuestas.</p>
+            }
         </section>
+
+        @if (IsApiMode)
+        {
+            <section>
+                <div class="section-head">
+                    <h2 class="section-title">Mis Solicitudes</h2>
+                    @if (!_requestsLoading && string.IsNullOrWhiteSpace(_requestsError))
+                    {
+                        <span class="section-link">@_requests.Count</span>
+                    }
+                </div>
+
+                @if (_requestsLoading && _requests.Count == 0)
+                {
+                    <div class="inline-state" role="status">Cargando tus solicitudes...</div>
+                }
+                else if (!string.IsNullOrWhiteSpace(_requestsError))
+                {
+                    <div class="inline-state inline-state--error" role="alert">
+                        <span>@_requestsError</span>
+                        <button type="button" class="inline-state__retry" @onclick="RetryRequests">Reintentar</button>
+                    </div>
+                }
+                else if (_requests.Count == 0)
+                {
+                    <p class="empty-state">Aún no has publicado solicitudes.</p>
+                }
+                else
+                {
+                    <div class="request-list">
+                        @foreach (var item in _requests)
+                        {
+                            <a class="request-row" href="@($"/solicitud/{item.RequestId}")">
+                                <span class="request-row__body">
+                                    <span class="request-row__title">@item.Title</span>
+                                    <span class="request-row__meta">@item.CategoryName • @FormatDate(item.CreatedAt) • @ProposalCountLabel(item.ProposalCount)</span>
+                                </span>
+                                <span class="request-row__status">@StatusLabel(item.Status)</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </section>
+        }
 
         <section>
             <div class="section-head">
@@ -123,51 +215,144 @@
         <section>
             <div class="section-head">
                 <h2 class="section-title">Técnicos Mejor Calificados</h2>
-                <a class="section-link" href="/tecnico/tech-1">Ver detalle</a>
-            </div>
-
-            <div class="tech-list">
-                @foreach (var tech in TechData.Technicians)
+                @if (!IsApiMode)
                 {
-                    <a class="tech-row" href="@($"/tecnico/{tech.Id}")">
-                        <span class="tech-row__avatar">
-                            <img src="@tech.Avatar" alt="@tech.Name" />
-                            <span class="tech-row__badge"><Icon Name="badge-check" Size="12" /></span>
-                        </span>
-                        <span class="tech-row__body">
-                            <span class="tech-row__top">
-                                <span class="tech-row__name">@tech.Name</span>
-                                <span class="tech-row__rating"><Icon Name="star" Size="12" Fill="true" /> @tech.Rating</span>
-                            </span>
-                            <span class="tech-row__role">@tech.Role</span>
-                            <span class="tech-row__meta">
-                                <span class="tech-row__jobs">@tech.JobsCompleted trabajos</span>
-                                <span class="tech-row__dist">• A @tech.Distance</span>
-                            </span>
-                        </span>
-                    </a>
+                    <a class="section-link" href="/tecnico/tech-1">Ver detalle</a>
                 }
             </div>
+
+            @if (IsApiMode)
+            {
+                <p class="empty-state">Aún no hay un listado de técnicos destacados disponible. Publica tu solicitud para recibir propuestas de técnicos.</p>
+            }
+            else
+            {
+                <div class="tech-list">
+                    @foreach (var tech in TechData.Technicians)
+                    {
+                        <a class="tech-row" href="@($"/tecnico/{tech.Id}")">
+                            <span class="tech-row__avatar">
+                                <img src="@tech.Avatar" alt="@tech.Name" />
+                                <span class="tech-row__badge"><Icon Name="badge-check" Size="12" /></span>
+                            </span>
+                            <span class="tech-row__body">
+                                <span class="tech-row__top">
+                                    <span class="tech-row__name">@tech.Name</span>
+                                    <span class="tech-row__rating"><Icon Name="star" Size="12" Fill="true" /> @tech.Rating</span>
+                                </span>
+                                <span class="tech-row__role">@tech.Role</span>
+                                <span class="tech-row__meta">
+                                    <span class="tech-row__jobs">@tech.JobsCompleted trabajos</span>
+                                    <span class="tech-row__dist">• A @tech.Distance</span>
+                                </span>
+                            </span>
+                        </a>
+                    }
+                </div>
+            }
         </section>
     </div>
 </div>
 
 @code {
+    private bool _isLoading;
+    private string? _error;
+    private ClientDashboardDto? _dashboard;
+    private IReadOnlyList<RequestSummaryDto> _requests = [];
+    private bool _requestsLoading;
+    private string? _requestsError;
+
+    private bool IsApiMode => Auth.IsAuthenticated;
+
+    private string DisplayName => IsApiMode && _dashboard is not null ? _dashboard.FullName : Client.Name;
+
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
         await Categories.EnsureLoadedAsync();
+        if (IsApiMode)
+            await Task.WhenAll(LoadDashboardAsync(), LoadRequestsAsync());
     }
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
 
     private Task RetryCategories() => Categories.ReloadAsync();
 
+    private async Task LoadDashboardAsync()
+    {
+        _isLoading = true;
+        _error = null;
+        try
+        {
+            _dashboard = await Marketplace.GetClientDashboardAsync();
+        }
+        catch (ApiException ex)
+        {
+            _dashboard = null;
+            _error = MarketplaceReadService.DescribeError(ex, "No se pudo cargar tu panel.");
+        }
+        catch (JsonException)
+        {
+            _dashboard = null;
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task RetryDashboard() => LoadDashboardAsync();
+
+    private async Task LoadRequestsAsync()
+    {
+        _requestsLoading = true;
+        _requestsError = null;
+        try
+        {
+            var list = await Marketplace.GetMyRequestsAsync();
+            _requests = list.Items;
+        }
+        catch (ApiException ex)
+        {
+            _requests = [];
+            _requestsError = MarketplaceReadService.DescribeError(ex, "No se pudieron cargar tus solicitudes.");
+        }
+        catch (JsonException)
+        {
+            _requests = [];
+            _requestsError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _requestsLoading = false;
+        }
+    }
+
+    private Task RetryRequests() => LoadRequestsAsync();
+
     private void StartProblem(int categoryId)
     {
         Client.CategoryId = categoryId;
         Nav.NavigateTo("/cliente/publicar");
     }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "Requested" => "Solicitado",
+        "Accepted" => "Aceptado",
+        "OnTheWay" => "En camino",
+        "InProgress" => "En atención",
+        "Completed" => "Finalizado",
+        "Cancelled" => "Cancelado",
+        _ => status
+    };
+
+    private static string FormatDate(DateTimeOffset value) =>
+        value.ToLocalTime().ToString("dd/MM/yyyy");
+
+    private static string ProposalCountLabel(int count) =>
+        count == 1 ? "1 propuesta" : $"{count} propuestas";
 
     public void Dispose() => Categories.Changed -= HandleCategoriesChanged;
 }

@@ -132,6 +132,7 @@ public sealed class AuthService
             _client.Phone = phone;
 
         var technician = _tech.CurrentTechnician;
+        technician.Id = user.Id.ToString();
         technician.Name = user.FullName;
         technician.Email = user.Email;
         if (!string.IsNullOrWhiteSpace(phone))

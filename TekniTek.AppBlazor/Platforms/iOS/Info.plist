@@ -4,6 +4,8 @@
 <dict>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>TekniTek usa tu ubicación para publicar solicitudes de servicio en tu domicilio.</string>
     <key>UIDeviceFamily</key>
     <array>
         <integer>1</integer>

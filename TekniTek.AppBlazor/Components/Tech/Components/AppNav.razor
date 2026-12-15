@@ -2,6 +2,7 @@
 @inject NavigationManager Nav
 @inject AppModeState Mode
 @inject TechSession Session
+@inject AuthSession Auth
 @inject IJSRuntime JS
 
 @if (!HideNav)
@@ -58,6 +59,14 @@
         else if (Path is "" or "login" or "registro" or "elegir-rol")
         {
             Mode.SetClient(false);
+            Session.SetRole(false);
+        }
+        else if (Path.StartsWith("solicitud", StringComparison.Ordinal)
+                 && Auth.IsAuthenticated
+                 && Auth.User is { } user
+                 && !AuthService.IsTechnicianRole(user))
+        {
+            Mode.SetClient(true);
             Session.SetRole(false);
         }
         else

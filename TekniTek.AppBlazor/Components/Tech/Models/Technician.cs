@@ -2,15 +2,15 @@ namespace TekniTek.AppBlazor.Components.Tech.Models;
 
 public class Technician
 {
-    public string Id { get; init; } = string.Empty;
+    public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public string Avatar { get; set; } = string.Empty;
-    public double Rating { get; init; }
-    public int ReviewsCount { get; init; }
-    public int JobsCompleted { get; init; }
+    public double Rating { get; set; }
+    public int ReviewsCount { get; set; }
+    public int JobsCompleted { get; set; }
     public string Experience { get; set; } = string.Empty;
     public int ExperienceYears { get; set; }
     public string Distance { get; init; } = string.Empty;

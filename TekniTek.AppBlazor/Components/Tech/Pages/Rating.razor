@@ -3,87 +3,344 @@
 @inject ClientSession Client
 @inject CenterDialogService Dialogs
 @inject NavigationManager Nav
+@inject AuthSession Auth
+@inject ClientRequestService Requests
+@inject MarketplaceReadService Marketplace
 
 <PageTitle>TecniGo — Calificar servicio</PageTitle>
 
 @{
-    var tech = TechData.Technicians[0];
     var labels = new[] { "", "Muy malo", "Regular", "Bueno", "Muy bueno", "¡Excelente atención!" };
+    var showApiForm = IsApiMode && !_isLoading && string.IsNullOrWhiteSpace(_loadError)
+        && _existingReview is null && _detail is not null && _techProfile is not null;
 }
 
-<div class="screen rating-screen">
-    <div>
-        <div class="rating-head">
-            <a class="icon-btn icon-btn--gray" href="/cliente/seguimiento" aria-label="Volver">
-                <Icon Name="arrow-left" Size="18" />
-            </a>
-            <span class="pill pill--green pill--strong">Servicio Finalizado</span>
-            <span style="width:38px"></span>
-        </div>
-
-        <div class="rating-tech">
-            <img src="@tech.Avatar" alt="@tech.Name" />
-            <h1>¿Cómo fue tu experiencia con Ing. Marcos?</h1>
-            <p>Reparación de laptop Dell • $@Client.ActiveRequest.Budget.00</p>
-        </div>
-
-        <div class="stars-box">
-            <div class="stars-row" @key="_starAnimationVersion">
-                @for (var i = 1; i <= 5; i++)
-                {
-                    var star = i;
-                    <button type="button"
-                            class="star-btn @(star <= _stars ? "star-btn--on star-selected-pop" : "")"
-                            style="@($"animation-delay:{(star - 1) * 0.04:0.00}s")"
-                            @onclick="() => SetStars(star)"
-                            aria-label="@star estrellas">
-                        <Icon Name="star" Size="32" Fill="@(star <= _stars)" />
-                    </button>
-                }
+@if (IsApiMode)
+{
+    <div class="screen rating-screen">
+        <div>
+            <div class="rating-head">
+                <a class="icon-btn icon-btn--gray" href="@BackHref" aria-label="Volver">
+                    <Icon Name="arrow-left" Size="18" />
+                </a>
+                <span class="pill pill--green pill--strong">Servicio Finalizado</span>
+                <span style="width:38px"></span>
             </div>
-            <p class="stars-label">@labels[_stars]</p>
-        </div>
 
-        <div class="rating-block">
-            <label class="label">Puntualidad en la llegada</label>
-            <div class="rating-opts">
-                @foreach (var option in new[] { "A tiempo", "Muy puntual", "Excelente" })
+            @if (_isLoading)
+            {
+                <div class="inline-state" role="status">Cargando servicio...</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(_loadError))
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_loadError</span>
+                    @if (_canRetryLoad)
+                    {
+                        <button type="button" class="inline-state__retry" @onclick="RetryAsync">Reintentar</button>
+                    }
+                </div>
+            }
+            else if (_existingReview is not null && _detail is not null && _techProfile is not null)
+            {
+                <div class="rating-tech">
+                    @if (!string.IsNullOrWhiteSpace(_techProfile.AvatarUrl))
+                    {
+                        <img src="@_techProfile.AvatarUrl" alt="@_techProfile.FullName" />
+                    }
+                    else
+                    {
+                        <span class="rating-tech__avatar-fallback" aria-hidden="true">@Initials(_techProfile.FullName)</span>
+                    }
+                    <h1>Servicio calificado</h1>
+                    <p>@_detail.Title • @_techProfile.FullName</p>
+                </div>
+                <div class="note" style="margin-top:16px">
+                    Ya calificaste este servicio con <strong>@_existingReview.Rating de 5 estrellas</strong>.
+                    @if (!string.IsNullOrWhiteSpace(_existingReview.Comment))
+                    {
+                        <span> @_existingReview.Comment</span>
+                    }
+                </div>
+            }
+            else if (showApiForm)
+            {
+                <div class="rating-tech">
+                    @if (!string.IsNullOrWhiteSpace(_techProfile!.AvatarUrl))
+                    {
+                        <img src="@_techProfile.AvatarUrl" alt="@_techProfile.FullName" />
+                    }
+                    else
+                    {
+                        <span class="rating-tech__avatar-fallback" aria-hidden="true">@Initials(_techProfile.FullName)</span>
+                    }
+                    <h1>¿Cómo fue tu experiencia con @_techProfile.FullName?</h1>
+                    <p>@_detail!.Title@ApiBudgetLabel</p>
+                </div>
+
+                <div class="stars-box">
+                    <div class="stars-row" @key="_starAnimationVersion">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            var star = i;
+                            <button type="button"
+                                    class="star-btn @(star <= _stars ? "star-btn--on star-selected-pop" : "")"
+                                    style="@($"animation-delay:{(star - 1) * 0.04:0.00}s")"
+                                    @onclick="() => SetStars(star)"
+                                    aria-label="@star estrellas">
+                                <Icon Name="star" Size="32" Fill="@(star <= _stars)" />
+                            </button>
+                        }
+                    </div>
+                    <p class="stars-label">@labels[_stars]</p>
+                </div>
+
+                <div class="rating-block">
+                    <label class="label">Puntualidad en la llegada</label>
+                    <div class="rating-opts">
+                        @foreach (var option in new[] { "A tiempo", "Muy puntual", "Excelente" })
+                        {
+                            <button type="button" class="rating-opt @(_punctuality == option ? "rating-opt--blue" : "")" @onclick="() => _punctuality = option">@option</button>
+                        }
+                    </div>
+                </div>
+
+                <div class="rating-block">
+                    <label class="label">Calidad de la solución</label>
+                    <div class="rating-opts">
+                        @foreach (var option in new[] { "Buena", "Profesional", "Impecable" })
+                        {
+                            <button type="button" class="rating-opt @(_quality == option ? "rating-opt--green" : "")" @onclick="() => _quality = option">@option</button>
+                        }
+                    </div>
+                </div>
+
+                <div class="rating-block">
+                    <label class="label" for="rating-comment">Comentario adicional</label>
+                    <textarea id="rating-comment" class="field" rows="2" maxlength="2000"
+                              placeholder="Cuéntanos cómo fue el servicio (opcional)"
+                              @bind="_comment"></textarea>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_submitError))
                 {
-                    <button type="button" class="rating-opt @(_punctuality == option ? "rating-opt--blue" : "")" @onclick="() => _punctuality = option">@option</button>
+                    <div class="inline-state inline-state--error inline-state--compact" role="alert" style="margin-top:12px">
+                        <span>@_submitError</span>
+                    </div>
                 }
-            </div>
+            }
         </div>
 
-        <div class="rating-block">
-            <label class="label">Calidad de la solución</label>
-            <div class="rating-opts">
-                @foreach (var option in new[] { "Buena", "Profesional", "Impecable" })
-                {
-                    <button type="button" class="rating-opt @(_quality == option ? "rating-opt--green" : "")" @onclick="() => _quality = option">@option</button>
-                }
-            </div>
-        </div>
-
-        <div class="rating-block">
-            <label class="label" for="rating-comment">Comentario adicional</label>
-            <textarea id="rating-comment" class="field" rows="2" @bind="_comment"></textarea>
-        </div>
+        @if (showApiForm)
+        {
+            <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Submit" disabled="@_isSubmitting" style="margin-top:16px">
+                @(_isSubmitting ? "Enviando..." : "Enviar calificación")
+            </button>
+        }
     </div>
+}
+else
+{
+    var tech = TechData.Technicians[0];
 
-    <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Submit" style="margin-top:16px">
-        Enviar calificación
-    </button>
+    <div class="screen rating-screen">
+        <div>
+            <div class="rating-head">
+                <a class="icon-btn icon-btn--gray" href="/cliente/seguimiento" aria-label="Volver">
+                    <Icon Name="arrow-left" Size="18" />
+                </a>
+                <span class="pill pill--green pill--strong">Servicio Finalizado</span>
+                <span style="width:38px"></span>
+            </div>
 
-</div>
+            <div class="rating-tech">
+                <img src="@tech.Avatar" alt="@tech.Name" />
+                <h1>¿Cómo fue tu experiencia con Ing. Marcos?</h1>
+                <p>Reparación de laptop Dell • $@Client.ActiveRequest.Budget.00</p>
+            </div>
+
+            <div class="stars-box">
+                <div class="stars-row" @key="_starAnimationVersion">
+                    @for (var i = 1; i <= 5; i++)
+                    {
+                        var star = i;
+                        <button type="button"
+                                class="star-btn @(star <= _stars ? "star-btn--on star-selected-pop" : "")"
+                                style="@($"animation-delay:{(star - 1) * 0.04:0.00}s")"
+                                @onclick="() => SetStars(star)"
+                                aria-label="@star estrellas">
+                            <Icon Name="star" Size="32" Fill="@(star <= _stars)" />
+                        </button>
+                    }
+                </div>
+                <p class="stars-label">@labels[_stars]</p>
+            </div>
+
+            <div class="rating-block">
+                <label class="label">Puntualidad en la llegada</label>
+                <div class="rating-opts">
+                    @foreach (var option in new[] { "A tiempo", "Muy puntual", "Excelente" })
+                    {
+                        <button type="button" class="rating-opt @(_punctuality == option ? "rating-opt--blue" : "")" @onclick="() => _punctuality = option">@option</button>
+                    }
+                </div>
+            </div>
+
+            <div class="rating-block">
+                <label class="label">Calidad de la solución</label>
+                <div class="rating-opts">
+                    @foreach (var option in new[] { "Buena", "Profesional", "Impecable" })
+                    {
+                        <button type="button" class="rating-opt @(_quality == option ? "rating-opt--green" : "")" @onclick="() => _quality = option">@option</button>
+                    }
+                </div>
+            </div>
+
+            <div class="rating-block">
+                <label class="label" for="rating-comment">Comentario adicional</label>
+                <textarea id="rating-comment" class="field" rows="2" @bind="_comment"></textarea>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Submit" style="margin-top:16px">
+            Enviar calificación
+        </button>
+
+    </div>
+}
 
 @code {
+    private const string DemoComment =
+        "Excelente técnico, detectó la falla en la placa de carga rápidamente y dejó todo funcionando perfecto.";
+
     private CancellationTokenSource? _successTimer;
     private bool _submitted;
     private int _starAnimationVersion;
     private int _stars = 5;
     private string _punctuality = "Excelente";
     private string _quality = "Impecable";
-    private string _comment = "Excelente técnico, detectó la falla en la placa de carga rápidamente y dejó todo funcionando perfecto.";
+    private string _comment = string.Empty;
+
+    private RequestDetailDto? _detail;
+    private TechnicianProfileDto? _techProfile;
+    private ReviewDto? _existingReview;
+    private bool _isLoading;
+    private bool _isSubmitting;
+    private bool _canRetryLoad;
+    private string? _loadError;
+    private string? _submitError;
+    private Guid? _loadedRequestId;
+
+    [Microsoft.AspNetCore.Components.SupplyParameterFromQuery]
+    public Guid? RequestId { get; set; }
+
+    private bool IsApiMode => Auth.IsAuthenticated;
+
+    private string BackHref => IsApiMode
+        ? (RequestId is { } id ? $"/solicitud/{id}" : "/cliente")
+        : "/cliente/seguimiento";
+
+    private string ApiBudgetLabel =>
+        _detail?.EstimatedBudget is { } budget
+            ? $" • ${budget.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}"
+            : string.Empty;
+
+    protected override void OnInitialized()
+    {
+        if (!IsApiMode)
+            _comment = DemoComment;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!IsApiMode)
+            return;
+
+        if (RequestId is not { } requestId)
+        {
+            _detail = null;
+            _techProfile = null;
+            _existingReview = null;
+            _loadedRequestId = null;
+            _isLoading = false;
+            _canRetryLoad = false;
+            _loadError = "Selecciona una solicitud finalizada para calificar.";
+            return;
+        }
+
+        if (_loadedRequestId == requestId && string.IsNullOrWhiteSpace(_loadError))
+            return;
+
+        await LoadAsync(requestId);
+    }
+
+    private async Task LoadAsync(Guid requestId)
+    {
+        _isLoading = true;
+        _loadError = null;
+        _submitError = null;
+        _canRetryLoad = false;
+
+        try
+        {
+            var detail = await Requests.GetDetailAsync(requestId);
+            if (detail.Status != "Completed")
+            {
+                _detail = detail;
+                _techProfile = null;
+                _existingReview = null;
+                _loadedRequestId = null;
+                _loadError = "Solo puedes calificar un servicio finalizado.";
+                return;
+            }
+
+            if (detail.AssignedTechnicianId is not { } technicianId)
+            {
+                _detail = detail;
+                _techProfile = null;
+                _existingReview = null;
+                _loadedRequestId = null;
+                _loadError = "La solicitud no tiene un técnico asignado.";
+                return;
+            }
+
+            var profile = await Marketplace.GetTechnicianProfileAsync(technicianId);
+            var review = await Requests.GetReviewAsync(requestId);
+
+            _detail = detail;
+            _techProfile = profile;
+            _existingReview = review;
+            _loadedRequestId = requestId;
+            _canRetryLoad = false;
+        }
+        catch (ApiException ex)
+        {
+            _detail = null;
+            _techProfile = null;
+            _existingReview = null;
+            _loadedRequestId = null;
+            _canRetryLoad = ex.StatusCode != 404;
+            _loadError = ex.StatusCode == 404
+                ? "No se encontró la solicitud o no tienes acceso a ella."
+                : MarketplaceReadService.DescribeError(ex, "No se pudo cargar el servicio.");
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _detail = null;
+            _techProfile = null;
+            _existingReview = null;
+            _loadedRequestId = null;
+            _canRetryLoad = true;
+            _loadError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task RetryAsync() =>
+        RequestId is { } requestId ? LoadAsync(requestId) : Task.CompletedTask;
 
     private void SetStars(int stars)
     {
@@ -93,8 +350,14 @@
 
     private async Task Submit()
     {
-        if (_submitted)
+        if (_isSubmitting || _submitted)
         {
+            return;
+        }
+
+        if (IsApiMode)
+        {
+            await SubmitApiAsync();
             return;
         }
 
@@ -120,11 +383,103 @@
         }
     }
 
+    private async Task SubmitApiAsync()
+    {
+        if (RequestId is not { } requestId || _detail is null || _techProfile is null)
+            return;
+
+        _isSubmitting = true;
+        _submitError = null;
+        ReviewDto? created = null;
+        try
+        {
+            created = await Requests.CreateReviewAsync(requestId, new CreateReviewRequestDto(
+                (short)_stars,
+                PunctualityScore(_punctuality),
+                QualityScore(_quality),
+                string.IsNullOrWhiteSpace(_comment) ? null : _comment.Trim()));
+        }
+        catch (ApiException ex)
+        {
+            _submitError = ex.Code switch
+            {
+                "review_already_submitted" => "Este servicio ya fue calificado.",
+                "service_not_completed" => "Solo puedes calificar un servicio finalizado.",
+                "request_not_found" => "No se encontró la solicitud.",
+                "validation_failed" => "Revisa la calificación y el comentario ingresados.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo enviar la calificación.")
+            };
+            return;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _submitError = "El servidor devolvió una respuesta inválida.";
+            return;
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+
+        if (created is null)
+            return;
+
+        _existingReview = created;
+        _submitted = true;
+        var techName = _techProfile.FullName;
+        var rating = created.Rating;
+        var timer = _successTimer = new CancellationTokenSource();
+
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "¡Calificación enviada!",
+            Subtitle = $"Calificaste con {rating} de 5 estrellas el servicio de {techName}.",
+            Stars = rating,
+            ButtonText = "Volver al inicio",
+            OnDone = ReturnToClient
+        });
+
+        try
+        {
+            await Task.Delay(1850, timer.Token);
+            await Dialogs.DismissAsync();
+        }
+        catch (OperationCanceledException) when (timer.IsCancellationRequested)
+        {
+        }
+    }
+
     private Task ReturnToClient()
     {
         _submitted = false;
         Nav.NavigateTo("/cliente");
         return Task.CompletedTask;
+    }
+
+    private static short PunctualityScore(string option) => option switch
+    {
+        "A tiempo" => 3,
+        "Muy puntual" => 4,
+        "Excelente" => 5,
+        _ => 5
+    };
+
+    private static short QualityScore(string option) => option switch
+    {
+        "Buena" => 3,
+        "Profesional" => 4,
+        "Impecable" => 5,
+        _ => 5
+    };
+
+    private static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+            return "?";
+        return parts.Length == 1
+            ? parts[0][..1].ToUpperInvariant()
+            : $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant();
     }
 
     public void Dispose()

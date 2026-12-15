@@ -1,76 +1,431 @@
 @page "/solicitud/{Id}"
 @inject TechSession Session
+@inject AuthSession Auth
+@inject ClientRequestService Requests
+@inject ToastService Toast
 
 <PageTitle>TecniGo — Detalle de solicitud</PageTitle>
 
-<div class="screen screen--white detail">
-    <header class="topbar">
-        <a class="icon-btn icon-btn--gray" href="/oportunidades" aria-label="Volver">
-            <Icon Name="arrow-left" Size="18" />
-        </a>
-        <span class="topbar__title">Detalle de Solicitud</span>
-        <span class="pill pill--green pill--strong">$@Request.Budget</span>
-    </header>
-
-    <div class="detail__body">
-        <div class="photo-grid @(Request.Photos.Count == 1 ? "photo-grid--single" : "")">
-            @foreach (var photo in Request.Photos)
+@if (IsApiMode)
+{
+    <div class="screen screen--white detail">
+        <header class="topbar">
+            <a class="icon-btn icon-btn--gray" href="/cliente" aria-label="Volver">
+                <Icon Name="arrow-left" Size="18" />
+            </a>
+            <span class="topbar__title">Detalle de Solicitud</span>
+            @if (_detail is not null)
             {
-                <img src="@photo" alt="Foto del problema" />
+                <span class="pill pill--blue pill--strong">@StatusLabel(_detail.Status)</span>
+            }
+            else
+            {
+                <span style="width:38px"></span>
+            }
+        </header>
+
+        <div class="detail__body">
+            @if (_isLoading && _detail is null)
+            {
+                <div class="inline-state" role="status">Cargando solicitud...</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_error</span>
+                    @if (_canRetry)
+                    {
+                        <button type="button" class="inline-state__retry" @onclick="RetryAsync">Reintentar</button>
+                    }
+                </div>
+            }
+            else if (_detail is null)
+            {
+                <p class="empty-state">No se encontró la solicitud.</p>
+            }
+            else
+            {
+                <div class="detail__head">
+                    <div class="detail__meta">
+                        <span class="chip chip--blue">@_detail.CategoryName</span>
+                        @if (_detail.Proposals.Count > 0)
+                        {
+                            <span class="muted">• @ProposalCountLabel(_detail.Proposals.Count)</span>
+                        }
+                    </div>
+                    <h1 class="detail__title">@_detail.Title</h1>
+                    <p class="detail__desc">@_detail.Description</p>
+                </div>
+
+                <div class="info-lines">
+                    <div class="info-line">
+                        <Icon Name="calendar-clock" Size="16" Class="text-blue" />
+                        <span><strong>Fecha solicitada:</strong> @FormatDateTime(_detail.ScheduledAt)</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_detail.Address))
+                    {
+                        <div class="info-line">
+                            <Icon Name="map-pin" Size="16" Class="text-blue" />
+                            <span><strong>Dirección:</strong> @_detail.Address</span>
+                        </div>
+                    }
+                    <div class="info-line">
+                        <Icon Name="wallet" Size="16" Class="text-blue" />
+                        <span><strong>Presupuesto estimado:</strong> @BudgetLabel(_detail.EstimatedBudget)</span>
+                    </div>
+                    <div class="info-line">
+                        <Icon Name="clock" Size="16" Class="text-blue" />
+                        <span><strong>Estado:</strong> @StatusLabel(_detail.Status)</span>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_actionError))
+                {
+                    <div class="inline-state inline-state--error inline-state--compact" role="alert">
+                        <span>@_actionError</span>
+                    </div>
+                }
+
+                @if (_detail.Status == "Requested" || _detail.Proposals.Count > 0)
+                {
+                    <section>
+                        <div class="section-head">
+                            <h2 class="section-title">Propuestas (@_detail.Proposals.Count)</h2>
+                        </div>
+
+                        @if (_detail.Proposals.Count == 0)
+                        {
+                            <p class="empty-state">Aún no has recibido propuestas. Te avisaremos cuando un técnico se postule.</p>
+                        }
+                        else
+                        {
+                            <div class="proposal-list">
+                                @foreach (var proposal in _detail.Proposals)
+                                {
+                                    <article class="proposal-card">
+                                        <div class="proposal-card__head">
+                                            <span class="proposal-card__name">@proposal.TechnicianName</span>
+                                            <span class="pill @(proposal.Status == "Accepted" ? "pill--green" : "pill--blue")">@ProposalStatusLabel(proposal.Status)</span>
+                                        </div>
+                                        <div class="proposal-card__head">
+                                            <span class="proposal-card__price">$@FormatMoney(proposal.OfferedPrice)</span>
+                                            <span class="proposal-card__meta">Llega en @ArrivalLabel(proposal.EstimatedArrivalMinutes)</span>
+                                        </div>
+                                        <p class="proposal-card__msg">@proposal.Message</p>
+                                        @if (_detail.Status == "Requested" && proposal.Status == "Pending")
+                                        {
+                                            <button type="button" class="btn btn--success btn--sm"
+                                                    disabled="@_actionBusy"
+                                                    @onclick="() => AcceptProposalAsync(proposal)">
+                                                @(_actionBusy ? "Procesando..." : "Aceptar propuesta")
+                                            </button>
+                                        }
+                                    </article>
+                                }
+                            </div>
+                        }
+                    </section>
+                }
+
+                @if (_detail.Status == "Completed")
+                {
+                    <section>
+                        @if (_review is not null)
+                        {
+                            <div class="note">
+                                <strong>Servicio calificado:</strong> @_review.Rating de 5 estrellas.
+                                @if (!string.IsNullOrWhiteSpace(_review.Comment))
+                                {
+                                    <span> @_review.Comment</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <a class="btn btn--primary btn--block btn--lg" href="@($"/cliente/calificar?requestId={_detail.RequestId}")">
+                                <Icon Name="star" Size="16" />
+                                <span>Calificar servicio</span>
+                            </a>
+                        }
+                    </section>
+                }
+
+                @if (CanCancel)
+                {
+                    <div class="detail-actions">
+                        <button type="button" class="btn btn--ghost btn--block" disabled="@_actionBusy" @onclick="CancelRequestAsync">
+                            @(_actionBusy ? "Procesando..." : "Cancelar solicitud")
+                        </button>
+                    </div>
+                }
             }
         </div>
+    </div>
+}
+else
+{
+    <div class="screen screen--white detail">
+        <header class="topbar">
+            <a class="icon-btn icon-btn--gray" href="/oportunidades" aria-label="Volver">
+                <Icon Name="arrow-left" Size="18" />
+            </a>
+            <span class="topbar__title">Detalle de Solicitud</span>
+            <span class="pill pill--green pill--strong">$@Request.Budget</span>
+        </header>
 
-        <div class="detail__head">
-            <div class="detail__meta">
-                <span class="chip chip--blue">@Request.Category</span>
-                <span class="muted">• @Request.ProposalsCount postulantes</span>
+        <div class="detail__body">
+            <div class="photo-grid @(Request.Photos.Count == 1 ? "photo-grid--single" : "")">
+                @foreach (var photo in Request.Photos)
+                {
+                    <img src="@photo" alt="Foto del problema" />
+                }
             </div>
-            <h1 class="detail__title">@Request.Title</h1>
-            <p class="detail__desc">@Request.Description</p>
-        </div>
 
-        <div class="client-card">
-            <div class="client-card__info">
-                <img class="avatar avatar--sm" src="@Request.ClientAvatar" alt="Cliente" />
-                <div>
-                    <p class="client-card__name">@Request.ClientName</p>
-                    <p class="client-card__sub">Cliente verificado • 12 servicios</p>
+            <div class="detail__head">
+                <div class="detail__meta">
+                    <span class="chip chip--blue">@Request.Category</span>
+                    <span class="muted">• @Request.ProposalsCount postulantes</span>
+                </div>
+                <h1 class="detail__title">@Request.Title</h1>
+                <p class="detail__desc">@Request.Description</p>
+            </div>
+
+            <div class="client-card">
+                <div class="client-card__info">
+                    <img class="avatar avatar--sm" src="@Request.ClientAvatar" alt="Cliente" />
+                    <div>
+                        <p class="client-card__name">@Request.ClientName</p>
+                        <p class="client-card__sub">Cliente verificado • 12 servicios</p>
+                    </div>
+                </div>
+                <span class="client-card__dist">
+                    <Icon Name="navigation" Size="14" /> @Request.Distance
+                </span>
+            </div>
+
+            <div class="info-lines">
+                <div class="info-line">
+                    <Icon Name="calendar-clock" Size="16" Class="text-blue" />
+                    <span><strong>Fecha solicitada:</strong> @Request.Date</span>
+                </div>
+                <div class="info-line">
+                    <Icon Name="map-pin" Size="16" Class="text-blue" />
+                    <span><strong>Dirección:</strong> @Request.Location</span>
+                </div>
+                <div class="note note--amber">
+                    <strong>Condiciones del trabajo:</strong> @Request.Conditions
                 </div>
             </div>
-            <span class="client-card__dist">
-                <Icon Name="navigation" Size="14" /> @Request.Distance
-            </span>
-        </div>
 
-        <div class="info-lines">
-            <div class="info-line">
-                <Icon Name="calendar-clock" Size="16" Class="text-blue" />
-                <span><strong>Fecha solicitada:</strong> @Request.Date</span>
+            <div class="mini-map">
+                <svg viewBox="0 0 360 110" preserveAspectRatio="none" aria-hidden="true">
+                    <rect width="360" height="110" fill="#E2E8F0" />
+                    <path d="M0 55 H360 M180 0 V110" stroke="#FFFFFF" stroke-width="12" />
+                    <path d="M70 85 Q140 30 250 45" stroke="#2563EB" stroke-width="4" stroke-dasharray="6 4" fill="none" />
+                    <circle cx="70" cy="85" r="7" fill="#172554" />
+                    <circle cx="250" cy="45" r="8" fill="#2563EB" />
+                </svg>
+                <span class="mini-map__label">A @Request.Distance de tu ubicación</span>
             </div>
-            <div class="info-line">
-                <Icon Name="map-pin" Size="16" Class="text-blue" />
-                <span><strong>Dirección:</strong> @Request.Location</span>
-            </div>
-            <div class="note note--amber">
-                <strong>Condiciones del trabajo:</strong> @Request.Conditions
-            </div>
-        </div>
-
-        <div class="mini-map">
-            <svg viewBox="0 0 360 110" preserveAspectRatio="none" aria-hidden="true">
-                <rect width="360" height="110" fill="#E2E8F0" />
-                <path d="M0 55 H360 M180 0 V110" stroke="#FFFFFF" stroke-width="12" />
-                <path d="M70 85 Q140 30 250 45" stroke="#2563EB" stroke-width="4" stroke-dasharray="6 4" fill="none" />
-                <circle cx="70" cy="85" r="7" fill="#172554" />
-                <circle cx="250" cy="45" r="8" fill="#2563EB" />
-            </svg>
-            <span class="mini-map__label">A @Request.Distance de tu ubicación</span>
         </div>
     </div>
-</div>
+}
 
 @code {
     [Parameter] public string? Id { get; set; }
 
+    private RequestDetailDto? _detail;
+    private ReviewDto? _review;
+    private bool _isLoading;
+    private bool _actionBusy;
+    private bool _canRetry;
+    private string? _error;
+    private string? _actionError;
+    private Guid? _loadedRequestId;
+
+    private bool IsApiMode => Auth.IsAuthenticated;
+
     private ServiceRequest Request => Session.GetRequest(Id);
+
+    private bool CanCancel => _detail?.Status is "Requested" or "Accepted";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!IsApiMode)
+            return;
+
+        if (!Guid.TryParse(Id, out var requestId))
+        {
+            _detail = null;
+            _review = null;
+            _loadedRequestId = null;
+            _isLoading = false;
+            _canRetry = false;
+            _error = "La solicitud indicada no es válida.";
+            return;
+        }
+
+        if (_loadedRequestId == requestId && _detail is not null)
+            return;
+
+        await LoadAsync(requestId);
+    }
+
+    private async Task LoadAsync(Guid requestId)
+    {
+        _isLoading = true;
+        _error = null;
+        _actionError = null;
+        _canRetry = false;
+
+        try
+        {
+            var detail = await Requests.GetDetailAsync(requestId);
+            _detail = detail;
+            _loadedRequestId = requestId;
+            _review = null;
+
+            if (detail.Status == "Completed")
+            {
+                try
+                {
+                    _review = await Requests.GetReviewAsync(requestId);
+                }
+                catch (ApiException)
+                {
+                    _review = null;
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    _review = null;
+                }
+            }
+        }
+        catch (ApiException ex)
+        {
+            _detail = null;
+            _review = null;
+            _loadedRequestId = null;
+            _canRetry = ex.StatusCode != 404;
+            _error = ex.StatusCode == 404
+                ? "No se encontró la solicitud o no tienes acceso a ella."
+                : MarketplaceReadService.DescribeError(ex, "No se pudo cargar la solicitud.");
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _detail = null;
+            _review = null;
+            _loadedRequestId = null;
+            _canRetry = true;
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task RetryAsync() =>
+        Guid.TryParse(Id, out var requestId) ? LoadAsync(requestId) : Task.CompletedTask;
+
+    private async Task AcceptProposalAsync(ProposalDetailDto proposal)
+    {
+        if (_actionBusy || _detail is null)
+            return;
+
+        _actionBusy = true;
+        _actionError = null;
+        try
+        {
+            await Requests.AcceptProposalAsync(_detail.RequestId, proposal.ProposalId);
+            Toast.Show("Propuesta aceptada. Técnico asignado.");
+            await LoadAsync(_detail.RequestId);
+        }
+        catch (ApiException ex)
+        {
+            _actionError = ex.Code switch
+            {
+                "request_not_found" or "proposal_not_found" => "La propuesta o la solicitud ya no está disponible.",
+                "forbidden" => "No tienes permiso para aceptar esta propuesta.",
+                "request_already_assigned" => "La solicitud ya no está abierta o fue asignada a otro técnico.",
+                "proposal_not_pending" => "Esta propuesta ya no está pendiente.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo aceptar la propuesta.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _actionError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _actionBusy = false;
+        }
+    }
+
+    private async Task CancelRequestAsync()
+    {
+        if (_actionBusy || _detail is null)
+            return;
+
+        _actionBusy = true;
+        _actionError = null;
+        try
+        {
+            await Requests.CancelAsync(_detail.RequestId);
+            Toast.Show("Solicitud cancelada.");
+            await LoadAsync(_detail.RequestId);
+        }
+        catch (ApiException ex)
+        {
+            _actionError = ex.Code switch
+            {
+                "request_not_found" => "La solicitud ya no existe.",
+                "request_not_cancellable" => "La solicitud ya no se puede cancelar.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo cancelar la solicitud.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _actionError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _actionBusy = false;
+        }
+    }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "Requested" => "Solicitado",
+        "Accepted" => "Aceptado",
+        "OnTheWay" => "En camino",
+        "InProgress" => "En atención",
+        "Completed" => "Finalizado",
+        "Cancelled" => "Cancelado",
+        _ => status
+    };
+
+    private static string ProposalStatusLabel(string status) => status switch
+    {
+        "Pending" => "Pendiente",
+        "Accepted" => "Aceptada",
+        "Rejected" => "Rechazada",
+        "Withdrawn" => "Retirada",
+        _ => status
+    };
+
+    private static string FormatDateTime(DateTimeOffset value) =>
+        value.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+
+    private static string BudgetLabel(decimal? budget) =>
+        budget is { } value ? $"${FormatMoney(value)}" : "Sin presupuesto definido";
+
+    private static string FormatMoney(decimal value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string ProposalCountLabel(int count) =>
+        count == 1 ? "1 propuesta" : $"{count} propuestas";
+
+    private static string ArrivalLabel(int minutes) =>
+        minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
 }

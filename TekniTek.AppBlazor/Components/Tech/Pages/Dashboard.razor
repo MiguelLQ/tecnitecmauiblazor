@@ -1,7 +1,11 @@
 @page "/panel-tecnico"
 @implements IDisposable
+@using System.Text.Json
 @inject TechSession Session
 @inject CategoryService Categories
+@inject AuthSession Auth
+@inject MarketplaceReadService Marketplace
+@inject ToastService Toast
 
 <PageTitle>TecniGo — Panel del Técnico</PageTitle>
 
@@ -23,81 +27,136 @@
             </div>
         </div>
 
-        <div class="availability @(Session.IsAvailable ? "availability--on" : "")">
-            <div class="availability__info">
-                <span class="availability__dot"></span>
-                <div>
-                    <p class="availability__title">
-                        @(Session.IsAvailable ? "Disponible para trabajar" : "No disponible (Pausado)")
-                    </p>
-                    <p class="availability__sub">
-                        @(Session.IsAvailable ? "Recibiendo alertas en radio de 5 km" : "Activa para recibir solicitudes")
-                    </p>
+        @if (IsApiMode && _isLoading && _dashboard is null)
+        {
+            <div class="inline-state" role="status">Cargando tu panel...</div>
+        }
+        else if (IsApiMode && !string.IsNullOrWhiteSpace(_error) && _dashboard is null)
+        {
+            <div class="inline-state inline-state--error" role="alert">
+                <span>@_error</span>
+                <button type="button" class="inline-state__retry" @onclick="RetryDashboard">Reintentar</button>
+            </div>
+        }
+        else
+        {
+            <div class="availability @(IsAvailable ? "availability--on" : "")">
+                <div class="availability__info">
+                    <span class="availability__dot"></span>
+                    <div>
+                        <p class="availability__title">
+                            @(IsAvailable ? "Disponible para trabajar" : "No disponible (Pausado)")
+                        </p>
+                        <p class="availability__sub">
+                            @AvailabilitySubtitle
+                        </p>
+                    </div>
                 </div>
+                <button type="button"
+                        class="switch @(IsAvailable ? "switch--on" : "")"
+                        @onclick="ToggleAvailability"
+                        disabled="@_isUpdatingAvailability"
+                        aria-label="Cambiar disponibilidad">
+                    <span class="switch__knob"></span>
+                </button>
             </div>
-            <button type="button"
-                    class="switch @(Session.IsAvailable ? "switch--on" : "")"
-                    @onclick="ToggleAvailability"
-                    aria-label="Cambiar disponibilidad">
-                <span class="switch__knob"></span>
-            </button>
-        </div>
 
-        <div class="kpi-row">
-            <div class="kpi">
-                <p class="kpi__value">@Session.CurrentTechnician.JobsCompleted</p>
-                <p class="kpi__label">Trabajos</p>
+            @if (!string.IsNullOrWhiteSpace(_availabilityError))
+            {
+                <div class="inline-state inline-state--error inline-state--compact" role="alert">
+                    <span>@_availabilityError</span>
+                </div>
+            }
+
+            <div class="kpi-row">
+                <div class="kpi">
+                    <p class="kpi__value">@JobsCompleted</p>
+                    <p class="kpi__label">Trabajos</p>
+                </div>
+                <div class="kpi">
+                    <p class="kpi__value kpi__value--amber">
+                        @AverageRating.ToString("0.0")
+                        <Icon Name="star" Size="14" Fill="true" />
+                    </p>
+                    <p class="kpi__label">Calificación</p>
+                </div>
+                @if (IsApiMode)
+                {
+                    <div class="kpi">
+                        <p class="kpi__value kpi__value--emerald">@CoverageLabel</p>
+                        <p class="kpi__label">Cobertura</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="kpi">
+                        <p class="kpi__value kpi__value--emerald">$1,480</p>
+                        <p class="kpi__label">Este mes</p>
+                    </div>
+                }
             </div>
-            <div class="kpi">
-                <p class="kpi__value kpi__value--amber">
-                    @Session.CurrentTechnician.Rating.ToString("0.0")
-                    <Icon Name="star" Size="14" Fill="true" />
-                </p>
-                <p class="kpi__label">Calificación</p>
-            </div>
-            <div class="kpi">
-                <p class="kpi__value kpi__value--emerald">$1,480</p>
-                <p class="kpi__label">Este mes</p>
-            </div>
-        </div>
+        }
     </header>
 
     <div class="dash-body">
-        <section>
-            <div class="section-head">
-                <h2 class="section-title">Mis Especialidades (@Session.CurrentTechnician.Specialties.Count)</h2>
-                <button type="button" class="section-link section-link--button" @onclick="OpenSpecialties">
-                    + Gestionar
-                </button>
-            </div>
-            <div class="tag-wrap">
-                @foreach (var specialty in Session.CurrentTechnician.Specialties)
-                {
-                    <span class="specialty-tag">
-                        <Icon Name="check" Size="12" Class="text-blue" /> @specialty
-                    </span>
-                }
-            </div>
-        </section>
-
-        <section>
-            <div class="section-head">
-                <div>
-                    <h2 class="section-title">Nuevas Oportunidades</h2>
-                    <p class="section-sub">Coinciden con tu zona y especialidades</p>
+        @if (!IsApiMode || _dashboard is not null)
+        {
+            <section>
+                <div class="section-head">
+                    <h2 class="section-title">Mis Especialidades (@Specialties.Count)</h2>
+                    @if (!IsApiMode)
+                    {
+                        <button type="button" class="section-link section-link--button" @onclick="OpenSpecialties">
+                            + Gestionar
+                        </button>
+                    }
                 </div>
-                <a class="section-link" href="/oportunidades">
-                    Ver todas (@Session.Requests.Count) <Icon Name="chevron-right" Size="14" />
-                </a>
-            </div>
-
-            <div class="list-stack">
-                @foreach (var request in Session.Requests.Take(2))
+                @if (Specialties.Count == 0)
                 {
-                    <RequestCard Request="request" ShowPhoto="false" OnApply="OpenProposal" />
+                    <p class="empty-state">Aún no tienes especialidades registradas.</p>
                 }
-            </div>
-        </section>
+                else
+                {
+                    <div class="tag-wrap">
+                        @foreach (var specialty in Specialties)
+                        {
+                            <span class="specialty-tag">
+                                <Icon Name="check" Size="12" Class="text-blue" /> @specialty
+                            </span>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section>
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">Nuevas Oportunidades</h2>
+                        <p class="section-sub">Coinciden con tu zona y especialidades</p>
+                    </div>
+                    @if (!IsApiMode)
+                    {
+                        <a class="section-link" href="/oportunidades">
+                            Ver todas (@Session.Requests.Count) <Icon Name="chevron-right" Size="14" />
+                        </a>
+                    }
+                </div>
+
+                @if (IsApiMode)
+                {
+                    <p class="empty-state">Aún no se muestran oportunidades desde el servidor. La búsqueda de solicitudes cercanas se conectará en una siguiente fase.</p>
+                }
+                else
+                {
+                    <div class="list-stack">
+                        @foreach (var request in Session.Requests.Take(2))
+                        {
+                            <RequestCard Request="request" ShowPhoto="false" OnApply="OpenProposal" />
+                        }
+                    </div>
+                }
+            </section>
+        }
     </div>
 </div>
 
@@ -158,20 +217,127 @@
 @code {
     private ServiceRequest? _proposal;
     private bool _showSpecialties;
+    private bool _isLoading;
+    private bool _isUpdatingAvailability;
+    private string? _error;
+    private string? _availabilityError;
+    private TechnicianDashboardDto? _dashboard;
+
+    private bool IsApiMode => Auth.IsAuthenticated;
+
+    private bool IsAvailable => IsApiMode ? _dashboard?.IsAvailable == true : Session.IsAvailable;
+
+    private int JobsCompleted => IsApiMode
+        ? _dashboard?.CompletedJobsCount ?? 0
+        : Session.CurrentTechnician.JobsCompleted;
+
+    private double AverageRating => IsApiMode
+        ? (double)(_dashboard?.AverageRating ?? 0m)
+        : Session.CurrentTechnician.Rating;
+
+    private string CoverageLabel => $"{_dashboard?.CoverageRadiusKm ?? 0m:0.#} km";
+
+    private IReadOnlyList<string> Specialties
+    {
+        get
+        {
+            if (IsApiMode)
+                return _dashboard is null ? [] : _dashboard.Categories.Select(category => category.Name).ToList();
+            return Session.CurrentTechnician.Specialties;
+        }
+    }
+
+    private string AvailabilitySubtitle
+    {
+        get
+        {
+            if (!IsAvailable)
+                return "Activa para recibir solicitudes";
+            return IsApiMode
+                ? $"Recibiendo solicitudes en radio de {CoverageLabel}"
+                : "Recibiendo alertas en radio de 5 km";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
         await Categories.EnsureLoadedAsync();
+        if (IsApiMode)
+            await LoadDashboardAsync();
     }
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
 
     private Task RetryCategories() => Categories.ReloadAsync();
 
-    private void ToggleAvailability()
+    private async Task LoadDashboardAsync()
     {
-        Session.IsAvailable = !Session.IsAvailable;
+        _isLoading = true;
+        _error = null;
+        try
+        {
+            var dashboard = await Marketplace.GetTechnicianDashboardAsync();
+            _dashboard = dashboard;
+            Session.IsAvailable = dashboard.IsAvailable;
+            Session.CurrentTechnician.Rating = (double)dashboard.AverageRating;
+            Session.CurrentTechnician.JobsCompleted = dashboard.CompletedJobsCount;
+            Session.CurrentTechnician.CoverageRadiusKm = (int)Math.Round(dashboard.CoverageRadiusKm);
+            Session.CurrentTechnician.Specialties = dashboard.Categories.Select(category => category.Name).ToList();
+        }
+        catch (ApiException ex)
+        {
+            _dashboard = null;
+            _error = MarketplaceReadService.DescribeError(ex, "No se pudo cargar tu panel.");
+        }
+        catch (JsonException)
+        {
+            _dashboard = null;
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task RetryDashboard() => LoadDashboardAsync();
+
+    private async Task ToggleAvailability()
+    {
+        if (_isUpdatingAvailability)
+            return;
+
+        if (!IsApiMode)
+        {
+            Session.IsAvailable = !Session.IsAvailable;
+            return;
+        }
+
+        if (_dashboard is null)
+            return;
+
+        _isUpdatingAvailability = true;
+        _availabilityError = null;
+        try
+        {
+            var updated = await Marketplace.UpdateAvailabilityAsync(!_dashboard.IsAvailable);
+            _dashboard = _dashboard with { IsAvailable = updated.IsAvailable };
+            Session.IsAvailable = updated.IsAvailable;
+            Toast.Show(updated.IsAvailable ? "Disponibilidad activada." : "Disponibilidad pausada.");
+        }
+        catch (ApiException ex)
+        {
+            _availabilityError = MarketplaceReadService.DescribeError(ex, "No se pudo actualizar tu disponibilidad.");
+        }
+        catch (JsonException)
+        {
+            _availabilityError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isUpdatingAvailability = false;
+        }
     }
 
     private void OpenSpecialties() => _showSpecialties = true;

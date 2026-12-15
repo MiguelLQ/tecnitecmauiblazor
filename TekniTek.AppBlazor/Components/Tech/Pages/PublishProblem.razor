@@ -3,6 +3,9 @@
 @inject ClientSession Client
 @inject NavigationManager Nav
 @inject CategoryService Categories
+@inject AuthSession Auth
+@inject ClientRequestService Requests
+@inject ToastService Toast
 
 <PageTitle>TecniGo — Publicar un problema</PageTitle>
 
@@ -19,6 +22,13 @@
     </header>
 
     <div class="publish-form">
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <div class="inline-state inline-state--error" role="alert">
+                <span>@_error</span>
+            </div>
+        }
+
         <div>
             <label class="label" for="publish-category">1. Categoría del servicio</label>
             @if (Categories.IsLoading && Categories.Categories.Count == 0)
@@ -62,22 +72,31 @@
                 <label class="label" style="margin:0">4. Fotografías del problema</label>
                 <span class="section-sub">Ayuda al diagnóstico</span>
             </div>
-            <div class="photo-row">
-                <button type="button" class="photo-add" @onclick="AddPhoto">
-                    <Icon Name="camera" Size="20" />
-                    <span>+ Añadir</span>
-                </button>
-                @for (var i = 0; i < Client.Photos.Count; i++)
-                {
-                    var index = i;
-                    <span class="photo-thumb">
-                        <img src="@Client.Photos[index]" alt="Foto del problema" />
-                        <button type="button" class="photo-remove" @onclick="() => Client.RemovePhoto(index)" aria-label="Quitar foto">
-                            <Icon Name="x" Size="12" />
-                        </button>
-                    </span>
-                }
-            </div>
+            @if (IsApiMode)
+            {
+                <div class="note">
+                    Las fotografías del problema estarán disponibles próximamente. Puedes publicar tu solicitud sin ellas.
+                </div>
+            }
+            else
+            {
+                <div class="photo-row">
+                    <button type="button" class="photo-add" @onclick="AddPhoto">
+                        <Icon Name="camera" Size="20" />
+                        <span>+ Añadir</span>
+                    </button>
+                    @for (var i = 0; i < Client.Photos.Count; i++)
+                    {
+                        var index = i;
+                        <span class="photo-thumb">
+                            <img src="@Client.Photos[index]" alt="Foto del problema" />
+                            <button type="button" class="photo-remove" @onclick="() => Client.RemovePhoto(index)" aria-label="Quitar foto">
+                                <Icon Name="x" Size="12" />
+                            </button>
+                        </span>
+                    }
+                </div>
+            }
         </div>
 
         <div>
@@ -90,10 +109,17 @@
                     <rect x="105" y="45" width="120" height="30" rx="6" fill="#DBEAFE" />
                 </svg>
                 <span class="gps-pill">
-                    <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación exacta fijada</span>
+                    @if (IsApiMode)
+                    {
+                        <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Se usará tu ubicación actual al publicar</span>
+                    }
+                    else
+                    {
+                        <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación exacta fijada</span>
+                    }
                 </span>
             </div>
-            <input class="field" type="text" @bind="Client.Address" />
+            <input class="field" type="text" @bind="Client.Address" placeholder="Dirección del domicilio" />
         </div>
 
         <div class="form-row">
@@ -115,9 +141,9 @@
             </div>
         </div>
 
-        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Publish" disabled="@(!CanPublish)" style="margin-top:4px">
+        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Publish" disabled="@(!CanPublish || _isSubmitting || _isSearching)" style="margin-top:4px">
             <Icon Name="send" Size="16" />
-            <span>Publicar solicitud</span>
+            <span>@(_isSubmitting ? "Publicando..." : "Publicar solicitud")</span>
         </button>
     </div>
 </div>
@@ -140,13 +166,26 @@
 @code {
     private CancellationTokenSource? _searchCancellation;
     private bool _isSearching;
+    private bool _isSubmitting;
+    private string? _error;
     private string _publishedCategory = string.Empty;
+
+    private bool IsApiMode => Auth.IsAuthenticated;
 
     private bool CanPublish => Categories.GetById(Client.CategoryId) is not null;
 
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
+        if (IsApiMode)
+        {
+            Client.Title = string.Empty;
+            Client.Description = string.Empty;
+            Client.Address = string.Empty;
+            Client.Budget = string.Empty;
+            Client.Date = "Hoy, Lo antes posible";
+        }
+
         await Categories.EnsureLoadedAsync();
         EnsureSelection();
     }
@@ -175,8 +214,14 @@
 
     private async Task Publish()
     {
-        if (_isSearching)
+        if (_isSearching || _isSubmitting)
         {
+            return;
+        }
+
+        if (IsApiMode)
+        {
+            await PublishApiAsync();
             return;
         }
 
@@ -213,6 +258,169 @@
         }
 
         Nav.NavigateTo("/cliente");
+    }
+
+    private async Task PublishApiAsync()
+    {
+        _error = null;
+        var category = Categories.GetById(Client.CategoryId);
+        if (category is null)
+        {
+            _error = "Selecciona una categoría de servicio válida.";
+            return;
+        }
+
+        var title = Client.Title.Trim();
+        if (title.Length is < 5 or > 150)
+        {
+            _error = "El título debe tener entre 5 y 150 caracteres.";
+            return;
+        }
+
+        var description = Client.Description.Trim();
+        if (description.Length is < 10 or > 4000)
+        {
+            _error = "La descripción debe tener entre 10 y 4000 caracteres.";
+            return;
+        }
+
+        var address = Client.Address.Trim();
+        if (address.Length is < 5 or > 250)
+        {
+            _error = "Ingresa una dirección de entre 5 y 250 caracteres.";
+            return;
+        }
+
+        decimal? estimatedBudget = null;
+        if (!string.IsNullOrWhiteSpace(Client.Budget))
+        {
+            if (!TryParseBudget(Client.Budget, out var budget) || budget <= 0 || budget > 9_999_999_999.99m)
+            {
+                _error = "Ingresa un presupuesto válido mayor a 0.";
+                return;
+            }
+
+            estimatedBudget = budget;
+        }
+
+        _isSubmitting = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var (latitude, longitude) = await GetCurrentLocationAsync();
+            if (double.IsNaN(latitude))
+            {
+                return;
+            }
+
+            var created = await Requests.CreateAsync(new CreateServiceRequestRequestDto(
+                category.Id,
+                title,
+                description,
+                address,
+                latitude,
+                longitude,
+                ResolveScheduledAt(Client.Date),
+                estimatedBudget));
+
+            Toast.Show("Solicitud publicada.");
+            Nav.NavigateTo($"/solicitud/{created.RequestId}");
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Code switch
+            {
+                "category_not_found" => "La categoría seleccionada ya no está disponible.",
+                "validation_failed" => "Revisa los datos ingresados e inténtalo de nuevo.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo publicar la solicitud.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task<(double Latitude, double Longitude)> GetCurrentLocationAsync()
+    {
+        try
+        {
+            var status = await Microsoft.Maui.ApplicationModel.Permissions
+                .CheckStatusAsync<Microsoft.Maui.ApplicationModel.Permissions.LocationWhenInUse>();
+            if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
+            {
+                status = await Microsoft.Maui.ApplicationModel.Permissions
+                    .RequestAsync<Microsoft.Maui.ApplicationModel.Permissions.LocationWhenInUse>();
+            }
+
+            if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
+            {
+                _error = "Necesitamos permiso de ubicación para publicar tu solicitud.";
+                return (double.NaN, double.NaN);
+            }
+
+            var location = await Microsoft.Maui.Devices.Sensors.Geolocation.Default.GetLocationAsync(
+                new Microsoft.Maui.Devices.Sensors.GeolocationRequest(
+                    Microsoft.Maui.Devices.Sensors.GeolocationAccuracy.Medium,
+                    TimeSpan.FromSeconds(10)));
+
+            if (location is null)
+            {
+                _error = "No se pudo obtener tu ubicación. Activa el GPS e inténtalo de nuevo.";
+                return (double.NaN, double.NaN);
+            }
+
+            return (location.Latitude, location.Longitude);
+        }
+        catch (Exception)
+        {
+            _error = "No se pudo obtener tu ubicación. Activa el GPS e inténtalo de nuevo.";
+            return (double.NaN, double.NaN);
+        }
+    }
+
+    private static bool TryParseBudget(string raw, out decimal budget)
+    {
+        var value = raw.Trim();
+        return decimal.TryParse(value, System.Globalization.NumberStyles.Number,
+                   System.Globalization.CultureInfo.CurrentCulture, out budget)
+               || decimal.TryParse(value, System.Globalization.NumberStyles.Number,
+                   System.Globalization.CultureInfo.InvariantCulture, out budget);
+    }
+
+    private static DateTimeOffset ResolveScheduledAt(string? option)
+    {
+        var now = DateTimeOffset.Now;
+        var today = now.Date;
+        DateTime target;
+
+        switch (option)
+        {
+            case "Hoy, 4:30 PM":
+                target = today.AddHours(16).AddMinutes(30);
+                if (target <= now.DateTime)
+                    target = target.AddDays(1);
+                break;
+            case "Mañana, 9:00 AM":
+                target = today.AddDays(1).AddHours(9);
+                break;
+            case "Mañana, 3:00 PM":
+                target = today.AddDays(1).AddHours(15);
+                break;
+            default:
+                target = now.DateTime.AddMinutes(30);
+                break;
+        }
+
+        var scheduled = target.Kind == DateTimeKind.Unspecified
+            ? new DateTimeOffset(target, now.Offset)
+            : new DateTimeOffset(target);
+        return scheduled <= now ? now.AddMinutes(30) : scheduled;
     }
 
     public void Dispose()

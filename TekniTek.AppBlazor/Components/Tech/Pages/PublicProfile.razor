@@ -1,15 +1,18 @@
 @page "/tecnico/{Id}"
+@using System.Text.Json
 @inject TechSession Session
 @inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 @inject AppModeState Mode
 @inject ClientSession Client
+@inject AuthSession Auth
+@inject MarketplaceReadService Marketplace
 
 <PageTitle>TecniGo — Perfil profesional</PageTitle>
 
 @{
-    var tech = Session.GetTechnician(Id);
-    var isOwnProfile = !Mode.IsClient && Session.IsTechnician && tech.Id == Session.CurrentTechnician.Id;
+    var tech = _isApiMode ? _apiTech : Session.GetTechnician(Id);
+    var isOwnProfile = IsOwnProfile;
 }
 
 <div class="screen profile-pub">
@@ -36,95 +39,296 @@
     </div>
 
     <div class="profile-pub__body">
-        <div class="card profile-card">
-            <div class="profile-card__avatar">
-                <img src="@tech.Avatar" alt="@tech.Name" />
-                @if (tech.Verified)
-                {
-                    <span class="verified"><Icon Name="check" Size="11" /> Verificado</span>
-                }
-            </div>
-            <h1>@tech.Name</h1>
-            <p class="profile-card__role">@tech.Role</p>
-            <p class="profile-card__coverage">
-                <Icon Name="phone" Size="14" />
-                @tech.Phone
-            </p>
-
-            <div class="metrics">
-                <div class="metric">
-                    <p class="metric__value">
-                        @tech.Rating.ToString("0.0")
-                        <Icon Name="star" Size="13" Fill="true" Class="text-amber" />
-                    </p>
-                    <p class="metric__label">@tech.ReviewsCount reseñas</p>
-                </div>
-                <div class="metric metric--mid">
-                    <p class="metric__value metric__value--blue">@tech.JobsCompleted</p>
-                    <p class="metric__label">Completados</p>
-                </div>
-                <div class="metric">
-                    <p class="metric__value">@tech.Experience</p>
-                    <p class="metric__label">Trayectoria</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="card card--pad">
-            <h2 class="card-title">Acerca del técnico</h2>
-            <p class="card-text">@tech.Bio</p>
-        </div>
-
-        <div class="card card--pad">
-            <h2 class="card-title">Especialidades certificadas</h2>
-            <div class="tag-wrap">
-                @foreach (var specialty in tech.Specialties)
-                {
-                    <span class="chip chip--blue">@specialty</span>
-                }
-            </div>
-        </div>
-
-        <div class="card card--pad">
-            <h2 class="card-title">Disponibilidad semanal</h2>
-            <div class="profile-schedule">
-                <strong>@string.Join(" • ", tech.ScheduleDays)</strong>
-                <span>@string.Join(" / ", tech.ScheduleShifts)</span>
-            </div>
-        </div>
-
-        <div class="card card--pad">
-            <h2 class="card-title">Comentarios de clientes</h2>
-            @foreach (var review in tech.Reviews)
-            {
-                <div class="review-item">
-                    <div class="review-item__head">
-                        <span class="review-item__name">@review.Client</span>
-                        <span class="review-item__stars" aria-label="5 estrellas">
-                            @for (var star = 0; star < 5; star++)
-                            {
-                                <Icon Name="star" Size="10" Fill="true" />
-                            }
-                        </span>
-                    </div>
-                    <p class="review-item__text">"@review.Comment"</p>
-                    <span class="review-item__date">@review.Date</span>
-                </div>
-            }
-        </div>
-
-        @if (!isOwnProfile)
+        @if (_isApiMode && _isLoading)
         {
-            <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Hire">
-                <Icon Name="check-circle" Size="16" />
-                <span>Contratar técnico • Desde @tech.HourlyRate</span>
-            </button>
+            <div class="inline-state" role="status">Cargando perfil del técnico...</div>
+        }
+        else if (_isApiMode && !string.IsNullOrWhiteSpace(_error))
+        {
+            <div class="inline-state inline-state--error" role="alert">
+                <span>@_error</span>
+                @if (_canRetry)
+                {
+                    <button type="button" class="inline-state__retry" @onclick="Retry">Reintentar</button>
+                }
+            </div>
+        }
+        else if (tech is not null)
+        {
+            <div class="card profile-card">
+                <div class="profile-card__avatar">
+                    @if (!string.IsNullOrWhiteSpace(tech.Avatar))
+                    {
+                        <img src="@tech.Avatar" alt="@tech.Name" />
+                    }
+                    else
+                    {
+                        <span class="profile-card__avatar-fallback" aria-hidden="true">@Initials(tech.Name)</span>
+                    }
+                    @if (tech.Verified)
+                    {
+                        <span class="verified"><Icon Name="check" Size="11" /> Verificado</span>
+                    }
+                </div>
+                <h1>@tech.Name</h1>
+                <p class="profile-card__role">@tech.Role</p>
+                @if (!string.IsNullOrWhiteSpace(tech.Phone))
+                {
+                    <p class="profile-card__coverage">
+                        <Icon Name="phone" Size="14" />
+                        @tech.Phone
+                    </p>
+                }
+
+                <div class="metrics">
+                    <div class="metric">
+                        <p class="metric__value">
+                            @tech.Rating.ToString("0.0")
+                            <Icon Name="star" Size="13" Fill="true" Class="text-amber" />
+                        </p>
+                        <p class="metric__label">@ReviewsLabel(tech.ReviewsCount)</p>
+                    </div>
+                    <div class="metric metric--mid">
+                        <p class="metric__value metric__value--blue">@tech.JobsCompleted</p>
+                        <p class="metric__label">Completados</p>
+                    </div>
+                    <div class="metric">
+                        <p class="metric__value">@tech.Experience</p>
+                        <p class="metric__label">Trayectoria</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card--pad">
+                <h2 class="card-title">Acerca del técnico</h2>
+                <p class="card-text">@tech.Bio</p>
+            </div>
+
+            <div class="card card--pad">
+                <h2 class="card-title">Especialidades certificadas</h2>
+                @if (tech.Specialties.Count == 0)
+                {
+                    <p class="empty-state">Sin especialidades registradas.</p>
+                }
+                else
+                {
+                    <div class="tag-wrap">
+                        @foreach (var specialty in tech.Specialties)
+                        {
+                            <span class="chip chip--blue">@specialty</span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="card card--pad">
+                @if (_isApiMode)
+                {
+                    <h2 class="card-title">Disponibilidad</h2>
+                    <div class="profile-schedule">
+                        <strong>@(tech.Available ? "Disponible para trabajar" : "No disponible por el momento")</strong>
+                    </div>
+                }
+                else
+                {
+                    <h2 class="card-title">Disponibilidad semanal</h2>
+                    <div class="profile-schedule">
+                        <strong>@string.Join(" • ", tech.ScheduleDays)</strong>
+                        <span>@string.Join(" / ", tech.ScheduleShifts)</span>
+                    </div>
+                }
+            </div>
+
+            <div class="card card--pad">
+                <h2 class="card-title">Comentarios de clientes</h2>
+                @if (tech.Reviews.Count == 0)
+                {
+                    <p class="empty-state">Este técnico aún no tiene reseñas.</p>
+                }
+                else
+                {
+                    @foreach (var review in tech.Reviews)
+                    {
+                        <div class="review-item">
+                            <div class="review-item__head">
+                                <span class="review-item__name">@review.Client</span>
+                                <span class="review-item__stars" aria-label="@($"{review.Rating} estrellas")">
+                                    @for (var star = 0; star < 5; star++)
+                                    {
+                                        <Icon Name="star" Size="10" Fill="@(star < review.Rating)" />
+                                    }
+                                </span>
+                            </div>
+                            <p class="review-item__text">"@review.Comment"</p>
+                            <span class="review-item__date">@review.Date</span>
+                        </div>
+                    }
+                }
+            </div>
+
+            @if (!isOwnProfile)
+            {
+                @if (_isApiMode)
+                {
+                    <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="ShowHirePending">
+                        <Icon Name="check-circle" Size="16" />
+                        <span>Contratar técnico</span>
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Hire">
+                        <Icon Name="check-circle" Size="16" />
+                        <span>Contratar técnico • Desde @tech.HourlyRate</span>
+                    </button>
+                }
+            }
         }
     </div>
 </div>
 
 @code {
     [Parameter] public string? Id { get; set; }
+
+    private bool _isApiMode;
+    private bool _isLoading;
+    private bool _canRetry;
+    private string? _error;
+    private string? _loadedId;
+    private Technician? _apiTech;
+
+    private bool IsOwnProfile =>
+        !Mode.IsClient &&
+        Session.IsTechnician &&
+        !string.IsNullOrWhiteSpace(Id) &&
+        string.Equals(Id, Session.CurrentTechnician.Id, StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _isApiMode = Auth.IsAuthenticated;
+        if (!_isApiMode)
+        {
+            _apiTech = null;
+            _error = null;
+            _isLoading = false;
+            _canRetry = false;
+            _loadedId = null;
+            return;
+        }
+
+        if (!Guid.TryParse(Id, out var technicianId))
+        {
+            _apiTech = null;
+            _error = "El perfil del técnico solicitado no es válido.";
+            _isLoading = false;
+            _canRetry = false;
+            _loadedId = null;
+            return;
+        }
+
+        if (_loadedId == Id)
+            return;
+
+        _loadedId = Id;
+        await LoadProfileAsync(technicianId);
+    }
+
+    private async Task LoadProfileAsync(Guid technicianId)
+    {
+        _isLoading = true;
+        _error = null;
+        _canRetry = true;
+        try
+        {
+            var profile = await Marketplace.GetTechnicianProfileAsync(technicianId);
+            _apiTech = MapToTechnician(profile);
+        }
+        catch (ApiException ex)
+        {
+            _apiTech = null;
+            _error = ex.StatusCode == 404
+                ? "No se encontró el perfil del técnico."
+                : MarketplaceReadService.DescribeError(ex, "No se pudo cargar el perfil del técnico.");
+        }
+        catch (JsonException)
+        {
+            _apiTech = null;
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task Retry()
+    {
+        if (!Guid.TryParse(Id, out var technicianId))
+            return;
+        await LoadProfileAsync(technicianId);
+    }
+
+    private static Technician MapToTechnician(TechnicianProfileDto dto)
+    {
+        var specialties = dto.Categories.Select(category => category.Name).ToList();
+        return new Technician
+        {
+            Id = dto.TechnicianId.ToString(),
+            Name = dto.FullName,
+            Email = string.Empty,
+            Phone = string.Empty,
+            Role = specialties.Count > 0 ? string.Join(", ", specialties) : "Técnico de servicios",
+            Avatar = string.IsNullOrWhiteSpace(dto.AvatarUrl) ? string.Empty : dto.AvatarUrl.Trim(),
+            Rating = (double)dto.AverageRating,
+            ReviewsCount = dto.Reviews.Count,
+            JobsCompleted = dto.CompletedJobsCount,
+            Experience = dto.YearsExperience == 1 ? "1 año de exp." : $"{dto.YearsExperience} años de exp.",
+            ExperienceYears = dto.YearsExperience,
+            Distance = string.Empty,
+            HourlyRate = string.Empty,
+            HourlyRateNum = 0,
+            Verified = false,
+            Available = dto.IsAvailable,
+            Specialties = specialties,
+            CoverageZone = string.Empty,
+            CoverageRadiusKm = 0,
+            ScheduleDays = [],
+            ScheduleShifts = [],
+            Bio = string.IsNullOrWhiteSpace(dto.Bio)
+                ? "Este técnico aún no ha agregado una descripción."
+                : dto.Bio.Trim(),
+            Reviews = dto.Reviews.Select(review => new Review
+            {
+                Client = "Cliente",
+                Rating = review.Rating,
+                Date = review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy"),
+                Comment = string.IsNullOrWhiteSpace(review.Comment) ? "Sin comentario." : review.Comment.Trim()
+            }).ToList()
+        };
+    }
+
+    private static string ReviewsLabel(int count) => count == 1 ? "1 reseña" : $"{count} reseñas";
+
+    private static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+            return "T";
+        if (parts.Length == 1)
+            return char.ToUpperInvariant(parts[0][0]).ToString();
+        return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
+    }
+
+    private void ShowHirePending()
+    {
+        Dialogs.Show(new CenterDialogOptions
+        {
+            Title = "Contratación próximamente",
+            Subtitle = "La contratación y el seguimiento de solicitudes se conectarán en una siguiente fase.",
+            Variant = "info",
+            ButtonText = "Entendido"
+        });
+    }
 
     private void Hire()
     {

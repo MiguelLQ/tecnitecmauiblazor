@@ -1,0 +1,64 @@
+namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
+
+// Espejo local de los contratos HTTP de escritura del cliente. El frontend no referencia TekniTek.Api.
+public sealed record CreateServiceRequestRequestDto(
+    int CategoryId,
+    string Title,
+    string Description,
+    string Address,
+    double Latitude,
+    double Longitude,
+    DateTimeOffset ScheduledAt,
+    decimal? EstimatedBudget);
+
+public sealed record CreateServiceRequestResponseDto(
+    Guid RequestId,
+    string Status,
+    DateTimeOffset CreatedAt);
+
+public sealed record ProposalDetailDto(
+    Guid ProposalId,
+    Guid TechnicianId,
+    string TechnicianName,
+    decimal OfferedPrice,
+    string Message,
+    int EstimatedArrivalMinutes,
+    string Status,
+    DateTimeOffset CreatedAt);
+
+public sealed record RequestDetailDto(
+    Guid RequestId,
+    int CategoryId,
+    string CategoryName,
+    string Title,
+    string Description,
+    string? Address,
+    double? Latitude,
+    double? Longitude,
+    DateTimeOffset ScheduledAt,
+    decimal? EstimatedBudget,
+    string Status,
+    Guid? AssignedTechnicianId,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<string> Photos,
+    IReadOnlyList<ProposalDetailDto> Proposals);
+
+public sealed record CancelRequestResponseDto(Guid RequestId, string Status);
+
+public sealed record AcceptProposalResponseDto(Guid RequestId, Guid ProposalId, Guid TechnicianId, string Status);
+
+public sealed record CreateReviewRequestDto(
+    short Rating,
+    short PunctualityScore,
+    short QualityScore,
+    string? Comment);
+
+public sealed record ReviewDto(
+    Guid ReviewId,
+    Guid RequestId,
+    Guid TechnicianId,
+    short Rating,
+    short PunctualityScore,
+    short QualityScore,
+    string? Comment,
+    DateTimeOffset CreatedAt);

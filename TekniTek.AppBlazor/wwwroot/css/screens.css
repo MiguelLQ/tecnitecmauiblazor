@@ -1713,13 +1713,25 @@
     margin-bottom: 8px;
 }
 
-.profile-card__avatar img {
+.profile-card__avatar img,
+.profile-card__avatar-fallback {
     width: 96px;
     height: 96px;
     border: 4px solid #fff;
     border-radius: var(--radius-2xl);
     object-fit: cover;
     box-shadow: 0 8px 20px rgba(23, 37, 84, 0.18);
+}
+
+.profile-card__avatar-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--blue-600);
+    color: #fff;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
 }
 
 .verified {
@@ -3649,4 +3661,130 @@
 .app-viewport--offline.app-viewport--no-nav,
 .app-viewport--offline.app-viewport--tracking {
     padding-bottom: calc(var(--safe-bottom) + 58px);
+}
+
+/* Fase 5: solicitudes y propuestas del cliente */
+.request-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.request-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--slate-100);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+}
+
+.request-row:hover { border-color: var(--blue-400); }
+
+.request-row__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.request-row__title {
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--navy);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.request-row__meta {
+    margin-top: 2px;
+    overflow: hidden;
+    font-size: 10px;
+    color: var(--slate-500);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.request-row__status {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--blue-50);
+    color: var(--blue-600);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.proposal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.proposal-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--slate-100);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+}
+
+.proposal-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.proposal-card__name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+}
+
+.proposal-card__price {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--blue-600);
+    white-space: nowrap;
+}
+
+.proposal-card__meta {
+    font-size: 11px;
+    color: var(--slate-500);
+}
+
+.proposal-card__msg {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--slate-600);
+}
+
+.detail-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rating-tech__avatar-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+    border: 4px solid var(--blue-50);
+    border-radius: 24px;
+    background: var(--blue-600);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 800;
+    box-shadow: var(--shadow-md);
 }
