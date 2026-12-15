@@ -1,0 +1,296 @@
+@TekniTek.Api_HostAddress = http://localhost:5283
+@clientToken = REPLACE_WITH_CLIENT_ACCESS_TOKEN
+@technicianToken = REPLACE_WITH_TECHNICIAN_ACCESS_TOKEN
+@requestId = REPLACE_WITH_REQUEST_GUID
+@proposalId = REPLACE_WITH_PROPOSAL_GUID
+@messageId = REPLACE_WITH_MESSAGE_GUID
+@photoId = REPLACE_WITH_PHOTO_GUID
+@technicianId = REPLACE_WITH_TECHNICIAN_GUID
+
+### OpenAPI document (Development)
+GET {{TekniTek.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+### Health
+GET {{TekniTek.Api_HostAddress}}/health
+Accept: application/json
+
+###
+
+### Register a client
+POST {{TekniTek.Api_HostAddress}}/api/auth/register/client
+Content-Type: application/json
+
+{
+  "fullName": "Carlos Rivera",
+  "email": "carlos@example.test",
+  "password": "TekniTek-Client-2026!",
+  "phone": "+51987654321"
+}
+
+###
+
+### Register a technician
+POST {{TekniTek.Api_HostAddress}}/api/auth/register/technician
+Content-Type: application/json
+
+{
+  "fullName": "Marcos Mendoza",
+  "email": "marcos@example.test",
+  "password": "TekniTek-Tech-2026!",
+  "phone": "+51912345678",
+  "bio": "Técnico de redes y soporte de computadoras.",
+  "yearsExperience": 7,
+  "coverageRadiusKm": 15,
+  "categoryIds": [5, 7]
+}
+
+###
+
+### Login
+POST {{TekniTek.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "carlos@example.test",
+  "password": "TekniTek-Client-2026!"
+}
+
+###
+
+### Get current account
+GET {{TekniTek.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Update current account settings
+PATCH {{TekniTek.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Carlos Rivera",
+  "phone": "+51987654321"
+}
+
+###
+
+### Get service categories
+GET {{TekniTek.Api_HostAddress}}/api/categories
+
+###
+
+### Get client dashboard
+GET {{TekniTek.Api_HostAddress}}/api/client/dashboard
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Create a service request
+POST {{TekniTek.Api_HostAddress}}/api/requests
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "categoryId": 5,
+  "title": "Laptop Dell no enciende",
+  "description": "El equipo dejó de encender después de una interrupción eléctrica.",
+  "address": "Av. Los Laureles 450, Dpto 302",
+  "latitude": -12.0464,
+  "longitude": -77.0428,
+  "scheduledAt": "2026-12-10T16:30:00-05:00",
+  "estimatedBudget": 150.00
+}
+
+###
+
+### List own requests
+GET {{TekniTek.Api_HostAddress}}/api/requests/mine?page=1&pageSize=20
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Get request details
+GET {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Upload a request photo (replace the local sample image path)
+POST {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/photos
+Authorization: Bearer {{clientToken}}
+Content-Type: multipart/form-data; boundary=TekniTekBoundary
+
+--TekniTekBoundary
+Content-Disposition: form-data; name="file"; filename="sample.jpg"
+Content-Type: image/jpeg
+
+< ./sample.jpg
+--TekniTekBoundary--
+
+###
+
+### Download a request photo
+GET {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/photos/{{photoId}}
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Cancel a request before the technician is on the way
+POST {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/cancel
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Get technician dashboard
+GET {{TekniTek.Api_HostAddress}}/api/technician/dashboard
+Authorization: Bearer {{technicianToken}}
+
+###
+
+### Change technician availability
+PATCH {{TekniTek.Api_HostAddress}}/api/technician/availability
+Authorization: Bearer {{technicianToken}}
+Content-Type: application/json
+
+{
+  "isAvailable": true
+}
+
+###
+
+### Find nearby requests
+GET {{TekniTek.Api_HostAddress}}/api/technicians/requests/nearby?latitude=-12.0464&longitude=-77.0428&radiusKm=15&pageSize=50
+Authorization: Bearer {{technicianToken}}
+
+###
+
+### Submit a proposal
+POST {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/proposals
+Authorization: Bearer {{technicianToken}}
+Content-Type: application/json
+
+{
+  "offeredPrice": 140.00,
+  "message": "Puedo diagnosticar y revisar la fuente de alimentación hoy.",
+  "estimatedArrivalMinutes": 35
+}
+
+###
+
+### Get proposal details
+GET {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/proposals/{{proposalId}}
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Accept a proposal
+POST {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/proposals/{{proposalId}}/accept
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Get a technician profile
+GET {{TekniTek.Api_HostAddress}}/api/technicians/{{technicianId}}
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Get service tracking
+GET {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/tracking
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Update assigned technician location
+PUT {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/tracking/location
+Authorization: Bearer {{technicianToken}}
+Content-Type: application/json
+
+{
+  "latitude": -12.0459,
+  "longitude": -77.0417
+}
+
+###
+
+### Advance service status
+PATCH {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/status
+Authorization: Bearer {{technicianToken}}
+Content-Type: application/json
+
+{
+  "status": "OnTheWay"
+}
+
+###
+
+### Mark service as in progress (after OnTheWay)
+PATCH {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/status
+Authorization: Bearer {{technicianToken}}
+Content-Type: application/json
+
+{
+  "status": "InProgress"
+}
+
+###
+
+### Complete the service (after InProgress)
+PATCH {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/status
+Authorization: Bearer {{technicianToken}}
+Content-Type: application/json
+
+{
+  "status": "Completed"
+}
+
+###
+
+### List request messages
+GET {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/messages?page=1&pageSize=50
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Get a single message
+GET {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/messages/{{messageId}}
+Authorization: Bearer {{clientToken}}
+
+###
+
+### Send a chat message
+POST {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/messages
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "text": "Ya estoy en casa y disponible para la visita."
+}
+
+###
+
+### Create a review after completing the service
+POST {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/reviews
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "rating": 5,
+  "punctualityScore": 5,
+  "qualityScore": 5,
+  "comment": "Diagnóstico claro y trabajo puntual."
+}
+
+###
+
+### Get the request review
+GET {{TekniTek.Api_HostAddress}}/api/requests/{{requestId}}/reviews
+Authorization: Bearer {{clientToken}}
+
+###
+# SignalR hubs:
+# /hubs/chat and /hubs/tracking (JWT bearer token; invoke JoinRequest(requestId)).

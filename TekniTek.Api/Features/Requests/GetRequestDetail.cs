@@ -1,0 +1,109 @@
+using Microsoft.EntityFrameworkCore;
+using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Common.Security;
+using TekniTek.Api.Contracts;
+using TekniTek.Api.Domain.Enums;
+
+namespace TekniTek.Api.Features.Requests;
+
+public sealed class GetRequestDetailHandler(AppDbContext db, CurrentUser currentUser)
+{
+    public async Task<RequestDetailResponse?> HandleAsync(Guid requestId, CancellationToken ct)
+    {
+        var request = await db.ServiceRequests.AsNoTracking()
+            .Where(x => x.Id == requestId)
+            .Select(x => new
+            {
+                x.Id,
+                x.ClientId,
+                x.CategoryId,
+                CategoryName = x.Category.Name,
+                x.Title,
+                x.Description,
+                x.Address,
+                x.Location,
+                x.ScheduledAt,
+                x.EstimatedBudget,
+                x.Status,
+                x.AssignedTechnicianId,
+                x.CreatedAt,
+                Photos = x.Photos.Select(photo => photo.Id).ToArray(),
+                Proposals = x.Proposals.Select(proposal => new
+                {
+                    proposal.Id,
+                    proposal.TechnicianId,
+                    TechnicianName = proposal.Technician.User.FullName,
+                    proposal.OfferedPrice,
+                    proposal.Message,
+                    proposal.EstimatedArrivalMinutes,
+                    proposal.Status,
+                    proposal.CreatedAt
+                }).ToArray()
+            })
+            .SingleOrDefaultAsync(ct);
+        if (request is null)
+            return null;
+
+        var isClient = request.ClientId == currentUser.Id;
+        var isAssignedTechnician = request.AssignedTechnicianId == currentUser.Id;
+        var isEligibleTechnician = currentUser.IsInRole("Technician")
+            && request.Status == RequestStatus.Requested
+            && await db.TechnicianProfiles.AsNoTracking().AnyAsync(x =>
+                x.UserId == currentUser.Id
+                && x.IsAvailable
+                && x.Categories.Any(category => category.CategoryId == request.CategoryId), ct);
+        if (!isClient && !isAssignedTechnician && !isEligibleTechnician)
+            return null;
+
+        var canViewPrivateDetails = isClient || isAssignedTechnician;
+        var proposals = isClient
+            ? request.Proposals.Select(x => new ProposalDetailResponse(
+                x.Id,
+                x.TechnicianId,
+                x.TechnicianName,
+                x.OfferedPrice,
+                x.Message,
+                x.EstimatedArrivalMinutes,
+                x.Status,
+                x.CreatedAt)).ToArray()
+            : [];
+        return new RequestDetailResponse(
+            request.Id,
+            request.CategoryId,
+            request.CategoryName,
+            request.Title,
+            request.Description,
+            canViewPrivateDetails ? request.Address : null,
+            canViewPrivateDetails ? request.Location.Y : null,
+            canViewPrivateDetails ? request.Location.X : null,
+            request.ScheduledAt,
+            request.EstimatedBudget,
+            request.Status,
+            request.AssignedTechnicianId,
+            request.CreatedAt,
+            canViewPrivateDetails
+                ? request.Photos.Select(photoId => $"/api/requests/{request.Id}/photos/{photoId}").ToArray()
+                : [],
+            proposals);
+    }
+}
+
+public static class GetRequestDetailEndpoint
+{
+    public static RouteGroupBuilder MapGetRequestDetail(this RouteGroupBuilder group)
+    {
+        group.MapGet("/{requestId:guid}", async (
+            Guid requestId, GetRequestDetailHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(requestId, ct);
+            return result is null ? Results.NotFound() : Results.Ok(result);
+        })
+        .RequireAuthorization()
+        .WithName("GetRequestDetail")
+        .WithSummary("Get request details")
+        .WithDescription("Open requests are sanitized for eligible technicians; private details are limited to the owner or assigned technician.")
+        .Produces<RequestDetailResponse>()
+        .Produces(StatusCodes.Status404NotFound);
+        return group;
+    }
+}

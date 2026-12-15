@@ -1,0 +1,106 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Common.Realtime;
+using TekniTek.Api.Common.Security;
+using TekniTek.Api.Contracts;
+using TekniTek.Api.Domain.Enums;
+
+namespace TekniTek.Api.Features.Proposals;
+
+public sealed class AcceptProposalHandler(AppDbContext db, CurrentUser currentUser, IMarketplaceNotifier notifier)
+{
+    public async Task<Result<AcceptProposalResponse>> HandleAsync(Guid requestId, Guid proposalId, CancellationToken ct)
+    {
+        var clientId = currentUser.Id;
+        Guid technicianId;
+        await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
+        {
+            try
+            {
+                var request = await db.ServiceRequests.SingleOrDefaultAsync(x => x.Id == requestId, ct);
+                if (request is null)
+                    return Result<AcceptProposalResponse>.Failure("request_not_found", "The service request was not found.");
+                if (request.ClientId != clientId)
+                    return Result<AcceptProposalResponse>.Failure("forbidden", "Only the client who created the request can accept a proposal.");
+                if (request.Status != RequestStatus.Requested)
+                    return Result<AcceptProposalResponse>.Failure("request_already_assigned", "The request is no longer open.");
+
+                var proposal = await db.Proposals.SingleOrDefaultAsync(x => x.Id == proposalId && x.RequestId == requestId, ct);
+                if (proposal is null)
+                    return Result<AcceptProposalResponse>.Failure("proposal_not_found", "The proposal was not found for this request.");
+                if (proposal.Status != ProposalStatus.Pending)
+                    return Result<AcceptProposalResponse>.Failure("proposal_not_pending", "Only a pending proposal can be accepted.");
+
+                technicianId = proposal.TechnicianId;
+                proposal.Status = ProposalStatus.Accepted;
+                request.AssignedTechnicianId = technicianId;
+                request.Status = RequestStatus.Accepted;
+                request.AgreedPrice = proposal.OfferedPrice;
+                db.ServiceStatusHistory.Add(new()
+                {
+                    RequestId = requestId,
+                    Status = RequestStatus.Accepted,
+                    ChangedAt = DateTimeOffset.UtcNow
+                });
+
+                var otherPending = await db.Proposals
+                    .Where(x => x.RequestId == requestId && x.Id != proposalId && x.Status == ProposalStatus.Pending)
+                    .ToListAsync(ct);
+                foreach (var other in otherPending) other.Status = ProposalStatus.Rejected;
+
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch (Exception ex) when (IsDatabaseConflict(ex))
+            {
+                return Result<AcceptProposalResponse>.Failure("request_already_assigned", "Another proposal was accepted first. Refresh the request and try again.");
+            }
+        }
+
+        // Notify only after commit so consumers never observe an uncommitted assignment.
+        await notifier.ProposalAcceptedAsync(clientId, technicianId, requestId, ct);
+        return Result<AcceptProposalResponse>.Success(new(requestId, proposalId, technicianId, RequestStatus.Accepted));
+    }
+
+    private static bool IsDatabaseConflict(Exception exception)
+    {
+        var postgresException = exception switch
+        {
+            PostgresException direct => direct,
+            DbUpdateException { InnerException: PostgresException inner } => inner,
+            _ => null
+        };
+        return postgresException?.SqlState is "40001" or "23505";
+    }
+}
+
+public static class AcceptProposalEndpoint
+{
+    public static RouteGroupBuilder MapAcceptProposal(this RouteGroupBuilder group)
+    {
+        group.MapPost("/{requestId:guid}/proposals/{proposalId:guid}/accept", async (
+            Guid requestId, Guid proposalId, AcceptProposalHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(requestId, proposalId, ct);
+            if (result.IsSuccess) return Results.Ok(result.Value);
+            var status = result.Error!.Code switch
+            {
+                "request_not_found" or "proposal_not_found" => StatusCodes.Status404NotFound,
+                "forbidden" => StatusCodes.Status403Forbidden,
+                _ => StatusCodes.Status409Conflict
+            };
+            return Results.Problem(title: result.Error.Code, detail: result.Error.Message, statusCode: status);
+        })
+        .RequireAuthorization("Client")
+        .WithName("AcceptProposal")
+        .WithSummary("Accept a proposal")
+        .WithDescription("Atomically assigns the technician and rejects competing pending proposals.")
+        .Produces<AcceptProposalResponse>()
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict);
+
+        return group;
+    }
+}

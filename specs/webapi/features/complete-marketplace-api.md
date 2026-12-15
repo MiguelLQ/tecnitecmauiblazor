@@ -1,0 +1,97 @@
+# Especificación: Web API completa del marketplace
+
+## Estado
+Implementación de rutas completada; compilación y smoke test HTTP/OpenAPI aprobados. La persistencia integrada aún requiere ejecutar la migración y validar contra PostgreSQL/PostGIS. Esta especificación amplía el corte inicial de solicitudes para cubrir las operaciones requeridas por los recorridos cliente/técnico del prototipo. No sustituye las reglas geoespaciales y transaccionales de [mvp-foundation.md](mvp-foundation.md).
+
+## Alcance
+La API implementa autenticación, categorías, paneles, solicitudes, propuestas, perfiles técnicos, seguimiento, chat y reseñas para los roles Cliente y Técnico. Los datos se persisten en PostgreSQL/PostGIS. No se incluyen pagos, cálculo de rutas, notificaciones push, administración de categorías ni panel administrativo.
+
+## Contratos de API
+
+| Método y ruta | Actor | Resultado |
+| --- | --- | --- |
+| `POST /api/auth/register/client` | Anónimo | Crea cuenta cliente y devuelve token |
+| `POST /api/auth/register/technician` | Anónimo | Crea cuenta y perfil técnico con categorías, devuelve token |
+| `POST /api/auth/login` | Anónimo | Valida credenciales y devuelve token |
+| `GET /api/users/me` | Usuario autenticado | Perfil de la cuenta del token |
+| `PATCH /api/users/me` | Usuario autenticado | Actualiza nombre y teléfono de la cuenta |
+| `GET /api/categories` | Anónimo | Categorías activas con `id` entero |
+| `GET /api/client/dashboard` | Cliente | Resumen, solicitud activa y solicitudes recientes |
+| `POST /api/requests` | Cliente | Crea solicitud con `categoryId` entero y fecha programada obligatoria |
+| `GET /api/requests/mine` | Cliente | Solicitudes propias, paginadas |
+| `GET /api/requests/{requestId}` | Cliente propietario, técnico asignado o técnico elegible ante solicitud abierta | Detalle; los datos privados se limitan al propietario y técnico asignado |
+| `GET /api/requests/{requestId}/proposals/{proposalId}` | Cliente propietario o técnico autor | Propuesta individual |
+| `POST /api/requests/{requestId}/photos` | Cliente propietario | Adjunta hasta cinco imágenes |
+| `GET /api/requests/{requestId}/photos/{photoId}` | Participante | Descarga protegida de una imagen adjunta |
+| `POST /api/requests/{requestId}/cancel` | Cliente propietario | Cancela una solicitud aún cancelable |
+| `GET /api/technician/dashboard` | Técnico | Métricas y oportunidades cercanas |
+| `PATCH /api/technician/availability` | Técnico | Actualiza disponibilidad |
+| `GET /api/technicians/requests/nearby` | Técnico disponible | Solicitudes compatibles por categoría y distancia |
+| `POST /api/requests/{requestId}/proposals` | Técnico elegible | Envía una propuesta |
+| `POST /api/requests/{requestId}/proposals/{proposalId}/accept` | Cliente propietario | Acepta una propuesta de forma atómica |
+| `GET /api/technicians/{technicianId}` | Cualquier usuario autenticado | Perfil público, especialidades y reseñas |
+| `PUT /api/requests/{requestId}/tracking/location` | Técnico asignado | Actualiza ubicación del servicio en curso |
+| `GET /api/requests/{requestId}/tracking` | Participante | Estado y última ubicación autorizada |
+| `PATCH /api/requests/{requestId}/status` | Técnico asignado | Avanza el estado del servicio |
+| `GET /api/chats` | Usuario autenticado | Conversaciones activas donde es propietario o técnico asignado |
+| `GET /api/requests/{requestId}/messages` | Participante asignado | Historial de chat paginado |
+| `GET /api/requests/{requestId}/messages/{messageId}` | Participante asignado | Mensaje individual |
+| `POST /api/requests/{requestId}/messages` | Participante asignado | Persiste y publica un mensaje |
+| `POST /api/requests/{requestId}/reviews` | Cliente propietario | Califica una solicitud completada |
+| `GET /api/requests/{requestId}/reviews` | Participante | Reseña de una solicitud |
+
+`/hubs/chat` y `/hubs/tracking` requieren JWT. Un cliente solo se une a grupos de conversaciones de solicitudes aceptadas o en curso en que participa; el técnico debe ser el asignado. Los eventos de chat se publican en el hub de chat después de confirmar los cambios persistidos.
+
+## Identidad, autorización y privacidad
+- El acceso se realiza con JWT Bearer, duración de 60 minutos, claims `sub` (Id) y `role`; no se aceptan IDs de actor como autoridad en el cuerpo o query.
+- La clave de firma, issuer y audience provienen de configuración externa. La aplicación no inicia si faltan o si la clave es menor a 32 bytes. Nunca se almacenan secretos en el repositorio.
+- El registro público solo crea roles Cliente o Técnico. No existe registro público de administradores.
+- Contraseñas de mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo; almacenadas con PBKDF2-SHA256, sal aleatoria y al menos 600.000 iteraciones. No se registra su contenido.
+- Las coordenadas exactas y direcciones de solicitudes no aparecen en resultados de búsqueda. Un técnico disponible que atiende la categoría puede consultar el detalle de una solicitud abierta para decidir si propone; recibe datos sanitizados, sin dirección, coordenadas, fotos ni propuestas. El detalle privado se limita al cliente propietario y al técnico asignado.
+- La cuenta autenticada puede actualizar su nombre y teléfono; email y rol no se modifican mediante este endpoint.
+- Chat, descarga de imágenes, seguimiento y cambios de estado requieren que el usuario sea participante autorizado.
+- Los errores HTTP siguen Problem Details; 401 identifica falta/validez de autenticación, 403 rol o participante no autorizado, 404 recurso inexistente/no visible, 409 conflicto de estado/duplicado y 422 validación.
+
+## Reglas de negocio
+- Las transiciones de solicitud son `Requested -> Accepted -> OnTheWay -> InProgress -> Completed`; el cliente puede cancelar antes de `OnTheWay`. Solo el técnico asignado puede avanzar el servicio.
+- La fecha programada de una solicitud es obligatoria. Al aceptar una propuesta se persiste el precio acordado y al completar el servicio se guarda la fecha de finalización.
+- Los cambios de estado y actualizaciones de ubicación se guardan en el historial de estados/seguimiento de la solicitud.
+- El técnico publica ubicación solo mientras la solicitud está `Accepted`, `OnTheWay` o `InProgress`. La ubicación se guarda como `geography(Point,4326)` con X=longitud, Y=latitud.
+- Solo una propuesta por técnico y solicitud; una sola propuesta aceptada. El cliente propietario acepta únicamente propuestas pendientes.
+- Chat disponible desde la aceptación y mientras la solicitud esté `Accepted`, `OnTheWay`, `InProgress` o `Completed`; cada mensaje tiene hasta 2.000 caracteres y se conserva en base de datos.
+- Solo el cliente propietario puede registrar una reseña por solicitud `Completed`; las tres puntuaciones son de 1 a 5 y el promedio del técnico se recalcula en la misma operación lógica.
+- Cada solicitud admite hasta cinco imágenes JPEG, PNG o WebP de máximo 5 MiB. Se almacenan fuera del directorio público y se sirven mediante autorización. El adaptador local es para desarrollo; producción debe configurar almacenamiento privado compatible.
+- Los importes conservan el contrato decimal existente. La moneda continúa pendiente y no se devuelve un código de moneda inventado.
+- La búsqueda de cercanía incluye únicamente títulos, descripciones, categoría, presupuesto y distancia; no devuelve coordenadas ni dirección exacta.
+- La ubicación de búsqueda se valida con latitud/longitud WGS 84, radio entre 0.1 y 100 km y límite de página entre 1 y 100. El radio efectivo no supera el radio del perfil técnico.
+
+## Persistencia y configuración
+- Usuarios agregan un hash de contraseña; mensajes agregan tabla, entidad, índice por solicitud/fecha y FK a usuario/solicitud.
+- Cada cambio de esquema requiere migración EF Core y actualización de `database/init.sql`.
+- Configuración externa obligatoria: conexión PostgreSQL, JWT signing key/issuer/audience y ruta de almacenamiento privado de medios.
+- Los nombres físicos de tablas/columnas continúan en español conforme a [schema.md](../../database/schema.md); DTOs HTTP y nombres C# permanecen en inglés.
+- Las etiquetas de enums persistidas en PostgreSQL son españolas; los enums enviados por HTTP conservan sus nombres en inglés.
+- Las categorías usan IDs `SERIAL`/`integer`; las claves de solicitudes y demás recursos siguen siendo UUID.
+
+## Aceptación y estado de implementación
+- Las rutas de la tabla requieren autenticación/autorización indicada, contratos DTO separados de entidades y validación de límites.
+- Crear recursos devuelve `201 Created` con `Location`; borrar/actualizar acciones usan los códigos descritos arriba.
+- Todo handler asíncrono recibe y propaga `CancellationToken`.
+- Las rutas tienen metadatos OpenAPI; enums HTTP se serializan como cadenas.
+- Todas las acciones de persistencia son verificables en PostgreSQL y no presentan datos de demostración como datos de servidor.
+
+| Área | Estado |
+| --- | --- |
+| Solicitudes y propuestas | Implementadas con autorización JWT |
+| Autenticación, categorías y paneles | Implementados |
+| Configuración básica de cuenta | Implementada |
+| Perfiles, seguimiento y cancelación | Implementados |
+| Chat persistente y SignalR | Integrados en API y MAUI; prueba unitaria de enrutamiento SignalR aprobada. Validación con PostgreSQL y visual en dispositivo pendiente |
+| Reseñas | Implementadas |
+| Imágenes privadas | Implementadas con almacenamiento local privado |
+| Migración y verificación integrada | Migración de esquema español creada; ejecución/verificación con PostgreSQL pendiente |
+
+## Pendientes externos
+- La moneda comercial debe confirmarse antes de presentar importes con símbolo.
+- Producción requiere configurar HTTPS, secretos JWT, proveedor de archivos privado, políticas de retención y monitorización.
+- La verificación contra PostgreSQL/PostGIS requiere una base de desarrollo disponible.

@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Secretos locales de la API
+TekniTek.Api/appsettings.Local.json
+
 # User-specific files
 *.rsuser
 *.suo

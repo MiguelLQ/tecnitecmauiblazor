@@ -1,0 +1,176 @@
+-- ============================================================================
+-- BASE DE DATOS: TEKNITEK (PostgreSQL + PostGIS)
+-- ============================================================================
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "postgis";
+
+-- 1. Tipos enumerados
+CREATE TYPE rol_usuario AS ENUM ('Cliente', 'Tecnico', 'Administrador');
+CREATE TYPE turno_trabajo AS ENUM ('Manana', 'Tarde', 'Noche', 'DiaCompleto');
+CREATE TYPE estado_solicitud AS ENUM (
+    'Solicitado',
+    'Aceptado',
+    'EnCamino',
+    'EnAtencion',
+    'Completado',
+    'Cancelado'
+);
+CREATE TYPE estado_propuesta AS ENUM ('Pendiente', 'Aceptada', 'Rechazada', 'Retirada');
+
+-- 2. Usuarios
+CREATE TABLE usuarios (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    nombre_completo VARCHAR(120) NOT NULL,
+    correo VARCHAR(160) UNIQUE NOT NULL,
+    contrasena_hash TEXT NOT NULL,
+    telefono VARCHAR(30) NOT NULL,
+    rol rol_usuario NOT NULL DEFAULT 'Cliente',
+    foto_url TEXT,
+    direccion_predeterminada VARCHAR(250),
+    ubicacion_predeterminada GEOGRAPHY(Point, 4326),
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    fecha_actualizacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_usuarios_correo ON usuarios (correo);
+
+-- 3. Categorias de servicios
+CREATE TABLE categorias_servicio (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) UNIQUE NOT NULL,
+    nombre_icono VARCHAR(60) NOT NULL,
+    orden_visualizacion INT NOT NULL DEFAULT 0
+);
+
+-- 4. Perfiles profesionales de tecnicos
+CREATE TABLE perfiles_tecnicos (
+    usuario_id UUID PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+    titular VARCHAR(140),
+    biografia TEXT,
+    anios_experiencia INT NOT NULL DEFAULT 1,
+    tarifa_base NUMERIC(10,2) NOT NULL DEFAULT 30.00,
+    esta_disponible BOOLEAN NOT NULL DEFAULT TRUE,
+    esta_verificado BOOLEAN NOT NULL DEFAULT FALSE,
+    radio_cobertura_km NUMERIC(5,2) NOT NULL DEFAULT 10.00,
+    dias_disponibles TEXT[] NOT NULL DEFAULT ARRAY['Lun','Mar','Mie','Jue','Vie','Sab'],
+    turno_disponible turno_trabajo NOT NULL DEFAULT 'DiaCompleto',
+    ubicacion_actual GEOGRAPHY(Point, 4326),
+    calificacion_promedio NUMERIC(3,2) NOT NULL DEFAULT 5.00,
+    trabajos_completados INT NOT NULL DEFAULT 0,
+    fecha_actualizacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_perfiles_tecnicos_ubicacion
+    ON perfiles_tecnicos USING GIST (ubicacion_actual);
+CREATE INDEX idx_perfiles_tecnicos_disponible
+    ON perfiles_tecnicos (esta_disponible) WHERE esta_disponible = TRUE;
+
+-- 5. Especialidades por tecnico
+CREATE TABLE tecnico_categorias (
+    tecnico_id UUID REFERENCES perfiles_tecnicos(usuario_id) ON DELETE CASCADE,
+    categoria_id INT REFERENCES categorias_servicio(id) ON DELETE CASCADE,
+    PRIMARY KEY (tecnico_id, categoria_id)
+);
+
+-- 6. Solicitudes de servicio
+CREATE TABLE solicitudes_servicio (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    cliente_id UUID NOT NULL REFERENCES usuarios(id),
+    categoria_id INT NOT NULL REFERENCES categorias_servicio(id),
+    tecnico_asignado_id UUID REFERENCES perfiles_tecnicos(usuario_id),
+    titulo VARCHAR(150) NOT NULL,
+    descripcion TEXT NOT NULL,
+    direccion VARCHAR(250) NOT NULL,
+    ubicacion GEOGRAPHY(Point, 4326) NOT NULL,
+    fecha_programada TIMESTAMPTZ NOT NULL,
+    presupuesto_estimado NUMERIC(10,2),
+    precio_acordado NUMERIC(10,2),
+    estado estado_solicitud NOT NULL DEFAULT 'Solicitado',
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    fecha_completado TIMESTAMPTZ
+);
+
+CREATE INDEX idx_solicitudes_ubicacion
+    ON solicitudes_servicio USING GIST (ubicacion);
+CREATE INDEX idx_solicitudes_estado_categoria
+    ON solicitudes_servicio (estado, categoria_id);
+CREATE INDEX idx_solicitudes_cliente
+    ON solicitudes_servicio (cliente_id, fecha_creacion DESC);
+
+-- 7. Fotografias adjuntas
+CREATE TABLE fotos_solicitud (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    solicitud_id UUID NOT NULL REFERENCES solicitudes_servicio(id) ON DELETE CASCADE,
+    url_foto TEXT NOT NULL,
+    fecha_subida TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 8. Propuestas economicas
+CREATE TABLE propuestas (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    solicitud_id UUID NOT NULL REFERENCES solicitudes_servicio(id) ON DELETE CASCADE,
+    tecnico_id UUID NOT NULL REFERENCES perfiles_tecnicos(usuario_id),
+    precio_ofertado NUMERIC(10,2) NOT NULL,
+    mensaje TEXT NOT NULL,
+    tiempo_llegada_min INT NOT NULL DEFAULT 30,
+    estado estado_propuesta NOT NULL DEFAULT 'Pendiente',
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (solicitud_id, tecnico_id)
+);
+
+CREATE INDEX idx_propuestas_solicitud ON propuestas (solicitud_id, estado);
+
+-- 9. Historial de estados y seguimiento
+CREATE TABLE historial_estados_servicio (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    solicitud_id UUID NOT NULL REFERENCES solicitudes_servicio(id) ON DELETE CASCADE,
+    estado estado_solicitud NOT NULL,
+    latitud DOUBLE PRECISION,
+    longitud DOUBLE PRECISION,
+    fecha_cambio TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 10. Mensajes de chat
+CREATE TABLE mensajes_chat (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    solicitud_id UUID NOT NULL REFERENCES solicitudes_servicio(id) ON DELETE CASCADE,
+    remitente_id UUID NOT NULL REFERENCES usuarios(id),
+    contenido TEXT NOT NULL,
+    url_adjunto TEXT,
+    leido BOOLEAN NOT NULL DEFAULT FALSE,
+    fecha_envio TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_mensajes_chat_solicitud
+    ON mensajes_chat (solicitud_id, fecha_envio ASC);
+
+-- 11. Resenas y calificaciones
+CREATE TABLE resenas (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    solicitud_id UUID UNIQUE NOT NULL REFERENCES solicitudes_servicio(id),
+    cliente_id UUID NOT NULL REFERENCES usuarios(id),
+    tecnico_id UUID NOT NULL REFERENCES perfiles_tecnicos(usuario_id),
+    puntuacion SMALLINT NOT NULL CHECK (puntuacion BETWEEN 1 AND 5),
+    puntualidad SMALLINT NOT NULL CHECK (puntualidad BETWEEN 1 AND 5),
+    calidad SMALLINT NOT NULL CHECK (calidad BETWEEN 1 AND 5),
+    comentario TEXT,
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 12. Categorias iniciales
+INSERT INTO categorias_servicio (nombre, slug, nombre_icono, orden_visualizacion) VALUES
+('Electricidad domiciliaria', 'electricidad-domiciliaria', 'zap', 1),
+('Mantenimiento de computadoras', 'mantenimiento-computadoras', 'monitor', 2),
+('Formateo e instalación de Windows', 'formateo-windows', 'hard-drive', 3),
+('Instalación de programas y software', 'instalacion-software', 'download-cloud', 4),
+('Reparación de laptops y PC', 'reparacion-laptops-pc', 'cpu', 5),
+('Instalación de impresoras', 'instalacion-impresoras', 'printer', 6),
+('Instalación de redes y WiFi', 'instalacion-redes-wifi', 'wifi', 7),
+('Configuración de routers', 'configuracion-routers', 'router', 8),
+('Mantenimiento de equipos electrónicos', 'mantenimiento-electronico', 'settings', 9),
+('Instalación de cámaras de seguridad', 'camaras-seguridad', 'video', 10),
+('Soporte técnico general', 'soporte-tecnico-general', 'wrench', 11),
+('Otros servicios técnicos', 'otros-servicios', 'tool', 12);

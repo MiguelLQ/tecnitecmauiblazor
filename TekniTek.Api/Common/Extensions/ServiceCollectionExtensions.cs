@@ -1,0 +1,120 @@
+using System.Text;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using TekniTek.Api.Common.Exceptions;
+using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Common.Realtime;
+using TekniTek.Api.Common.Security;
+using TekniTek.Api.Common.Storage;
+using TekniTek.Api.Domain.Constants;
+using TekniTek.Api.Domain.Enums;
+using TekniTek.Api.Features.Categories;
+using TekniTek.Api.Features.Chat;
+using TekniTek.Api.Features.ClientDashboard;
+using TekniTek.Api.Features.Proposals;
+using TekniTek.Api.Features.Requests;
+using TekniTek.Api.Features.Auth;
+using TekniTek.Api.Features.Reviews;
+using TekniTek.Api.Features.Technicians;
+using TekniTek.Api.Features.TechnicianDashboard;
+using TekniTek.Api.Features.Tracking;
+
+namespace TekniTek.Api.Common.Extensions;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddTekniTekServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("TekniTek")
+            ?? Environment.GetEnvironmentVariable("TEKNITEK_DB");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Configure ConnectionStrings:TekniTek or the TEKNITEK_DB environment variable.");
+
+        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+        dataSourceBuilder.MapEnum<UserRole>("rol_usuario");
+        dataSourceBuilder.MapEnum<WorkShift>("turno_trabajo");
+        dataSourceBuilder.MapEnum<RequestStatus>("estado_solicitud");
+        dataSourceBuilder.MapEnum<ProposalStatus>("estado_propuesta");
+        var dataSource = dataSourceBuilder.Build();
+        services.AddSingleton(dataSource);
+        services.AddDbContext<AppDbContext>(options =>
+            options.UseNpgsql(dataSource, postgres =>
+            {
+                postgres.UseNetTopologySuite();
+                postgres.MapEnum<UserRole>("rol_usuario");
+                postgres.MapEnum<WorkShift>("turno_trabajo");
+                postgres.MapEnum<RequestStatus>("estado_solicitud");
+                postgres.MapEnum<ProposalStatus>("estado_propuesta");
+            }));
+        services.AddSignalR();
+        services.AddProblemDetails();
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<CurrentUser>();
+        services.AddSingleton<PasswordHasher>();
+        services.AddSingleton<IFileStorageService, FileStorageService>();
+
+        var jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>()
+            ?? throw new InvalidOperationException("Configure the Jwt section.");
+        if (string.IsNullOrWhiteSpace(jwtOptions.Issuer)
+            || string.IsNullOrWhiteSpace(jwtOptions.Audience)
+            || Encoding.UTF8.GetByteCount(jwtOptions.SigningKey) < 32)
+            throw new InvalidOperationException("Configure Jwt:Issuer, Jwt:Audience, and a Jwt:SigningKey of at least 32 bytes.");
+
+        services.AddSingleton(jwtOptions);
+        services.AddSingleton<JwtProvider>();
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtOptions.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwtOptions.Audience,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromSeconds(30),
+                    NameClaimType = System.Security.Claims.ClaimTypes.Name,
+                    RoleClaimType = System.Security.Claims.ClaimTypes.Role
+                };
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var token = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token)
+                            && (context.HttpContext.Request.Path.StartsWithSegments("/hubs/chat")
+                                || context.HttpContext.Request.Path.StartsWithSegments("/hubs/tracking")))
+                            context.Token = token;
+                        return Task.CompletedTask;
+                    }
+                };
+            });
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AppRoles.Client, policy => policy.RequireRole(AppRoles.Client))
+            .AddPolicy(AppRoles.Technician, policy => policy.RequireRole(AppRoles.Technician));
+        services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.Configure<FormOptions>(options =>
+            options.MultipartBodyLengthLimit = 5 * 1024 * 1024 + 64 * 1024);
+        services.AddScoped<IMarketplaceNotifier, SignalRMarketplaceNotifier>();
+        services.AddAuthFeatures();
+        services.AddCategoryFeatures();
+        services.AddClientDashboardFeatures();
+        services.AddTechnicianDashboardFeatures();
+        services.AddTechnicianFeatures();
+        services.AddRequestFeatures();
+        services.AddProposalFeatures();
+        services.AddReviewFeatures();
+        services.AddChatFeatures();
+        services.AddUpdateLocationFeatures();
+        services.AddUpdateServiceStatusFeatures();
+        return services;
+    }
+}

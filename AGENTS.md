@@ -1,25 +1,32 @@
 # AGENTS.md
 
 ## Project snapshot
-- .NET MAUI Blazor Hybrid app (`tecnigoblazor.slnx` -> `tecnigoblazor/tecnigoblazor.csproj`).
-- Targets `net11.0-android` by default; iOS/MacCatalyst/Windows targets are enabled by OS condition in the csproj. Uses preview packages (`Microsoft.Extensions.Logging.Debug` `11.0.0-preview.6.*`).
-- Prototype with in-memory data only (no backend/API/persistence). UI copy is Spanish.
+Solucion unificada TekniTek en `tecnigoblazor.slnx`:
+- `tecnigoblazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Aun usa datos locales/in-memory de demostracion; todavia no consume la API.
+- `TekniTek.Api/` (ASP.NET Core Minimal API `net11.0`, EF Core + Npgsql/PostGIS, JWT, SignalR, almacenamiento local). Cortes verticales en `Features/<Area>/<UseCase>.cs`.
+- `TekniTek.Api.Tests/` (xUnit; pruebas de esquema de persistencia y notificador SignalR).
+- `database/init.sql` (esquema inicial PostgreSQL/PostGIS) y `specs/` (fuente de verdad de producto y arquitectura; leer `specs/README.md`).
+- `specs/` manda: si cambia un contrato HTTP, entidad, tabla, ruta o comando, actualizar la spec correspondiente y este archivo si cambia la arquitectura.
 
 ## Commands
-Run from repo root (or pass `tecnigoblazor/tecnigoblazor.csproj`).
-- Restore/build: `dotnet build tecnigoblazor/tecnigoblazor.csproj`
-- Run Android (device/emulator required): `dotnet build tecnigoblazor/tecnigoblazor.csproj -t:Run -f net11.0-android`
-- Run Windows (Windows only): `dotnet run --project tecnigoblazor/tecnigoblazor.csproj -f net11.0-windows10.0.19041.0`
-- No test, lint, or format commands are configured in the repo.
+Run from repo root.
+- Build solucion: `dotnet build tecnigoblazor.slnx` (o por proyecto: `dotnet build tecnigoblazor/tecnigoblazor.csproj`, `dotnet build TekniTek.Api/TekniTek.Api.csproj`).
+- API: `dotnet run --project TekniTek.Api/TekniTek.Api.csproj` (HTTP en `http://localhost:5283`; perfil `https` en `http://localhost:5283;https://localhost:7079`).
+- Tests API: `dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj`.
+- Run Android (requiere dispositivo/emulador): `dotnet build tecnigoblazor/tecnigoblazor.csproj -t:Run -f net11.0-android`.
+- Run Windows (solo Windows): `dotnet run --project tecnigoblazor/tecnigoblazor.csproj -f net11.0-windows10.0.19041.0`.
 
 ## Architecture (what to read first)
-- MAUI host: `tecnigoblazor/MauiProgram.cs` registers `AddMauiBlazorWebView()` and singleton services (`TechSession`, `ClientSession`, `AppModeState`, `ToastService`); DI is the only shared state.
-- Entry chain: `App.xaml.cs` -> `MainPage.xaml` hosts `BlazorWebView` (`wwwroot/index.html`) -> `Components/Routes.razor` (default layout `Components/Tech/Layout/AppLayout.razor`).
-- Feature code lives under `tecnigoblazor/Components/Tech/`: `Pages/` (routable screens), `Components/` (shared UI), `Layout/`, `Services/` (mutable session/mode state), `Data/TechData.cs` (static seed data), `Models/`.
-- `AppLayout.razor` handles safe-area top inset via JS interop (`wwwroot/index.html` exposes `window.tecniGo`); `AppNav.razor` switches client/tech bottom nav based on route and `AppModeState`.
+- Contexto: `specs/README.md`, `specs/architecture.md`, `specs/webapi/structure.md`, `specs/frontend/structure.md`, `specs/database/schema.md`, `specs/webapi/features/complete-marketplace-api.md`.
+- API: `Program.cs` es composicion; `Common/Extensions` registra servicios/rutas/canalizaciones; `Domain/Entities` y `Domain/Enums`; `Common/Persistence` (EF Core, configuraciones, migraciones); `Common/Realtime`, `Common/Security`, `Common/Storage`; `Contracts/` DTOs HTTP (nunca devolver entidades); rutas en `Features/`.
+- Base de datos: PostgreSQL/PostGIS con nombres fisicos en espanol `snake_case` y enums en espanol; entidades C# y JSON en ingles; mapeo en `Common/Persistence/Configurations`; `database/init.sql` para base nueva, migraciones EF para existentes.
+- Frontend MAUI: host `tecnigoblazor/MauiProgram.cs` (DI con singletons `TechSession`, `ClientSession`, `AppModeState`, `ToastService`); cadena `App.xaml.cs` -> `MainPage.xaml` -> `wwwroot/index.html` -> `Components/Routes.razor` (layout `Components/Tech/Layout/AppLayout.razor`).
+- Codigo de features MAUI en `tecnigoblazor/Components/Tech/`: `Pages/`, `Components/`, `Layout/`, `Services/` (sesion/modo), `Data/TechData.cs` (seed local), `Models/`. Flujos cliente y tecnico comparten datos locales via `TechSession`/`ClientSession`.
+- El frontend debe consumir HTTP/SignalR y nunca referenciar `TekniTek.Api` (ver `specs/architecture.md`).
 
 ## Repo-specific conventions/gotchas
-- `EnableDefaultCssItems` is `false` in the csproj; Blazor/global styles are in `wwwroot/css/theme.css`, `components.css`, `screens.css` (plus `wwwroot/app.css`). Keep styling in these files, not MAUI CSS items.
-- Client and technician flows share the same in-memory request/chat data through `TechSession`/`ClientSession` (e.g., publishing a client problem inserts into `TechSession.Requests`).
-- When changing routes/navigation, keep `AppModeState`/`AppNav` route-prefix logic (`cliente*` vs technician routes) consistent.
-- `bin/` and `obj/` are gitignored build output; do not commit them. There is no CI workflow in the repo.
+- `appsettings.Local.json` contiene secretos locales de cada desarrollador, esta en `.gitignore`; versionar solo `appsettings.Local.example.json`. No commitear credenciales.
+- `EnableDefaultCssItems` es `false` en el csproj MAUI; estilos en `wwwroot/css/theme.css`, `components.css`, `screens.css` y `wwwroot/app.css`.
+- Al cambiar rutas/navegacion MAUI, mantener consistente la logica de prefijos en `AppModeState`/`AppNav` (`cliente*` vs rutas de tecnico).
+- `specs/frontend/structure.md` puede mencionar estructura historica; validar contra los archivos reales antes de asumir.
+- `bin/` y `obj/` son salida de build (gitignored). No hay CI configurado.

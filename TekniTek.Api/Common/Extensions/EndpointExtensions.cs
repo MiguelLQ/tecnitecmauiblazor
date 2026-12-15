@@ -1,0 +1,35 @@
+using TekniTek.Api.Common.Realtime;
+using TekniTek.Api.Features.Auth;
+using TekniTek.Api.Features.Categories;
+using TekniTek.Api.Features.Chat;
+using TekniTek.Api.Features.ClientDashboard;
+using TekniTek.Api.Features.Proposals;
+using TekniTek.Api.Features.Reviews;
+using TekniTek.Api.Features.Requests;
+using TekniTek.Api.Features.Technicians;
+using TekniTek.Api.Features.TechnicianDashboard;
+using TekniTek.Api.Features.Tracking;
+
+namespace TekniTek.Api.Common.Extensions;
+
+public static class EndpointExtensions
+{
+    public static WebApplication MapTekniTekEndpoints(this WebApplication app)
+    {
+        app.MapGet("/health", () => Results.Ok(new { status = "ok" })).WithName("Health");
+        app.MapAuthEndpoints();
+        app.MapCategoryEndpoints();
+        app.MapClientDashboardEndpoints();
+        app.MapTechnicianDashboardEndpoints();
+        app.MapRequestEndpoints();
+        app.MapProposalEndpoints();
+        app.MapTechnicianEndpoints();
+        app.MapReviewEndpoints();
+        app.MapChatEndpoints();
+        app.MapUpdateLocationEndpoints();
+        app.MapUpdateServiceStatusEndpoints();
+        app.MapHub<TrackingHub>("/hubs/tracking").RequireAuthorization();
+        app.MapHub<ChatHub>("/hubs/chat").RequireAuthorization();
+        return app;
+    }
+}

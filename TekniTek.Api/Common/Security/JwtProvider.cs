@@ -1,0 +1,42 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
+using TekniTek.Api.Domain.Entities;
+
+namespace TekniTek.Api.Common.Security;
+
+public sealed class JwtOptions
+{
+    public string Issuer { get; init; } = string.Empty;
+    public string Audience { get; init; } = string.Empty;
+    public string SigningKey { get; init; } = string.Empty;
+}
+
+public sealed record IssuedToken(string AccessToken, DateTimeOffset ExpiresAt);
+
+public sealed class JwtProvider(JwtOptions options)
+{
+    private readonly SigningCredentials _credentials = new(
+        new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.SigningKey)),
+        SecurityAlgorithms.HmacSha256);
+
+    public IssuedToken Create(User user)
+    {
+        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(60);
+        var claims = new[]
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new Claim(ClaimTypes.Name, user.FullName),
+            new Claim(ClaimTypes.Role, user.Role.ToString())
+        };
+        var token = new JwtSecurityToken(
+            options.Issuer,
+            options.Audience,
+            claims,
+            expires: expiresAt.UtcDateTime,
+            signingCredentials: _credentials);
+        return new IssuedToken(new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
+    }
+}

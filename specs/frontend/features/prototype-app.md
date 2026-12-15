@@ -1,0 +1,65 @@
+# Funcionalidad: implementación MAUI del prototipo TekniTek
+
+## Estado
+En progreso. [welcome-onboarding.md](welcome-onboarding.md) y [client-dashboard.md](client-dashboard.md) cubren la bienvenida, selección de perfil y dashboard del cliente. Los recorridos sin contratos de servidor implementados siguen como demostración local en memoria.
+
+## Problema y actores
+Clientes y técnicos necesitan recorrer los flujos principales del marketplace desde una aplicación móvil nativa, siguiendo el prototipo visual local proporcionado.
+
+## Objetivos
+- Implementar las pantallas móviles del prototipo en .NET MAUI con XAML, MVVM y navegación Shell.
+- Mantener los recorridos para clientes y técnicos separados, con acciones de navegación y retorno predecibles.
+- Mantener el lenguaje visual, jerarquía, datos de demostración y comportamiento observable del prototipo.
+- Usar controles MAUI, recursos locales e iconos Fluent; no alojar el prototipo HTML dentro de un WebView.
+- Identificar claramente los datos locales de demostración y no presentarlos como información persistida ni como resultados de API.
+
+## Inventario y escenarios de usuario
+1. **Bienvenida y perfil**: la bienvenida conduce a la selección de rol. La selección de cliente abre el dashboard del cliente y la selección de técnico abre el dashboard técnico. El botón Atrás devuelve a la pantalla previa.
+2. **Dashboard de cliente**: muestra ubicación y saludo, búsqueda de servicios, publicación de solicitud, solicitud activa, doce categorías y técnicos destacados. La barra inferior permanece oculta por decisión explícita del usuario. Su alcance visual y acciones se detalla en [client-dashboard.md](client-dashboard.md).
+3. **Publicar un problema**: el cliente selecciona una categoría, ingresa título, descripción, dirección, fecha y presupuesto opcional, adjunta fotografías usando el selector del dispositivo y revisa los datos antes de enviar. Errores de validación se muestran junto a los campos; el envío solo confirma publicación si el API responde correctamente.
+4. **Dashboard del técnico**: presenta disponibilidad, métricas, especialidades y oportunidades. El cambio de disponibilidad solo se confirma si el servicio remoto lo acepta.
+5. **Solicitudes disponibles**: el técnico puede filtrar solicitudes por categoría, distancia y presupuesto, abrir un detalle y preparar una propuesta.
+6. **Detalle y propuesta**: el detalle presenta la solicitud, ubicación aproximada, fecha y condiciones. El técnico indica precio, mensaje y tiempo estimado; una propuesta se muestra como enviada únicamente después de la respuesta exitosa del API.
+7. **Perfil de técnico**: muestra datos públicos del perfil, especialidades, métricas y reseñas disponibles. Contratar o compartir solo realiza la acción descrita por un contrato disponible; si no existe, la interfaz informa que aún no está disponible.
+8. **Seguimiento**: muestra el estado del servicio y la ubicación recibida del servidor. El cliente no puede avanzar arbitrariamente el estado de una solicitud real.
+9. **Calificación**: permite seleccionar estrellas, puntualidad, calidad y comentario. La reseña solo se confirma después de la respuesta exitosa del API.
+10. **Chat**: un usuario autenticado abre una conversación de una solicitud aceptada o en curso, carga el historial persistido, envía mensajes y recibe mensajes nuevos en tiempo real. La bandeja incluye solo solicitudes donde es cliente propietario o técnico asignado; errores de autorización y conexión se muestran sin simular éxito.
+11. **Perfil y ajustes**: muestra los datos de la cuenta autenticada y opciones de cuenta disponibles. El rol no se cambia sin completar el flujo de cuenta correspondiente.
+12. **Autenticación**: registro e inicio de sesión validan sus campos, manejan errores del servidor y guardan credenciales solo mediante almacenamiento seguro después de autenticación exitosa.
+13. **Identidad**: la aplicación presenta `TekniTek` como nombre visible en la bienvenida, la navegación y el lanzador; la solución y sus proyectos usan el prefijo `TekniTek`.
+
+## Contratos de API y datos
+- La implementación MAUI consume contratos HTTP existentes de `TekniTek.Api/Contracts` y rutas documentadas en las especificaciones de API; el cliente móvil no referencia el proyecto backend.
+- El dashboard cliente, categorías, solicitudes, propuestas, disponibilidad, perfiles, seguimiento, chat y reseñas solo consumen contratos cuando la ruta y el modelo están especificados y desplegados.
+- Las rutas existentes que requieren `ClientId` o `TechnicianId` no constituyen autenticación. No se inventan IDs de actor ni se insertan valores fijos para que una petición parezca exitosa.
+- El prototipo incluye nombres, domicilios, mensajes, fotos, reseñas, puntuaciones y métricas de ejemplo. Esos datos no son registros reales; no se envían como identidad ni se mezclan con respuestas de API.
+- El servicio HTTP debe configurar una dirección base por ambiente, serializar los contratos, propagar cancelación y reportar respuestas no exitosas mediante errores explícitos.
+- La autenticación, SignalR, multimedia y otras capacidades que no tengan contrato implementado deben permanecer bloqueadas o mostrar disponibilidad pendiente. No se simula éxito de servidor.
+
+## Reglas de negocio y tratamiento de errores
+- El rol y las rutas protegidas se derivan de una sesión autenticada; navegar a una pantalla no otorga permisos.
+- Los formularios validan en cliente para orientar al usuario y respetan la validación del servidor.
+- Una solicitud, propuesta, mensaje, cambio de estado o reseña no se presenta como persistido antes de confirmación del servicio.
+- Los errores de conexión, validación y conflicto se exponen en la interfaz sin convertirlos en resultados exitosos.
+- Los selectores de fecha, ubicación y fotografías solicitan permisos del sistema cuando corresponde y manejan cancelación y denegación sin modificar los datos enviados.
+- La demostración local debe indicar visiblemente que los datos y acciones no se guardan ni se transmiten al servidor. Al reiniciar la aplicación, el estado vuelve a los ejemplos originales.
+
+## Seguridad y privacidad
+- No registrar tokens, mensajes privados, direcciones ni coordenadas precisas.
+- Guardar tokens únicamente en `SecureStorage`; no en preferencias, archivos planos o logs.
+- No solicitar ubicación o fotografías antes de una acción que las requiera.
+- No usar ni descargar los enlaces de imágenes externos del prototipo; utilizar recursos licenciados/locales o placeholders de iconos hasta que se proporcionen activos autorizados.
+
+## Dependencias y preguntas abiertas
+- Definir contratos de autenticación, autorización, chat/SignalR, multimedia, perfil de cuenta y persistencia de reseñas antes de conectar esos flujos.
+- Definir una política de sesión demo frente a la sesión autenticada; las vistas de ejemplo no deben confundirse con cuentas reales.
+- Definir proveedor y formato de mapas/rutas; el mapa vectorial del prototipo es una ilustración, no datos geográficos.
+- Confirmar direcciones base por ambiente y cómo se aprovisionan usuarios/categorías para pruebas integradas.
+
+## Notas de implementación y trazabilidad
+| Criterio | Implementación | Verificación |
+| --- | --- | --- |
+| 1-2 | `Features/Welcome`, `Features/ClientDashboard` | Welcome y dashboard de cliente existentes; build Android verificado después del renombrado. |
+| 3-9, 11-12 | `Features/Auth`, `Features/Requests`, `Features/TechnicianDashboard`, `Features/Proposals`, `Features/Technicians`, `Features/Tracking`, `Features/Reviews` | Interacción local de demostración pendiente; integración real pendiente de los contratos de servidor y autenticación. |
+| 13 | `TekniTek.sln`, `TekniTek.Api`, `TekniTek.Fronted`, título e identificador MAUI | Solución y proyectos renombrados; build de API y MAUI Android correctos. |
+| 10 | `Features/Auth`, `Features/Chat` | Integración REST/SignalR implementada; prueba de enrutamiento SignalR y build Android aprobados. Requiere cuenta autenticada y una solicitud elegible; validación visual en dispositivo pendiente. |

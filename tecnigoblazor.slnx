@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="tecnigoblazor/tecnigoblazor.csproj" />
+  <Project Path="TekniTek.Api/TekniTek.Api.csproj" />
+  <Project Path="TekniTek.Api.Tests/TekniTek.Api.Tests.csproj" />
 </Solution>
