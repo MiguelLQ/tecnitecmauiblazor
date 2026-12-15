@@ -2,4 +2,9 @@
 
 <PageTitle>TecniGo — Seguimiento del trabajo</PageTitle>
 
-<TrackingView Mode="tech" />
+<TrackingView Mode="tech" RequestId="@RequestId" />
+
+@code {
+    [Microsoft.AspNetCore.Components.SupplyParameterFromQuery]
+    public Guid? RequestId { get; set; }
+}

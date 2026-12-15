@@ -6,11 +6,23 @@
 
 <PageTitle>TecniGo — Detalle de solicitud</PageTitle>
 
+@{
+    var isTechnician = Auth.User is { } user && AuthService.IsTechnicianRole(user);
+    var isClient = !isTechnician;
+    var isAssigned = isTechnician && _detail is not null && Auth.User is { } currentUser
+        && _detail.AssignedTechnicianId == currentUser.Id;
+    var canTrack = _detail is not null && _detail.Status is "Accepted" or "OnTheWay" or "InProgress" or "Completed";
+    var backHref = isTechnician ? "/panel-tecnico" : "/cliente";
+    var trackHref = isTechnician
+        ? $"/trabajos?requestId={_detail?.RequestId}"
+        : $"/cliente/seguimiento?requestId={_detail?.RequestId}";
+}
+
 @if (IsApiMode)
 {
     <div class="screen screen--white detail">
         <header class="topbar">
-            <a class="icon-btn icon-btn--gray" href="/cliente" aria-label="Volver">
+            <a class="icon-btn icon-btn--gray" href="@backHref" aria-label="Volver">
                 <Icon Name="arrow-left" Size="18" />
             </a>
             <span class="topbar__title">Detalle de Solicitud</span>
@@ -79,6 +91,13 @@
                     </div>
                 </div>
 
+                @if (isTechnician && _detail.Address is null && _detail.Status == "Requested")
+                {
+                    <div class="note">
+                        La dirección exacta y el contacto del cliente se comparten cuando el cliente acepta tu propuesta.
+                    </div>
+                }
+
                 @if (!string.IsNullOrWhiteSpace(_actionError))
                 {
                     <div class="inline-state inline-state--error inline-state--compact" role="alert">
@@ -86,7 +105,46 @@
                     </div>
                 }
 
-                @if (_detail.Status == "Requested" || _detail.Proposals.Count > 0)
+                @if (isTechnician && _detail.Status == "Requested" && !isAssigned)
+                {
+                    <section>
+                        @if (_proposalSent)
+                        {
+                            <div class="note">
+                                <strong>Propuesta enviada.</strong> El cliente podrá contactarte si decide aceptarla.
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="OpenProposal">
+                                <Icon Name="send" Size="16" />
+                                <span>Enviar propuesta</span>
+                            </button>
+                        }
+                    </section>
+                }
+
+                @if (isAssigned && canTrack)
+                {
+                    <section>
+                        <a class="btn btn--primary btn--block btn--lg" href="@trackHref">
+                            <Icon Name="navigation" Size="16" />
+                            <span>Ver seguimiento del trabajo</span>
+                        </a>
+                    </section>
+                }
+
+                @if (isClient && canTrack)
+                {
+                    <section>
+                        <a class="btn btn--soft btn--block" href="@trackHref">
+                            <Icon Name="navigation" Size="16" />
+                            <span>Ver seguimiento del servicio</span>
+                        </a>
+                    </section>
+                }
+
+                @if (isClient && (_detail.Status == "Requested" || _detail.Proposals.Count > 0))
                 {
                     <section>
                         <div class="section-head">
@@ -127,7 +185,7 @@
                     </section>
                 }
 
-                @if (_detail.Status == "Completed")
+                @if (isClient && _detail.Status == "Completed")
                 {
                     <section>
                         @if (_review is not null)
@@ -150,7 +208,14 @@
                     </section>
                 }
 
-                @if (CanCancel)
+                @if (isTechnician && isAssigned && _detail.Status == "Completed")
+                {
+                    <div class="note">
+                        <strong>Trabajo finalizado.</strong> El cliente podrá calificar tu servicio.
+                    </div>
+                }
+
+                @if (isClient && CanCancel)
                 {
                     <div class="detail-actions">
                         <button type="button" class="btn btn--ghost btn--block" disabled="@_actionBusy" @onclick="CancelRequestAsync">
@@ -231,6 +296,16 @@ else
     </div>
 }
 
+@if (_showProposal && _detail is not null)
+{
+    <ProposalModal ApiRequestId="_detail.RequestId"
+                   CategoryName="_detail.CategoryName"
+                   RequestTitle="_detail.Title"
+                   EstimatedBudget="_detail.EstimatedBudget"
+                   OnClose="CloseProposal"
+                   OnSubmitted="HandleProposalSubmitted" />
+}
+
 @code {
     [Parameter] public string? Id { get; set; }
 
@@ -239,6 +314,8 @@ else
     private bool _isLoading;
     private bool _actionBusy;
     private bool _canRetry;
+    private bool _showProposal;
+    private bool _proposalSent;
     private string? _error;
     private string? _actionError;
     private Guid? _loadedRequestId;
@@ -277,6 +354,8 @@ else
         _error = null;
         _actionError = null;
         _canRetry = false;
+        _showProposal = false;
+        _proposalSent = false;
 
         try
         {
@@ -327,6 +406,16 @@ else
 
     private Task RetryAsync() =>
         Guid.TryParse(Id, out var requestId) ? LoadAsync(requestId) : Task.CompletedTask;
+
+    private void OpenProposal() => _showProposal = true;
+
+    private void CloseProposal() => _showProposal = false;
+
+    private void HandleProposalSubmitted(Guid requestId)
+    {
+        _proposalSent = true;
+        _showProposal = false;
+    }
 
     private async Task AcceptProposalAsync(ProposalDetailDto proposal)
     {

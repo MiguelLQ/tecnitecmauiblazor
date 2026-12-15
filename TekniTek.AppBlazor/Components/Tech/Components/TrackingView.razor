@@ -1,108 +1,639 @@
 @implements IAsyncDisposable
 @inject TechSession Session
 @inject ClientSession Client
+@inject AuthSession Auth
+@inject TechnicianRequestService TechnicianRequests
+@inject ClientRequestService ClientRequests
+@inject MarketplaceReadService Marketplace
+@inject DeviceLocationService DeviceLocation
+@inject ToastService Toast
 @inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
 @{
-    var steps = new[] { "Solicitado", "Aceptado", "En camino", "En atención", "Finalizado" };
-    var tech = Session.CurrentTechnician;
+    var steps = Steps;
+    var isClient = IsClient;
     var currentStep = Math.Clamp(Session.TrackingStep, 0, steps.Length - 1);
-    var isClient = Mode == "client";
-    var request = isClient ? Client.ActiveRequest : Session.GetRequest(Session.TrackingRequestId);
-    var chatHref = isClient ? "/cliente/mensajes" : "/mensajes";
 }
 
-<div class="screen tracking">
-    <div id="tracking-map" class="map-bg" role="application" aria-label="Mapa de seguimiento del técnico">
-        <p id="tracking-map-status" class="tracking-map__status" role="status" aria-live="polite">
-            @(_mapInitializationFailed ? "No se pudo iniciar el mapa. Vuelve a abrir el seguimiento." : "Cargando mapa…")
-        </p>
-    </div>
-
-    <div class="tracking__top">
-        <div class="tracking__info">
-            <div>
-                <p class="tracking__time-label">Tiempo estimado</p>
-                <p class="tracking__time">
-                    <span id="tracking-route-duration" class="tracking-route-duration">4 min</span>
-                    <span id="tracking-route-distance">(850 m)</span>
-                </p>
-            </div>
-            <span class="pill pill--green">@steps[currentStep]</span>
-        </div>
-    </div>
-
-    <div class="tracking__bottom">
-        <div>
-            <div class="stepper-head">
-                <span class="stepper-head__label">Progreso del servicio</span>
-            </div>
-            <div class="stepper">
-                @for (var i = 0; i < steps.Length; i++)
-                {
-                    var index = i;
-                    var done = index <= currentStep;
-                    <button type="button"
-                            class="step @(done ? "step--done" : "") @(index == steps.Length - 1 ? "step--final" : "")"
-                            @onclick="() => SetStep(index)">
-                        <span class="step__bar"></span>
-                        <span class="step__label">@steps[index]</span>
-                    </button>
-                }
+@if (IsApiMode)
+{
+    @if (_isLoading && _detail is null)
+    {
+        <div class="screen screen--white detail">
+            <div class="detail__body">
+                <div class="inline-state" role="status">Cargando seguimiento...</div>
             </div>
         </div>
-
-        <div class="job-card">
-            <div class="job-card__info">
-                <img class="avatar avatar--md"
-                     src="@(isClient ? tech.Avatar : request.ClientAvatar)"
-                     alt="@(isClient ? "Técnico" : "Cliente")" />
-                <div>
-                    <p class="job-card__name">@(isClient ? tech.Name : request.ClientName)</p>
-                    <p class="job-card__sub">Laptop Dell • Diagnóstico a domicilio</p>
-                    @if (isClient)
+    }
+    else if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <div class="screen screen--white detail">
+            <div class="detail__body">
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_loadError</span>
+                    @if (_canRetry && RequestId.HasValue)
                     {
-                        <span class="job-card__rating">
-                            <Icon Name="star" Size="10" Fill="true" />
-                            <span>4.9 (142 servicios)</span>
-                        </span>
+                        <button type="button" class="inline-state__retry" @onclick="RetryApiAsync">Reintentar</button>
+                    }
+                </div>
+                <a class="btn btn--soft btn--block" style="margin-top:12px" href="@BackHref">
+                    <Icon Name="arrow-left" Size="16" />
+                    <span>Volver</span>
+                </a>
+            </div>
+        </div>
+    }
+    else if (_detail is not null && _tracking is not null)
+    {
+        <div class="screen tracking">
+            @if (CanShowMap)
+            {
+                <div id="tracking-map" class="map-bg" role="application" aria-label="Mapa de seguimiento del servicio">
+                    <p id="tracking-map-status" class="tracking-map__status" role="status" aria-live="polite">
+                        @(_mapInitializationFailed ? "No se pudo iniciar el mapa. Vuelve a abrir el seguimiento." : "Cargando mapa…")
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="map-bg" aria-hidden="true">
+                    <p id="tracking-map-status" class="tracking-map__status" role="status">@MapUnavailableMessage</p>
+                </div>
+            }
+
+            <div class="tracking__top">
+                <div class="tracking__info">
+                    <div>
+                        <p class="tracking__time-label">@(IsClient ? "Estado del servicio" : "Estado del trabajo")</p>
+                        <p class="tracking__time">@UpdatedLabel</p>
+                    </div>
+                    <span class="pill @(StatusPillClass)">@StatusLabel(_tracking.Status)</span>
+                </div>
+            </div>
+
+            <div class="tracking__bottom">
+                <div>
+                    <div class="stepper-head">
+                        <span class="stepper-head__label">Progreso del servicio</span>
+                        <button type="button" class="section-link section-link--button"
+                                disabled="@_refreshing"
+                                @onclick="RefreshTrackingAsync">
+                            @(_refreshing ? "Actualizando..." : "Actualizar")
+                        </button>
+                    </div>
+                    <div class="stepper">
+                        @for (var i = 0; i < steps.Length; i++)
+                        {
+                            var index = i;
+                            var done = _tracking.Status != "Cancelled" && index <= CurrentStep;
+                            <div class="step @(done ? "step--done" : "") @(index == steps.Length - 1 ? "step--final" : "")">
+                                <span class="step__bar"></span>
+                                <span class="step__label">@steps[index]</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="job-card">
+                    <div class="job-card__info">
+                        @if (IsClient && !string.IsNullOrWhiteSpace(_techProfile?.AvatarUrl))
+                        {
+                            <img class="avatar avatar--md" src="@_techProfile!.AvatarUrl" alt="Técnico" />
+                        }
+                        else
+                        {
+                            <span class="avatar avatar--md avatar--fallback" aria-hidden="true">@Initials(JobName)</span>
+                        }
+                        <div>
+                            <p class="job-card__name">@JobName</p>
+                            <p class="job-card__sub">@_detail.Title</p>
+                            @if (IsClient)
+                            {
+                                @if (_techProfile is not null)
+                                {
+                                    <span class="job-card__rating">
+                                        <Icon Name="star" Size="10" Fill="true" />
+                                        <span>@_techProfile.AverageRating.ToString("0.0") (@_techProfile.CompletedJobsCount servicios)</span>
+                                    </span>
+                                }
+                                else if (_detail.EstimatedBudget is { } clientBudget)
+                                {
+                                    <span class="job-card__rating job-card__rating--verified">
+                                        <Icon Name="wallet" Size="12" Class="text-blue" />
+                                        <span>Presupuesto: $@FormatMoney(clientBudget)</span>
+                                    </span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="job-card__rating job-card__rating--verified">
+                                    <Icon Name="wallet" Size="12" Class="text-blue" />
+                                    <span>@BudgetText</span>
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_actionError))
+                {
+                    <div class="inline-state inline-state--error inline-state--compact" role="alert">
+                        <span>@_actionError</span>
+                    </div>
+                }
+
+                @if (_tracking.Status == "Cancelled")
+                {
+                    <div class="note">El servicio fue cancelado.</div>
+                    <a class="btn btn--soft btn--block" href="@BackHref">
+                        <Icon Name="arrow-left" Size="16" />
+                        <span>@(IsClient ? "Volver a mis solicitudes" : "Volver al panel")</span>
+                    </a>
+                }
+                else if (IsClient)
+                {
+                    @if (_tracking.Status == "Completed")
+                    {
+                        <a class="btn btn--primary btn--block btn--lg" href="@($"/cliente/calificar?requestId={RequestId}")">
+                            <Icon Name="star" Size="16" />
+                            <span>Calificar servicio</span>
+                        </a>
+                    }
+                    <a class="btn btn--ghost btn--block" href="@($"/solicitud/{RequestId}")">
+                        <Icon Name="eye" Size="16" />
+                        <span>Ver detalle de la solicitud</span>
+                    </a>
+                }
+                else
+                {
+                    @if (_tracking.Status == "Completed")
+                    {
+                        <div class="note">
+                            <strong>Trabajo finalizado.</strong> El cliente podrá calificar tu servicio.
+                        </div>
+                        <a class="btn btn--soft btn--block" href="/panel-tecnico">
+                            <Icon Name="arrow-left" Size="16" />
+                            <span>Volver al panel</span>
+                        </a>
+                    }
+                    else if (NextStatus is not null)
+                    {
+                        <button type="button"
+                                class="btn @(NextStatus == "Completed" ? "btn--success" : "btn--primary") btn--block"
+                                disabled="@_actionBusy"
+                                @onclick="AdvanceStatusAsync">
+                            <Icon Name="check-circle" Size="16" />
+                            <span>@(_actionBusy ? "Procesando..." : NextActionLabel)</span>
+                        </button>
+                        <button type="button" class="btn btn--soft btn--block"
+                                disabled="@(_actionBusy || _sharingLocation)"
+                                @onclick="ShareLocationAsync">
+                            <Icon Name="navigation" Size="16" />
+                            <span>@(_sharingLocation ? "Obteniendo ubicación..." : "Compartir mi ubicación")</span>
+                        </button>
+                        @if (!string.IsNullOrWhiteSpace(_locationMessage))
+                        {
+                            <div class="inline-state inline-state--compact" role="status">@_locationMessage</div>
+                        }
                     }
                     else
                     {
-                        <span class="job-card__rating job-card__rating--verified">
-                            <Icon Name="badge-check" Size="12" Class="text-blue" />
-                            <span>Cliente verificado • $@request.Budget</span>
-                        </span>
+                        <div class="note">El servicio aún no está listo para iniciar el seguimiento.</div>
                     }
-                </div>
+                }
             </div>
-            <div class="job-card__actions">
-                <a class="job-card__action job-card__action--blue" href="@chatHref" aria-label="Abrir chat">
-                    <Icon Name="message-square" Size="16" />
-                </a>
-                <button type="button" class="job-card__action" @onclick="Call" aria-label="Llamar">
-                    <Icon Name="phone" Size="16" />
-                </button>
+        </div>
+    }
+}
+else
+{
+    <div class="screen tracking">
+        <div id="tracking-map" class="map-bg" role="application" aria-label="Mapa de seguimiento del técnico">
+            <p id="tracking-map-status" class="tracking-map__status" role="status" aria-live="polite">
+                @(_mapInitializationFailed ? "No se pudo iniciar el mapa. Vuelve a abrir el seguimiento." : "Cargando mapa…")
+            </p>
+        </div>
+
+        <div class="tracking__top">
+            <div class="tracking__info">
+                <div>
+                    <p class="tracking__time-label">Tiempo estimado</p>
+                    <p class="tracking__time">
+                        <span id="tracking-route-duration" class="tracking-route-duration">4 min</span>
+                        <span id="tracking-route-distance">(850 m)</span>
+                    </p>
+                </div>
+                <span class="pill pill--green">@steps[currentStep]</span>
             </div>
         </div>
 
-        <button type="button" class="btn btn--success btn--block" @onclick="Finish">
-            <Icon Name="check-circle" Size="16" />
-            <span>@(isClient ? "Confirmar finalización del servicio" : "Marcar trabajo como finalizado")</span>
-        </button>
+        <div class="tracking__bottom">
+            <div>
+                <div class="stepper-head">
+                    <span class="stepper-head__label">Progreso del servicio</span>
+                </div>
+                <div class="stepper">
+                    @for (var i = 0; i < steps.Length; i++)
+                    {
+                        var index = i;
+                        var done = index <= currentStep;
+                        <button type="button"
+                                class="step @(done ? "step--done" : "") @(index == steps.Length - 1 ? "step--final" : "")"
+                                @onclick="() => SetStep(index)">
+                            <span class="step__bar"></span>
+                            <span class="step__label">@steps[index]</span>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="job-card">
+                <div class="job-card__info">
+                    <img class="avatar avatar--md"
+                         src="@(isClient ? Session.CurrentTechnician.Avatar : Session.GetRequest(Session.TrackingRequestId).ClientAvatar)"
+                         alt="@(isClient ? "Técnico" : "Cliente")" />
+                    <div>
+                        <p class="job-card__name">@(isClient ? Session.CurrentTechnician.Name : Session.GetRequest(Session.TrackingRequestId).ClientName)</p>
+                        <p class="job-card__sub">Laptop Dell • Diagnóstico a domicilio</p>
+                        @if (isClient)
+                        {
+                            <span class="job-card__rating">
+                                <Icon Name="star" Size="10" Fill="true" />
+                                <span>4.9 (142 servicios)</span>
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="job-card__rating job-card__rating--verified">
+                                <Icon Name="badge-check" Size="12" Class="text-blue" />
+                                <span>Cliente verificado • $@Session.GetRequest(Session.TrackingRequestId).Budget</span>
+                            </span>
+                        }
+                    </div>
+                </div>
+                <div class="job-card__actions">
+                    <a class="job-card__action job-card__action--blue" href="@(isClient ? "/cliente/mensajes" : "/mensajes")" aria-label="Abrir chat">
+                        <Icon Name="message-square" Size="16" />
+                    </a>
+                    <button type="button" class="job-card__action" @onclick="Call" aria-label="Llamar">
+                        <Icon Name="phone" Size="16" />
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn--success btn--block" @onclick="Finish">
+                <Icon Name="check-circle" Size="16" />
+                <span>@(isClient ? "Confirmar finalización del servicio" : "Marcar trabajo como finalizado")</span>
+            </button>
+        </div>
     </div>
-</div>
+}
 
 @code {
     [Parameter] public string Mode { get; set; } = "tech";
 
+    [Parameter] public Guid? RequestId { get; set; }
+
+    private static readonly string[] Steps = ["Solicitado", "Aceptado", "En camino", "En atención", "Finalizado"];
+
     private bool IsClient => Mode == "client";
+
+    private bool IsApiMode => Auth.IsAuthenticated;
+
     private bool _mapInitializationFailed;
+    private string? _initializedMapKey;
+
+    private RequestDetailDto? _detail;
+    private ServiceTrackingDto? _tracking;
+    private TechnicianProfileDto? _techProfile;
+    private Guid? _loadedRequestId;
+    private bool _isLoading;
+    private bool _canRetry;
+    private string? _loadError;
+    private string? _actionError;
+    private string? _locationMessage;
+    private bool _actionBusy;
+    private bool _sharingLocation;
+    private bool _refreshing;
+
+    private string BackHref => IsClient ? "/cliente" : "/panel-tecnico";
+
+    private bool CanShowMap =>
+        IsApiMode &&
+        _detail?.Latitude is not null && _detail.Longitude is not null &&
+        _tracking?.Latitude is not null && _tracking.Longitude is not null;
+
+    private string MapUnavailableMessage
+    {
+        get
+        {
+            if (!IsClient)
+                return "Comparte tu ubicación para ver el mapa de seguimiento.";
+            return _tracking?.Latitude is null || _tracking.Longitude is null
+                ? "El técnico aún no ha compartido su ubicación."
+                : "Aún no hay coordenadas del domicilio para mostrar el mapa.";
+        }
+    }
+
+    private int CurrentStep => _tracking?.Status switch
+    {
+        "Requested" => 0,
+        "Accepted" => 1,
+        "OnTheWay" => 2,
+        "InProgress" => 3,
+        "Completed" => 4,
+        _ => 0
+    };
+
+    private string? NextStatus => _tracking?.Status switch
+    {
+        "Accepted" => "OnTheWay",
+        "OnTheWay" => "InProgress",
+        "InProgress" => "Completed",
+        _ => null
+    };
+
+    private string NextActionLabel => NextStatus switch
+    {
+        "OnTheWay" => "Estoy en camino",
+        "InProgress" => "Iniciar servicio",
+        "Completed" => "Marcar trabajo como finalizado",
+        _ => "Continuar"
+    };
+
+    private string StatusPillClass => _tracking?.Status switch
+    {
+        "Completed" or "InProgress" => "pill--green",
+        _ => "pill--blue"
+    };
+
+    private string UpdatedLabel => _tracking?.UpdatedAt is { } updated
+        ? $"Actualizado {updated.ToLocalTime():dd/MM HH:mm}"
+        : "Sin ubicación compartida";
+
+    private string JobName => IsClient
+        ? (_techProfile?.FullName ?? "Técnico asignado")
+        : (_detail?.Address ?? "Cliente del servicio");
+
+    private string BudgetText => _detail?.EstimatedBudget is { } budget
+        ? $"Presupuesto: ${FormatMoney(budget)}"
+        : "Sin presupuesto definido";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!IsApiMode)
+            return;
+
+        if (RequestId is not { } requestId)
+        {
+            _detail = null;
+            _tracking = null;
+            _loadedRequestId = null;
+            _loadError = "No se indicó una solicitud para seguir.";
+            _canRetry = false;
+            _isLoading = false;
+            return;
+        }
+
+        var userIsTechnician = Auth.User is { } user && AuthService.IsTechnicianRole(user);
+        if ((IsClient && userIsTechnician) || (!IsClient && !userIsTechnician))
+        {
+            _detail = null;
+            _tracking = null;
+            _loadedRequestId = null;
+            _loadError = IsClient
+                ? "Esta vista de seguimiento es para cuentas de cliente."
+                : "Esta vista de seguimiento es para cuentas de técnico.";
+            _canRetry = false;
+            _isLoading = false;
+            return;
+        }
+
+        if (_loadedRequestId == requestId && _detail is not null)
+            return;
+
+        await LoadApiAsync(requestId);
+    }
+
+    private async Task LoadApiAsync(Guid requestId)
+    {
+        _isLoading = true;
+        _loadError = null;
+        _canRetry = false;
+        _actionError = null;
+        _locationMessage = null;
+        _techProfile = null;
+        _mapInitializationFailed = false;
+        _initializedMapKey = null;
+
+        try
+        {
+            var detailTask = ClientRequests.GetDetailAsync(requestId);
+            var trackingTask = TechnicianRequests.GetTrackingAsync(requestId);
+            await Task.WhenAll(detailTask, trackingTask);
+            _detail = detailTask.Result;
+            _tracking = trackingTask.Result;
+            _loadedRequestId = requestId;
+
+            if (IsClient && _detail.AssignedTechnicianId is { } technicianId)
+            {
+                try
+                {
+                    _techProfile = await Marketplace.GetTechnicianProfileAsync(technicianId);
+                }
+                catch (ApiException)
+                {
+                    _techProfile = null;
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    _techProfile = null;
+                }
+            }
+        }
+        catch (ApiException ex)
+        {
+            _detail = null;
+            _tracking = null;
+            _loadedRequestId = null;
+            _canRetry = ex.StatusCode is not (403 or 404);
+            _loadError = ex.StatusCode switch
+            {
+                403 => "Tu cuenta no tiene permiso para ver este seguimiento.",
+                404 => "No se encontró el servicio o no tienes acceso a su seguimiento.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo cargar el seguimiento.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _detail = null;
+            _tracking = null;
+            _loadedRequestId = null;
+            _canRetry = true;
+            _loadError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task RetryApiAsync() => RequestId is { } requestId ? LoadApiAsync(requestId) : Task.CompletedTask;
+
+    private async Task RefreshTrackingAsync()
+    {
+        if (_refreshing || RequestId is not { } requestId || _tracking is null)
+            return;
+
+        _refreshing = true;
+        _actionError = null;
+        try
+        {
+            _tracking = await TechnicianRequests.GetTrackingAsync(requestId);
+        }
+        catch (ApiException ex)
+        {
+            _actionError = MarketplaceReadService.DescribeError(ex, "No se pudo actualizar el seguimiento.");
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _actionError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+    }
+
+    private async Task AdvanceStatusAsync()
+    {
+        if (_actionBusy || RequestId is not { } requestId || NextStatus is not { } nextStatus)
+            return;
+
+        _actionBusy = true;
+        _actionError = null;
+        _locationMessage = null;
+        try
+        {
+            _tracking = await TechnicianRequests.UpdateStatusAsync(requestId, nextStatus);
+            Toast.Show(nextStatus switch
+            {
+                "OnTheWay" => "Estado actualizado: en camino.",
+                "InProgress" => "Estado actualizado: servicio iniciado.",
+                "Completed" => "Trabajo finalizado.",
+                _ => "Estado actualizado."
+            });
+
+            if (nextStatus == "Completed")
+            {
+                Dialogs.Show(new CenterDialogOptions
+                {
+                    Title = "¡Trabajo finalizado!",
+                    Subtitle = "El cliente podrá calificar tu servicio.",
+                    ButtonText = "Volver al panel",
+                    AutoCloseMs = 2200,
+                    OnDone = () =>
+                    {
+                        Nav.NavigateTo("/panel-tecnico");
+                        return Task.CompletedTask;
+                    }
+                });
+            }
+        }
+        catch (ApiException ex)
+        {
+            _actionError = ex.Code switch
+            {
+                "invalid_status_transition" => "El estado del servicio ya cambió. Actualiza el seguimiento.",
+                "request_state_changed" => "El estado cambió por otra actualización. Vuelve a intentarlo.",
+                "request_not_found" => "El servicio ya no está asignado a tu cuenta.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo actualizar el estado del servicio.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _actionError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _actionBusy = false;
+        }
+    }
+
+    private async Task ShareLocationAsync()
+    {
+        if (_actionBusy || _sharingLocation || RequestId is not { } requestId)
+            return;
+
+        _sharingLocation = true;
+        _actionError = null;
+        _locationMessage = null;
+        try
+        {
+            var location = await DeviceLocation.GetCurrentLocationAsync();
+            if (!location.Success)
+            {
+                _actionError = location.Error ?? "No se pudo obtener tu ubicación.";
+                return;
+            }
+
+            _tracking = await TechnicianRequests.UpdateLocationAsync(requestId, location.Latitude, location.Longitude);
+            _locationMessage = "Ubicación compartida con el cliente.";
+            Toast.Show("Ubicación actualizada.");
+        }
+        catch (ApiException ex)
+        {
+            _actionError = ex.Code switch
+            {
+                "request_not_found" => "El servicio ya no está asignado a tu cuenta.",
+                "tracking_unavailable" => "No se puede compartir ubicación en el estado actual del servicio.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo compartir tu ubicación.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _actionError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _sharingLocation = false;
+        }
+    }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "Requested" => "Solicitado",
+        "Accepted" => "Aceptado",
+        "OnTheWay" => "En camino",
+        "InProgress" => "En atención",
+        "Completed" => "Finalizado",
+        "Cancelled" => "Cancelado",
+        _ => status
+    };
+
+    private static string FormatMoney(decimal value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+            return "T";
+        if (parts.Length == 1)
+            return char.ToUpperInvariant(parts[0][0]).ToString();
+        return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (IsApiMode)
+        {
+            await TryInitializeApiMapAsync();
+            return;
+        }
+
         if (!firstRender)
         {
             return;
@@ -123,6 +654,41 @@
         {
             Console.Error.WriteLine($"No se pudo inicializar el mapa de seguimiento: {exception.Message}");
             _mapInitializationFailed = true;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task TryInitializeApiMapAsync()
+    {
+        if (!CanShowMap || _mapInitializationFailed)
+            return;
+
+        if (_detail?.Latitude is not { } clientLat || _detail.Longitude is not { } clientLon ||
+            _tracking?.Latitude is not { } techLat || _tracking.Longitude is not { } techLon)
+            return;
+
+        var key = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{clientLat:R},{clientLon:R},{techLat:R},{techLon:R},{IsClient}");
+        if (_initializedMapKey == key)
+            return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("tecniGo.initTrackingMap", "tracking-map", new
+            {
+                IsClient,
+                ClientLocation = new { Latitude = clientLat, Longitude = clientLon },
+                TechnicianLocation = new { Latitude = techLat, Longitude = techLon },
+                ClientLabel = IsClient ? "Tu domicilio" : "Domicilio del cliente",
+                TechnicianLabel = IsClient ? JobName : "Tu ubicación"
+            });
+            _initializedMapKey = key;
+        }
+        catch (JSException exception)
+        {
+            Console.Error.WriteLine($"No se pudo inicializar el mapa de seguimiento: {exception.Message}");
+            _mapInitializationFailed = true;
+            _initializedMapKey = key;
             await InvokeAsync(StateHasChanged);
         }
     }

@@ -40,6 +40,8 @@ namespace TekniTek.AppBlazor
             builder.Services.AddSingleton<CategoryService>();
             builder.Services.AddSingleton<MarketplaceReadService>();
             builder.Services.AddSingleton<ClientRequestService>();
+            builder.Services.AddSingleton<TechnicianRequestService>();
+            builder.Services.AddSingleton<DeviceLocationService>();
             builder.Services.AddSingleton<AuthService>();
 
 #if DEBUG

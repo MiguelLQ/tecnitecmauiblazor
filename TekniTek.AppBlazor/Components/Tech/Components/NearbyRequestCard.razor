@@ -1,0 +1,66 @@
+@inject NavigationManager Nav
+
+<article class="request-card">
+    <div class="request-card__main">
+        <div class="request-card__body">
+            <div class="request-card__meta">
+                <span class="chip chip--blue">@Request.CategoryName</span>
+                <span class="request-card__price">@BudgetLabel</span>
+            </div>
+            <h3 class="request-card__title">@Request.Title</h3>
+            <p class="request-card__desc">@Request.Description</p>
+        </div>
+    </div>
+
+    <div class="request-card__foot">
+        <span class="request-card__place">
+            <Icon Name="map-pin" Size="14" Class="text-blue" />
+            <span>@DistanceLabel</span>
+        </span>
+        <span class="request-card__date">@FormatDate(Request.ScheduledAt)</span>
+    </div>
+
+    <div class="request-card__actions">
+        <button type="button" class="btn btn--soft btn--sm" @onclick="Open">
+            <Icon Name="eye" Size="14" />
+            Ver solicitud
+        </button>
+        @if (Applied)
+        {
+            <span class="btn btn--success btn--sm request-card__applied" role="status">
+                <Icon Name="check" Size="14" />
+                <span>Enviada</span>
+            </span>
+        }
+        else
+        {
+            <button type="button" class="btn btn--primary btn--sm" @onclick="Apply">
+                <Icon Name="send" Size="14" />
+                <span>Postularme</span>
+            </button>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public NearbyRequestDto Request { get; set; } = default!;
+
+    [Parameter] public bool Applied { get; set; }
+
+    [Parameter] public EventCallback<NearbyRequestDto> OnApply { get; set; }
+
+    private string BudgetLabel => Request.EstimatedBudget is { } value
+        ? $"${value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}"
+        : "Sin presupuesto";
+
+    private string DistanceLabel => Request.DistanceKm < 1
+        ? $"{Math.Max(1, (int)Math.Round(Request.DistanceKm * 1000))} m"
+        : $"{Request.DistanceKm.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} km";
+
+    private static string FormatDate(DateTimeOffset value) =>
+        value.ToLocalTime().ToString("dd/MM HH:mm");
+
+    private void Open() => Nav.NavigateTo($"/solicitud/{Request.RequestId}");
+
+    private Task Apply() => Applied ? Task.CompletedTask : OnApply.InvokeAsync(Request);
+}

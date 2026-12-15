@@ -1,0 +1,39 @@
+namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
+
+// Espejo local de los contratos HTTP del técnico. El frontend no referencia TekniTek.Api.
+public sealed record NearbyRequestDto(
+    Guid RequestId,
+    int CategoryId,
+    string CategoryName,
+    string Title,
+    string Description,
+    decimal? EstimatedBudget,
+    DateTimeOffset ScheduledAt,
+    double DistanceKm,
+    DateTimeOffset CreatedAt);
+
+public sealed record NearbyRequestsDto(
+    IReadOnlyList<NearbyRequestDto> Items,
+    int Count);
+
+public sealed record SubmitProposalRequestDto(
+    decimal OfferedPrice,
+    string Message,
+    int EstimatedArrivalMinutes);
+
+public sealed record SubmitProposalResponseDto(
+    Guid ProposalId,
+    Guid RequestId,
+    string Status,
+    DateTimeOffset CreatedAt);
+
+public sealed record ServiceTrackingDto(
+    Guid RequestId,
+    string Status,
+    double? Latitude,
+    double? Longitude,
+    DateTimeOffset? UpdatedAt);
+
+public sealed record UpdateServiceStatusRequestDto(string Status);
+
+public sealed record UpdateLocationRequestDto(double Latitude, double Longitude);

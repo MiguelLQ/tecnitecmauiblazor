@@ -1,4 +1,14 @@
 @inject CenterDialogService Dialogs
+@inject TechnicianRequestService TechnicianRequests
+
+@{
+    var isApi = ApiRequestId.HasValue;
+    var category = isApi ? CategoryName : Request?.Category;
+    var title = isApi ? RequestTitle : Request?.Title;
+    var budget = isApi ? EstimatedBudget : (Request is null ? null : (decimal?)Request.Budget);
+    var distance = isApi ? DistanceLabel : Request?.Distance;
+    var alreadySent = isApi ? _submitted : Request?.Applied == true;
+}
 
 <div class="modal-backdrop" @onclick="Close">
     <div class="modal-sheet" @onclick:stopPropagation="true">
@@ -10,36 +20,89 @@
         </div>
 
         <div class="proposal-summary">
-            <p class="eyebrow">@Request.Category</p>
-            <p class="proposal-summary__title">@Request.Title</p>
+            <p class="eyebrow">@category</p>
+            <p class="proposal-summary__title">@title</p>
             <p class="proposal-summary__meta">
-                Presupuesto del cliente: <strong>$@Request.Budget</strong> • Distancia: <strong>@Request.Distance</strong>
+                Presupuesto del cliente: <strong>@(budget is { } value ? $"${value:0.##}" : "Sin presupuesto definido")</strong>
+                @if (!string.IsNullOrWhiteSpace(distance))
+                {
+                    <span> • Distancia: <strong>@distance</strong></span>
+                }
             </p>
         </div>
 
-        <label class="label" for="proposal-price">Tu tarifa propuesta ($ USD)</label>
-        <input id="proposal-price" type="number" class="field" @bind="_price" />
+        @if (isApi)
+        {
+            <label class="label" for="proposal-price">Tu tarifa propuesta ($ USD)</label>
+            <input id="proposal-price" type="number" min="0.01" step="0.01" class="field" @bind="_apiPrice" disabled="@_busy" />
 
-        <label class="label" for="proposal-message">Mensaje al cliente</label>
-        <textarea id="proposal-message" class="field" rows="3" @bind="_message"></textarea>
+            <label class="label" for="proposal-message">Mensaje al cliente</label>
+            <textarea id="proposal-message" class="field" rows="3" maxlength="1000" @bind="_apiMessage" disabled="@_busy"></textarea>
 
-        <button type="button" class="btn btn--primary btn--block" @onclick="Confirm" disabled="@Request.Applied">
-            <Icon Name="send" Size="16" />
-            <span>Confirmar y enviar propuesta</span>
-        </button>
+            <label class="label" for="proposal-arrival">Tiempo estimado de llegada (minutos)</label>
+            <input id="proposal-arrival" type="number" min="1" max="10080" class="field" @bind="_apiArrivalMinutes" disabled="@_busy" />
+
+            @if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <div class="inline-state inline-state--error inline-state--compact" role="alert">
+                    <span>@_error</span>
+                </div>
+            }
+
+            <button type="button" class="btn btn--primary btn--block" @onclick="ConfirmApiAsync" disabled="@(_busy || _submitted)">
+                <Icon Name="send" Size="16" />
+                <span>@(_busy ? "Enviando..." : _submitted ? "Propuesta enviada" : "Confirmar y enviar propuesta")</span>
+            </button>
+        }
+        else
+        {
+            <label class="label" for="proposal-price">Tu tarifa propuesta ($ USD)</label>
+            <input id="proposal-price" type="number" class="field" @bind="_price" />
+
+            <label class="label" for="proposal-message">Mensaje al cliente</label>
+            <textarea id="proposal-message" class="field" rows="3" @bind="_message"></textarea>
+
+            <button type="button" class="btn btn--primary btn--block" @onclick="Confirm" disabled="@alreadySent">
+                <Icon Name="send" Size="16" />
+                <span>Confirmar y enviar propuesta</span>
+            </button>
+        }
     </div>
 </div>
 
 @code {
-    [Parameter, EditorRequired] public ServiceRequest Request { get; set; } = default!;
+    [Parameter] public ServiceRequest? Request { get; set; }
+
+    [Parameter] public Guid? ApiRequestId { get; set; }
+    [Parameter] public string? CategoryName { get; set; }
+    [Parameter] public string? RequestTitle { get; set; }
+    [Parameter] public decimal? EstimatedBudget { get; set; }
+    [Parameter] public string? DistanceLabel { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<Guid> OnSubmitted { get; set; }
 
     private int _price;
     private string _message = string.Empty;
+    private decimal _apiPrice;
+    private string _apiMessage = string.Empty;
+    private int _apiArrivalMinutes = 30;
+    private bool _busy;
+    private bool _submitted;
+    private string? _error;
 
     protected override void OnInitialized()
     {
+        if (ApiRequestId.HasValue)
+        {
+            _apiPrice = EstimatedBudget ?? 0m;
+            _apiMessage = $"Hola, cuento con experiencia y herramientas para resolver este problema en el horario solicitado.";
+            return;
+        }
+
+        if (Request is null)
+            return;
+
         _price = Request.Budget;
         _message = $"Hola {Request.ClientName.Split(' ')[0]}, cuento con experiencia y herramientas para resolver este problema hoy mismo en el horario solicitado.";
     }
@@ -48,6 +111,9 @@
 
     private async Task Confirm()
     {
+        if (Request is null)
+            return;
+
         if (Request.Applied)
         {
             await OnClose.InvokeAsync();
@@ -63,5 +129,74 @@
             Subtitle = "El cliente recibió tu propuesta y podrá responderte por el chat.",
             ButtonText = "Continuar"
         });
+    }
+
+    private async Task ConfirmApiAsync()
+    {
+        if (_busy || _submitted || ApiRequestId is not { } requestId)
+            return;
+
+        _error = null;
+        if (_apiPrice <= 0 || _apiPrice > 9999999999.99m)
+        {
+            _error = "Ingresa una tarifa válida mayor a 0.";
+            return;
+        }
+
+        var message = _apiMessage.Trim();
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            _error = "Escribe un mensaje para el cliente.";
+            return;
+        }
+
+        if (message.Length > 1000)
+        {
+            _error = "El mensaje no puede superar los 1000 caracteres.";
+            return;
+        }
+
+        if (_apiArrivalMinutes < 1 || _apiArrivalMinutes > 10080)
+        {
+            _error = "El tiempo estimado de llegada debe estar entre 1 y 10080 minutos.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await TechnicianRequests.SubmitProposalAsync(
+                requestId,
+                new SubmitProposalRequestDto(_apiPrice, message, _apiArrivalMinutes));
+            _submitted = true;
+            await OnSubmitted.InvokeAsync(requestId);
+            await OnClose.InvokeAsync();
+            Dialogs.Show(new CenterDialogOptions
+            {
+                Title = "¡Propuesta enviada!",
+                Subtitle = "El cliente recibió tu propuesta y podrá responderte por el chat.",
+                ButtonText = "Continuar"
+            });
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Code switch
+            {
+                "request_not_found" => "La solicitud ya no existe.",
+                "request_closed" => "La solicitud ya no está disponible para recibir propuestas.",
+                "technician_not_eligible" => "Debes estar disponible y servir esta categoría para postularte.",
+                "proposal_already_submitted" => "Ya enviaste una propuesta para esta solicitud.",
+                "validation_failed" => "Revisa los datos de la propuesta: tarifa, mensaje y tiempo de llegada.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo enviar la propuesta.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 }

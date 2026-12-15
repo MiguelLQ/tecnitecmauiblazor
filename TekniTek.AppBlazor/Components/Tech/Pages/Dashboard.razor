@@ -5,6 +5,8 @@
 @inject CategoryService Categories
 @inject AuthSession Auth
 @inject MarketplaceReadService Marketplace
+@inject TechnicianRequestService TechnicianRequests
+@inject DeviceLocationService DeviceLocation
 @inject ToastService Toast
 
 <PageTitle>TecniGo — Panel del Técnico</PageTitle>
@@ -134,17 +136,46 @@
                         <h2 class="section-title">Nuevas Oportunidades</h2>
                         <p class="section-sub">Coinciden con tu zona y especialidades</p>
                     </div>
-                    @if (!IsApiMode)
-                    {
-                        <a class="section-link" href="/oportunidades">
-                            Ver todas (@Session.Requests.Count) <Icon Name="chevron-right" Size="14" />
-                        </a>
-                    }
+                    <a class="section-link" href="/oportunidades">
+                        Ver todas (@(IsApiMode ? _nearby.Count : Session.Requests.Count)) <Icon Name="chevron-right" Size="14" />
+                    </a>
                 </div>
 
                 @if (IsApiMode)
                 {
-                    <p class="empty-state">Aún no se muestran oportunidades desde el servidor. La búsqueda de solicitudes cercanas se conectará en una siguiente fase.</p>
+                    @if (!IsAvailable)
+                    {
+                        <p class="empty-state">Tu disponibilidad está pausada. Actívala para recibir solicitudes cercanas.</p>
+                    }
+                    else if (_nearbyLoading)
+                    {
+                        <div class="inline-state inline-state--compact" role="status">Buscando solicitudes cercanas...</div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(_nearbyError))
+                    {
+                        <div class="inline-state inline-state--compact inline-state--error" role="alert">
+                            <span>@_nearbyError</span>
+                            @if (_nearbyCanRetry)
+                            {
+                                <button type="button" class="inline-state__retry" @onclick="RetryNearbyAsync">Reintentar</button>
+                            }
+                        </div>
+                    }
+                    else if (_nearby.Count == 0)
+                    {
+                        <p class="empty-state">No hay solicitudes cercanas que coincidan con tus especialidades por ahora.</p>
+                    }
+                    else
+                    {
+                        <div class="list-stack">
+                            @foreach (var request in _nearby.Take(2))
+                            {
+                                <NearbyRequestCard Request="request"
+                                                   Applied="_submittedNearby.Contains(request.RequestId)"
+                                                   OnApply="OpenApiProposal" />
+                            }
+                        </div>
+                    }
                 }
                 else
                 {
@@ -163,6 +194,17 @@
 @if (_proposal != null)
 {
     <ProposalModal Request="_proposal" OnClose="CloseProposal" />
+}
+
+@if (_nearbyProposal != null)
+{
+    <ProposalModal ApiRequestId="_nearbyProposal.RequestId"
+                   CategoryName="_nearbyProposal.CategoryName"
+                   RequestTitle="_nearbyProposal.Title"
+                   EstimatedBudget="_nearbyProposal.EstimatedBudget"
+                   DistanceLabel="@DistanceLabel(_nearbyProposal.DistanceKm)"
+                   OnClose="CloseApiProposal"
+                   OnSubmitted="HandleNearbySubmitted" />
 }
 
 @if (_showSpecialties)
@@ -216,6 +258,12 @@
 
 @code {
     private ServiceRequest? _proposal;
+    private NearbyRequestDto? _nearbyProposal;
+    private readonly HashSet<Guid> _submittedNearby = new();
+    private IReadOnlyList<NearbyRequestDto> _nearby = [];
+    private bool _nearbyLoading;
+    private bool _nearbyCanRetry;
+    private string? _nearbyError;
     private bool _showSpecialties;
     private bool _isLoading;
     private bool _isUpdatingAvailability;
@@ -264,7 +312,11 @@
         Categories.Changed += HandleCategoriesChanged;
         await Categories.EnsureLoadedAsync();
         if (IsApiMode)
+        {
             await LoadDashboardAsync();
+            if (_dashboard?.IsAvailable == true)
+                await LoadNearbyAsync();
+        }
     }
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
@@ -303,6 +355,64 @@
 
     private Task RetryDashboard() => LoadDashboardAsync();
 
+    private async Task LoadNearbyAsync()
+    {
+        if (_dashboard is null)
+            return;
+
+        _nearbyLoading = true;
+        _nearbyError = null;
+        _nearbyCanRetry = false;
+        try
+        {
+            var location = await DeviceLocation.GetCurrentLocationAsync();
+            if (!location.Success)
+            {
+                _nearby = [];
+                _nearbyError = location.Error ?? "No se pudo obtener tu ubicación.";
+                _nearbyCanRetry = true;
+                return;
+            }
+
+            var radius = Math.Clamp((double)_dashboard.CoverageRadiusKm, 0.1, 100);
+            var result = await TechnicianRequests.GetNearbyRequestsAsync(location.Latitude, location.Longitude, radius);
+            _nearby = result.Items;
+        }
+        catch (ApiException ex)
+        {
+            _nearby = [];
+            _nearbyCanRetry = ex.Code is not ("technician_unavailable" or "technician_not_found");
+            _nearbyError = ex.Code switch
+            {
+                "technician_unavailable" => "Tu disponibilidad está pausada.",
+                "technician_not_found" => "Tu perfil técnico aún no tiene especialidades configuradas.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudieron cargar las oportunidades cercanas.")
+            };
+        }
+        catch (JsonException)
+        {
+            _nearby = [];
+            _nearbyCanRetry = true;
+            _nearbyError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _nearbyLoading = false;
+        }
+    }
+
+    private Task RetryNearbyAsync() => LoadNearbyAsync();
+
+    private void OpenApiProposal(NearbyRequestDto request) => _nearbyProposal = request;
+
+    private void CloseApiProposal() => _nearbyProposal = null;
+
+    private void HandleNearbySubmitted(Guid requestId) => _submittedNearby.Add(requestId);
+
+    private static string DistanceLabel(double distanceKm) => distanceKm < 1
+        ? $"{Math.Max(1, (int)Math.Round(distanceKm * 1000))} m"
+        : $"{distanceKm.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} km";
+
     private async Task ToggleAvailability()
     {
         if (_isUpdatingAvailability)
@@ -325,6 +435,15 @@
             _dashboard = _dashboard with { IsAvailable = updated.IsAvailable };
             Session.IsAvailable = updated.IsAvailable;
             Toast.Show(updated.IsAvailable ? "Disponibilidad activada." : "Disponibilidad pausada.");
+            if (updated.IsAvailable)
+            {
+                await LoadNearbyAsync();
+            }
+            else
+            {
+                _nearby = [];
+                _nearbyError = null;
+            }
         }
         catch (ApiException ex)
         {

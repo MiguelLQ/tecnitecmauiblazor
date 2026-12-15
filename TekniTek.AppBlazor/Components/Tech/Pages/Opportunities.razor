@@ -2,17 +2,24 @@
 @implements IDisposable
 @inject TechSession Session
 @inject CategoryService Categories
+@inject AuthSession Auth
+@inject TechnicianRequestService TechnicianRequests
+@inject DeviceLocationService DeviceLocation
 
 <PageTitle>TecniGo — Solicitudes disponibles</PageTitle>
+
+@{
+    var totalCount = IsApiMode ? FilteredNearby.Count() : Filtered.Count();
+}
 
 <div class="screen opps">
     <header class="page-head">
         <div class="page-head__row">
             <div class="page-head__titles">
                 <h1>Solicitudes Disponibles</h1>
-                <p>@Filtered.Count() trabajos encontrados cerca de ti</p>
+                <p>@totalCount trabajos encontrados cerca de ti</p>
             </div>
-            <span class="pill pill--green">En vivo</span>
+            <span class="pill pill--green">@(IsApiMode ? (_isLoading ? "Buscando" : "Cerca de ti") : "En vivo")</span>
         </div>
 
         <div class="filters">
@@ -51,7 +58,53 @@
     </header>
 
     <div class="opps-list">
-        @if (_isFiltering)
+        @if (IsApiMode)
+        {
+            @if (_isLoading)
+            {
+                @for (var index = 0; index < 3; index++)
+                {
+                    <div class="opps-skeleton-card" aria-hidden="true">
+                        <div class="opps-skeleton-card__top">
+                            <div class="opps-skeleton-card__photo skeleton-shimmer"></div>
+                            <div class="opps-skeleton-card__lines">
+                                <span class="opps-skeleton-card__line opps-skeleton-card__line--short skeleton-shimmer"></span>
+                                <span class="opps-skeleton-card__line opps-skeleton-card__line--long skeleton-shimmer"></span>
+                                <span class="opps-skeleton-card__line opps-skeleton-card__line--medium skeleton-shimmer"></span>
+                            </div>
+                        </div>
+                        <div class="opps-skeleton-card__actions">
+                            <span class="opps-skeleton-card__button skeleton-shimmer"></span>
+                            <span class="opps-skeleton-card__button skeleton-shimmer"></span>
+                        </div>
+                    </div>
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_error</span>
+                    @if (_canRetry)
+                    {
+                        <button type="button" class="inline-state__retry" @onclick="RetryAsync">Reintentar</button>
+                    }
+                </div>
+            }
+            else if (!FilteredNearby.Any())
+            {
+                <p class="empty-state">No encontramos solicitudes cercanas con esos filtros. Prueba ampliando la distancia o revisando tu disponibilidad y especialidades.</p>
+            }
+            else
+            {
+                @foreach (var request in FilteredNearby)
+                {
+                    <NearbyRequestCard Request="request"
+                                       Applied="_submitted.Contains(request.RequestId)"
+                                       OnApply="OpenApiProposal" />
+                }
+            }
+        }
+        else if (_isFiltering)
         {
             @for (var index = 0; index < 3; index++)
             {
@@ -90,12 +143,27 @@
     <ProposalModal Request="_proposal" OnClose="CloseProposal" />
 }
 
+@if (_apiProposal != null)
+{
+    <ProposalModal ApiRequestId="_apiProposal.RequestId"
+                   CategoryName="_apiProposal.CategoryName"
+                   RequestTitle="_apiProposal.Title"
+                   EstimatedBudget="_apiProposal.EstimatedBudget"
+                   DistanceLabel="@DistanceLabel(_apiProposal.DistanceKm)"
+                   OnClose="CloseApiProposal"
+                   OnSubmitted="HandleProposalSubmitted" />
+}
+
 @code {
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
         await Categories.EnsureLoadedAsync();
+        if (IsApiMode)
+            await LoadNearbyAsync();
     }
+
+    private bool IsApiMode => Auth.IsAuthenticated;
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
 
@@ -108,19 +176,93 @@
     private bool _isFiltering;
     private CancellationTokenSource? _filterCancellation;
 
+    private NearbyRequestDto? _apiProposal;
+    private readonly HashSet<Guid> _submitted = new();
+    private IReadOnlyList<NearbyRequestDto> _nearby = [];
+    private bool _isLoading;
+    private bool _canRetry;
+    private string? _error;
+    private double _latitude;
+    private double _longitude;
+    private bool _hasLocation;
+
     private IEnumerable<ServiceRequest> Filtered => Session.Requests.Where(request =>
         (_category == "Todas" || request.Category == _category) &&
         request.DistanceNum <= _maxDistance &&
         request.Budget >= _minBudget);
 
+    private IEnumerable<NearbyRequestDto> FilteredNearby => _nearby.Where(request =>
+        (_category == "Todas" || string.Equals(request.CategoryName, _category, StringComparison.OrdinalIgnoreCase)) &&
+        request.DistanceKm <= _maxDistance &&
+        (request.EstimatedBudget ?? 0m) >= _minBudget);
+
+    private async Task LoadNearbyAsync()
+    {
+        _isLoading = true;
+        _error = null;
+        _canRetry = false;
+
+        try
+        {
+            if (!_hasLocation)
+            {
+                var location = await DeviceLocation.GetCurrentLocationAsync();
+                if (!location.Success)
+                {
+                    _nearby = [];
+                    _error = location.Error ?? "No se pudo obtener tu ubicación.";
+                    _canRetry = true;
+                    return;
+                }
+
+                _latitude = location.Latitude;
+                _longitude = location.Longitude;
+                _hasLocation = true;
+            }
+
+            var result = await TechnicianRequests.GetNearbyRequestsAsync(_latitude, _longitude, _maxDistance);
+            _nearby = result.Items;
+        }
+        catch (ApiException ex)
+        {
+            _nearby = [];
+            _canRetry = ex.Code is not ("technician_unavailable" or "technician_not_found");
+            _error = ex.Code switch
+            {
+                "technician_unavailable" => "Tu disponibilidad está pausada. Actívala en el panel para ver oportunidades cercanas.",
+                "technician_not_found" => "Tu perfil técnico aún no tiene especialidades configuradas.",
+                "validation_failed" => "Revisa el radio de búsqueda e inténtalo de nuevo.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudieron cargar las oportunidades cercanas.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _nearby = [];
+            _canRetry = true;
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task RetryAsync() => LoadNearbyAsync();
+
     private void OpenProposal(ServiceRequest request) => _proposal = request;
 
     private void CloseProposal() => _proposal = null;
 
+    private void OpenApiProposal(NearbyRequestDto request) => _apiProposal = request;
+
+    private void CloseApiProposal() => _apiProposal = null;
+
+    private void HandleProposalSubmitted(Guid requestId) => _submitted.Add(requestId);
+
     private Task ChangeCategory(ChangeEventArgs args)
     {
         _category = args.Value?.ToString() ?? "Todas";
-        return ShowFilteringSkeleton();
+        return IsApiMode ? Task.CompletedTask : ShowFilteringSkeleton();
     }
 
     private Task ChangeDistance(ChangeEventArgs args)
@@ -130,7 +272,7 @@
             _maxDistance = distance;
         }
 
-        return ShowFilteringSkeleton();
+        return IsApiMode ? LoadNearbyAsync() : ShowFilteringSkeleton();
     }
 
     private Task ChangeBudget(ChangeEventArgs args)
@@ -140,8 +282,12 @@
             _minBudget = budget;
         }
 
-        return ShowFilteringSkeleton();
+        return IsApiMode ? Task.CompletedTask : ShowFilteringSkeleton();
     }
+
+    private static string DistanceLabel(double distanceKm) => distanceKm < 1
+        ? $"{Math.Max(1, (int)Math.Round(distanceKm * 1000))} m"
+        : $"{distanceKm.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} km";
 
     private async Task ShowFilteringSkeleton()
     {
