@@ -1,7 +1,7 @@
 # Funcionalidad: dashboard de cliente
 
 ## Estado
-Interfaz y navegación implementadas; compilación Android aprobada. El contenido actual es demostrativo y la verificación visual en ejecución está pendiente de autorización para DevFlow.
+Especificación histórica del flujo, hoy implementado en el cliente único MAUI Blazor Hybrid (`tecnigoblazor/Components/Tech/Pages/ClientDashboard.razor`). El contenido actual es demostrativo y no consume la API; las referencias a `TekniTek.Fronted` y MVVM corresponden al cliente MAUI nativo retirado.
 
 ## Problema y actores
 Los clientes necesitan un resumen de sus solicitudes, categorías de soporte y técnicos destacados desde la pantalla principal de TekniTek.
@@ -29,7 +29,7 @@ Los clientes necesitan un resumen de sus solicitudes, categorías de soporte y t
 
 ## Contratos de API y datos
 - No se realizan llamadas a la API.
-- La ubicación, solicitud activa, categorías y técnicos se presentan como datos demostrativos definidos localmente en el modelo de vista.
+- La ubicación, solicitud activa, categorías y técnicos se presentan como datos demostrativos definidos localmente en `Components/Tech/Data/TechData.cs` y los servicios de sesión.
 - La integración de datos reales requiere un contrato independiente de dashboard de cliente.
 
 ## Reglas de negocio y tratamiento de errores
@@ -47,4 +47,4 @@ La pantalla no solicita ni almacena datos personales y no realiza solicitudes de
 ## Notas de implementación y trazabilidad
 | Criterio de aceptación | Implementación | Verificación |
 | --- | --- | --- |
-| 1-8 | `TekniTek.Fronted/Features/ClientDashboard/Views/ClientDashboardPage.xaml(.cs)`, `Features/ClientDashboard/ViewModels/ClientDashboardViewModel.cs`, `Features/Welcome/ViewModels/ProfileSelectionViewModel.cs`, `AppShell.xaml.cs` | Compilación Android aprobada; verificación visual en dispositivo pendiente de autorización para DevFlow. |
+| 1-8 | `tecnigoblazor/Components/Tech/Pages/ClientDashboard.razor`, `Components/Tech/Pages/RoleSelection.razor`, `Components/Tech/Data/TechData.cs`, `Components/Tech/Services/ClientSession.cs` | Implementado en MAUI Blazor Hybrid; verificación visual en dispositivo pendiente. |

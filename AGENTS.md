@@ -7,6 +7,7 @@ Solucion unificada TekniTek en `tecnigoblazor.slnx`:
 - `TekniTek.Api.Tests/` (xUnit; pruebas de esquema de persistencia y notificador SignalR).
 - `database/init.sql` (esquema inicial PostgreSQL/PostGIS) y `specs/` (fuente de verdad de producto y arquitectura; leer `specs/README.md`).
 - `specs/` manda: si cambia un contrato HTTP, entidad, tabla, ruta o comando, actualizar la spec correspondiente y este archivo si cambia la arquitectura.
+- Integracion front-back pendiente segun `specs/frontend/features/api-integration.md` (fases: base HTTP/auth, lecturas, escrituras cliente/tecnico, SignalR).
 
 ## Commands
 Run from repo root.

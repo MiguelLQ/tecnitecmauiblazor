@@ -20,3 +20,4 @@ Este directorio es la fuente de verdad del producto y la arquitectura. El trabaj
 
 - [Pantalla de bienvenida](frontend/features/welcome-onboarding.md).
 - [Marketplace y solicitudes de servicio](webapi/features/mvp-foundation.md).
+- [Integración frontend MAUI Blazor con la API](frontend/features/api-integration.md).

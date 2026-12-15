@@ -5,7 +5,7 @@ TekniTek conecta a clientes con técnicos independientes que brindan servicios a
 
 ## Identidad
 - El nombre visible de la aplicación es `TekniTek`.
-- La solución y los proyectos se llaman `TekniTek.sln`, `TekniTek.Api` y `TekniTek.Fronted`.
+- La solución es `tecnigoblazor.slnx` y contiene `tecnigoblazor/` (cliente MAUI Blazor Hybrid), `TekniTek.Api` y `TekniTek.Api.Tests`.
 - El identificador de la aplicación móvil es `com.teknitek.mobile`.
 - El nombre de la base de datos configurada para nuevas instalaciones es `teknitek`.
 
@@ -24,7 +24,7 @@ TekniTek conecta a clientes con técnicos independientes que brindan servicios a
 - Entity Framework Core administra las escrituras y las migraciones del esquema. Las lecturas optimizadas pueden usar Dapper cuando una mejora medida de rendimiento no cambie la semántica.
 - SignalR entrega eventos transitorios en tiempo real; el estado de la base de datos sigue siendo la fuente autoritativa.
 - Los contratos de la API pertenecen al proyecto de la API y están separados de las entidades de persistencia.
-- `TekniTek.Fronted` es un cliente .NET MAUI 11 independiente que consume contratos HTTP sin referenciar el ensamblado del backend.
+- El único cliente móvil es `tecnigoblazor/`, una app .NET MAUI Blazor Hybrid (Razor/BlazorWebView) que consume contratos HTTP/SignalR sin referenciar el ensamblado del backend. No existe un cliente MAUI nativo XAML/Shell en la solución.
 
 ## Criterios de calidad
 - Las especificaciones definen el comportamiento observable y los criterios de aceptación antes de implementar.

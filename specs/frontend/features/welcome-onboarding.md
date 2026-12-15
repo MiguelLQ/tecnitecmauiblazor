@@ -1,7 +1,7 @@
 # Funcionalidad: pantalla de bienvenida de TekniTek
 
 ## Estado
-Implementada con MVVM y compilación Android aprobada; verificación visual en ejecución pendiente de autorización para DevFlow.
+Especificación histórica del flujo, hoy implementado en el cliente único MAUI Blazor Hybrid (`tecnigoblazor/Components/Tech/Pages/Welcome.razor` y `RoleSelection.razor`). La referencia a MVVM y archivos `TekniTek.Fronted/...` es histórica del proyecto MAUI nativo retirado; el cliente actual usa Razor/Blazor y datos locales.
 
 ## Problema y actores
 Los usuarios nuevos y recurrentes necesitan una primera impresión clara de TekniTek y opciones separadas para comenzar a usar el servicio o iniciar sesión.
@@ -40,7 +40,7 @@ Los usuarios nuevos y recurrentes necesitan una primera impresión clara de Tekn
 - Si falla la animación Lottie, se informa en la salida de depuración y la pantalla de bienvenida y sus acciones siguen disponibles.
 - Si falla la carga de Lottie, se informa en la salida de depuración; el fallo no debe ocultarse como si la animación se hubiera cargado correctamente.
 - La selección de un perfil no debe dar a entender que el registro o la autenticación se completaron.
-- Las acciones de bienvenida se exponen como comandos del modelo de vista; la vista solo los enlaza y representa.
+- Las acciones de bienvenida se manejan en los componentes Razor y navegan por rutas de Blazor; la presentación no simula registro ni autenticación.
 
 ## Seguridad y privacidad
 La pantalla no realiza solicitudes de red ni contiene datos personales.
@@ -56,4 +56,4 @@ La pantalla no realiza solicitudes de red ni contiene datos personales.
 ## Notas de implementación y trazabilidad
 | Criterio de aceptación | Implementación | Verificación |
 | --- | --- | --- |
-| 1-10 | `TekniTek.Fronted/App.xaml.cs`, `AppShell.xaml.cs`, `Features/Welcome/Views/WelcomePage.xaml(.cs)`, `Features/Welcome/Views/ProfileSelectionPage.xaml(.cs)`, `Features/Welcome/ViewModels/WelcomeViewModel.cs`, `Features/Welcome/ViewModels/ProfileSelectionViewModel.cs`, `Features/ClientDashboard/Views/ClientDashboardPage.xaml(.cs)`, `Features/ClientDashboard/ViewModels/ClientDashboardViewModel.cs`, `Resources/AppIcon/appicon.svg`, `Resources/Splash/splash.svg`, `Resources/Raw/welcome-support.json`, `MPowerKit.Lottie` e `IconFont.Maui.FluentIcons` | Icono eléctrico Flash integrado en el encabezado; ilustración Lottie de soporte, selección de perfil y navegación al dashboard de cliente integradas. El icono del sistema permanece estático por requisito de plataforma. Verificación visual pendiente de autorización para DevFlow. iOS requiere validación en macOS. |
+| 1-10 | `tecnigoblazor/Components/Tech/Pages/Welcome.razor`, `Components/Tech/Pages/RoleSelection.razor`, `Components/Tech/Pages/ClientDashboard.razor`, `Components/Tech/Services/AppModeState.cs`, `wwwroot/css/*.css` | Implementado en el cliente único MAUI Blazor Hybrid; la ruta de archivos `TekniTek.Fronted` es histórica del cliente nativo retirado. Verificación visual en ejecución pendiente. |

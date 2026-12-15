@@ -1,187 +1,115 @@
-# Estructura actual del frontend Hybrid de TekniTek
+# Estructura actual del frontend MAUI Blazor Hybrid de TekniTek
 
 ## Proyecto
 
-El proyecto MAUI Blazor Hybrid se encuentra en `tecnigoblazor/` (`tecnigoblazor/tecnigoblazor.csproj`) y está integrado en `tecnigoblazor.slnx` junto con `TekniTek.Api/` y `TekniTek.Api.Tests/`. El espacio de nombres raíz es `tecnigoblazor`.
+El único cliente móvil es la app .NET MAUI Blazor Hybrid en `tecnigoblazor/` (`tecnigoblazor/tecnigoblazor.csproj`), integrada en `tecnigoblazor.slnx` junto con `TekniTek.Api/` y `TekniTek.Api.Tests/`. El espacio de nombres raíz es `tecnigoblazor`. No existe proyecto MAUI nativo XAML/Shell.
 
 ## Árbol actual
 
-El árbol refleja los archivos fuente presentes en el proyecto. Se omiten las carpetas generadas `bin/` y `obj/`.
+Se omiten `bin/`, `obj/` y recursos binarios. Fuente real: carpeta `tecnigoblazor/`.
 
 ```text
-TekniTek.Fronted.Hybrid/
-├── .gitignore
+tecnigoblazor/
 ├── App.xaml
 ├── App.xaml.cs
 ├── MainPage.xaml
 ├── MainPage.xaml.cs
 ├── MauiProgram.cs
-├── TekniTek.Fronted.Hybrid.csproj
+├── tecnigoblazor.csproj
 ├── Components/
 │   ├── _Imports.razor
 │   ├── Routes.razor
-│   ├── Layout/
-│   │   ├── MainLayout.razor
-│   │   ├── MainLayout.razor.css
-│   │   ├── NavMenu.razor
-│   │   ├── NavMenu.razor.css
-│   │   └── NavMenu.razor.js
 │   ├── Pages/
-│   │   ├── Counter.razor
-│   │   ├── Home.razor
-│   │   ├── NotFound.razor
-│   │   └── Weather.razor
-│   ├── Tech/
-│   │   ├── _Imports.razor
-│   │   ├── Components/
-│   │   │   ├── AppNav.razor
-│   │   │   ├── BottomNav.razor
-│   │   │   ├── ClientBottomNav.razor
-│   │   │   ├── Icon.razor
-│   │   │   ├── IconPaths.cs
-│   │   │   ├── ProposalModal.razor
-│   │   │   ├── RequestCard.razor
-│   │   │   ├── ToastHost.razor
-│   │   │   └── TrackingView.razor
-│   │   ├── Data/
-│   │   │   └── TechData.cs
-│   │   ├── Layout/
-│   │   │   └── AppLayout.razor
-│   │   ├── Models/
-│   │   │   ├── Category.cs
-│   │   │   ├── ChatMessage.cs
-│   │   │   ├── Review.cs
-│   │   │   ├── ServiceRequest.cs
-│   │   │   └── Technician.cs
-│   │   ├── Pages/
-│   │   │   ├── Chat.razor
-│   │   │   ├── ClientChat.razor
-│   │   │   ├── ClientDashboard.razor
-│   │   │   ├── ClientProfile.razor
-│   │   │   ├── ClientTracking.razor
-│   │   │   ├── Dashboard.razor
-│   │   │   ├── Opportunities.razor
-│   │   │   ├── PublicProfile.razor
-│   │   │   ├── PublishProblem.razor
-│   │   │   ├── Rating.razor
-│   │   │   ├── RequestDetail.razor
-│   │   │   ├── TechProfile.razor
-│   │   │   └── Tracking.razor
-│   │   └── Services/
-│   │       ├── AppModeState.cs
-│   │       ├── ClientSession.cs
-│   │       ├── TechSession.cs
-│   │       └── ToastService.cs
-│   └── TekniTek/
-│       ├── _Imports.razor
-│       ├── TekniTekApp.razor
+│   │   └── NotFound.razor
+│   └── Tech/
+│       ├── Components/
+│       │   ├── AppNav.razor
+│       │   ├── BottomNav.razor
+│       │   ├── CenterDialog.razor
+│       │   ├── CenterDialogHost.razor
+│       │   ├── ChatConversation.razor
+│       │   ├── ClientBottomNav.razor
+│       │   ├── Icon.razor
+│       │   ├── IconPaths.cs
+│       │   ├── NotificationBell.razor
+│       │   ├── ProposalModal.razor
+│       │   ├── RequestCard.razor
+│       │   ├── ToastHost.razor
+│       │   └── TrackingView.razor
+│       ├── Data/
+│       │   └── TechData.cs
+│       ├── Layout/
+│       │   └── AppLayout.razor
 │       ├── Models/
-│       │   └── TekniTekModels.cs
-│       ├── Screens/
-│       │   ├── AccountProfileScreen.razor
-│       │   ├── ChatScreen.razor
+│       │   ├── AppNotification.cs
+│       │   ├── Category.cs
+│       │   ├── CenterDialogOptions.cs
+│       │   ├── ChatMessage.cs
+│       │   ├── Review.cs
+│       │   ├── ServiceRequest.cs
+│       │   └── Technician.cs
+│       ├── Pages/
+│       │   ├── Chat.razor
+│       │   ├── ClientChat.razor
 │       │   ├── ClientDashboard.razor
-│       │   ├── OpportunitiesScreen.razor
-│       │   ├── PublishRequestScreen.razor
-│       │   ├── RequestDetailsScreen.razor
-│       │   ├── ReviewScreen.razor
-│       │   ├── RoleSelectionScreen.razor
-│       │   ├── TechnicianDashboard.razor
-│       │   ├── TechnicianProfileScreen.razor
-│       │   ├── TrackingScreen.razor
-│       │   └── WelcomeScreen.razor
-│       ├── Services/
-│       │   └── TekniTekState.cs
-│       └── Shared/
-│           ├── ActiveRequestCard.razor
-│           ├── BottomNavigation.razor
-│           ├── CategoryCard.razor
-│           ├── DashboardHeader.razor
-│           ├── ProposalDialog.razor
-│           ├── RatingChoice.razor
-│           ├── RequestSummaryCard.razor
-│           ├── ScreenHeader.razor
-│           ├── SectionHeading.razor
-│           ├── TechnicianCard.razor
-│           └── TekniTekIcon.razor
+│       │   ├── ClientProfile.razor
+│       │   ├── ClientTracking.razor
+│       │   ├── Dashboard.razor
+│       │   ├── Login.razor
+│       │   ├── Opportunities.razor
+│       │   ├── PublicProfile.razor
+│       │   ├── PublishProblem.razor
+│       │   ├── Rating.razor
+│       │   ├── Register.razor
+│       │   ├── RequestDetail.razor
+│       │   ├── RoleSelection.razor
+│       │   ├── TechProfile.razor
+│       │   ├── Tracking.razor
+│       │   └── Welcome.razor
+│       └── Services/
+│           ├── AppModeState.cs
+│           ├── CenterDialogService.cs
+│           ├── ClientSession.cs
+│           ├── NotificationCenterService.cs
+│           ├── TechSession.cs
+│           └── ToastService.cs
 ├── Platforms/
 │   ├── Android/
-│   │   ├── Resources/values/colors.xml
-│   │   ├── AndroidManifest.xml
-│   │   ├── MainActivity.cs
-│   │   └── MainApplication.cs
 │   ├── iOS/
-│   │   ├── Resources/PrivacyInfo.xcprivacy
-│   │   ├── AppDelegate.cs
-│   │   ├── Info.plist
-│   │   ├── Program.cs
-│   │   └── SceneDelegate.cs
 │   ├── MacCatalyst/
-│   │   ├── AppDelegate.cs
-│   │   ├── Entitlements.plist
-│   │   ├── Info.plist
-│   │   ├── Program.cs
-│   │   └── SceneDelegate.cs
 │   └── Windows/
-│       ├── App.xaml
-│       ├── App.xaml.cs
-│       ├── Package.appxmanifest
-│       └── app.manifest
 ├── Properties/
 │   └── launchSettings.json
 ├── Resources/
 │   ├── AppIcon/
-│   │   ├── appicon.svg
-│   │   └── appiconfg.svg
 │   ├── Fonts/
-│   │   └── OpenSans-Regular.ttf
 │   ├── Raw/
-│   │   └── AboutAssets.txt
 │   └── Splash/
-│       └── splash.svg
 └── wwwroot/
     ├── app.css
     ├── index.html
-    ├── inter-fonts.css
-    ├── inter-300.ttf
-    ├── inter-400.ttf
-    ├── inter-500.ttf
-    ├── inter-600.ttf
-    ├── inter-700.ttf
-    ├── inter-800.ttf
-    ├── teknitek.css
-    ├── images/
-    │   ├── carlos.png
-    │   ├── diego.png
-    │   ├── marcos.png
-    │   └── sofia.png
-    └── lib/
-        └── bootstrap/
-            └── dist/
-                └── css/
-                    ├── bootstrap.min.css
-                    └── bootstrap.min.css.map
+    ├── css/
+    │   ├── components.css
+    │   ├── screens.css
+    │   └── theme.css
+    └── lib/bootstrap/dist/css/
 ```
 
 ## Convenciones por capa
 
-- `App.xaml`, `MauiProgram.cs` y `Platforms/`: host MAUI, registro de servicios y arranque específico de plataforma.
-- `MainPage.xaml`: aloja el `BlazorWebView`, que carga `wwwroot/index.html` y monta `Routes`.
-- `Components/Routes.razor` y `Components/Pages/`: enrutamiento y páginas Blazor del host.
-- `Components/TekniTek/`: flujo principal de interfaz, pantallas Razor, modelos, componentes compartidos y estado de demostración.
-- `Components/Tech/`: pantallas Blazor de rutas directas, modelos, datos, servicios de sesión y componentes propios.
-- `Components/Layout/` y `Components/Tech/Layout/`: layouts para el host y para las pantallas del módulo de técnicos.
-- `wwwroot/`: documento host, estilos, fuentes, imágenes y Bootstrap usados por Blazor.
+- `App.xaml`, `MauiProgram.cs` y `Platforms/`: host MAUI, DI y arranque por plataforma.
+- `MainPage.xaml` + `wwwroot/index.html` + `Components/Routes.razor`: host `BlazorWebView`, documento base y ruteo Blazor.
+- `Components/Tech/Layout/AppLayout.razor`: layout por defecto (safe-area vía interop JS).
+- `Components/Tech/Pages/*.razor`: pantallas enrutables. Rutas actuales: `/` (Welcome), `/elegir-rol`, `/registro`, `/login`, `/cliente`, `/cliente/publicar`, `/cliente/seguimiento`, `/cliente/mensajes`, `/cliente/perfil`, `/cliente/calificar`, `/tecnico/{Id}`, `/panel-tecnico`, `/perfil`, `/oportunidades`, `/trabajos`, `/mensajes`, `/solicitud/{Id}`.
+- `Components/Tech/Components/`: UI reutilizable (navegación, diálogos, toasts, tarjetas, chat, tracking).
+- `Components/Tech/Models/` y `Data/TechData.cs`: modelos locales y seed de demostración.
+- `Components/Tech/Services/`: estado y sesión en memoria (`TechSession`, `ClientSession`, `AppModeState`, `ToastService`, `CenterDialogService`, `NotificationCenterService`), registrados por DI en `MauiProgram.cs`.
+- `wwwroot/css/{theme,components,screens}.css` y `wwwroot/app.css`: estilos globales (el csproj tiene `EnableDefaultCssItems=false`).
 - `Resources/`: iconos, fuentes y splash nativos de MAUI.
-
-El proyecto usa Blazor Hybrid con `BlazorWebView` y organiza el código en `Components/` (no sigue MVVM con `Features/<Feature>/Views` y `ViewModels`). `MauiProgram.cs` registra `TechSession`, `ClientSession`, `AppModeState` y `ToastService` como singleton; la UI sigue en datos locales de demostración y aún no consume la API.
 
 ## Estado y alcance
 
-- La solución integra el proyecto local `tecnigoblazor/tecnigoblazor.csproj`; no depende de una carpeta hermana externa.
-- La ruta `/` muestra `Components/Pages/Home.razor`, que monta `TekniTekApp` con `MainLayout` para no superponer la navegación del host al flujo principal. El estado inicial de `TekniTekState` es `ClientDashboard`, por lo que la aplicación abre el dashboard de demostración, no la bienvenida.
-- El dashboard del módulo `Tech` está disponible en `/tecnico`; ya no compite con el flujo principal por la ruta `/`.
-- `TekniTekState` y `Components/Tech/Data/TechData.cs` contienen datos locales de demostración. La existencia de pantallas de solicitudes, chat, seguimiento y perfiles no implica que estén conectadas a servicios reales.
-- `Components/Pages/Counter.razor` y `Weather.razor` son archivos del template; su presencia no demuestra que formen parte del flujo principal.
-- [welcome-onboarding.md](features/welcome-onboarding.md) y [client-dashboard.md](features/client-dashboard.md) conservan trazabilidad a la implementación MAUI nativa. Deben revisarse antes de usarlos como criterios de aceptación o implementación del Hybrid.
-- El proyecto declara `net11.0-android`; agrega `net11.0-ios` y `net11.0-maccatalyst` fuera de Linux, y `net11.0-windows10.0.19041.0` en Windows.
+- El frontend aún usa datos locales/in-memory y **no** consume la API ni SignalR; la integración se especifica en [api-integration.md](features/api-integration.md).
+- No se referencia ni comparte código con `TekniTek.Api`; la comunicación será HTTP/SignalR.
+- El cliente declara `net11.0-android`; agrega iOS/MacCatalyst fuera de Linux y Windows en Windows.
+- [welcome-onboarding.md](features/welcome-onboarding.md), [client-dashboard.md](features/client-dashboard.md) y [prototype-app.md](features/prototype-app.md) describen flujos del cliente único; sus menciones a `TekniTek.Fronted` son históricas.
