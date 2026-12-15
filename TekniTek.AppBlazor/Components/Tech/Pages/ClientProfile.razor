@@ -1,7 +1,9 @@
 @page "/cliente/perfil"
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
 @inject ClientSession Client
 @inject CenterDialogService Dialogs
 @inject NavigationManager Nav
+@inject AuthService Auth
 
 <PageTitle>TecniGo — Mi perfil</PageTitle>
 
@@ -44,7 +46,9 @@
 </div>
 
 @code {
-    private void Logout() =>
+    private async Task Logout()
+    {
+        await Auth.SignOutAsync();
         Dialogs.Show(new CenterDialogOptions
         {
             Title = "Sesión cerrada",
@@ -58,4 +62,5 @@
                 return Task.CompletedTask;
             }
         });
+    }
 }

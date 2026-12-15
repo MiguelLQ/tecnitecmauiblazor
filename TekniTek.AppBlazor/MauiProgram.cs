@@ -36,6 +36,9 @@ namespace TekniTek.AppBlazor
                 Timeout = apiOptions.Timeout
             });
             builder.Services.AddSingleton<TekniTekApiClient>();
+            builder.Services.AddSingleton<ConnectivityService>();
+            builder.Services.AddSingleton<CategoryService>();
+            builder.Services.AddSingleton<AuthService>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();

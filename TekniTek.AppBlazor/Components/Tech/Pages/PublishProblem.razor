@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject ClientSession Client
 @inject NavigationManager Nav
+@inject CategoryService Categories
 
 <PageTitle>TecniGo — Publicar un problema</PageTitle>
 
@@ -20,12 +21,26 @@
     <div class="publish-form">
         <div>
             <label class="label" for="publish-category">1. Categoría del servicio</label>
-            <select id="publish-category" class="field" @bind="Client.CategoryId">
-                @foreach (var category in TechData.Categories)
-                {
-                    <option value="@category.Id">@category.Name</option>
-                }
-            </select>
+            @if (Categories.IsLoading && Categories.Categories.Count == 0)
+            {
+                <div class="inline-state" role="status">Cargando categorías...</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(Categories.Error) && Categories.Categories.Count == 0)
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@Categories.Error</span>
+                    <button type="button" class="inline-state__retry" @onclick="RetryCategories">Reintentar</button>
+                </div>
+            }
+            else
+            {
+                <select id="publish-category" class="field" @bind="Client.CategoryId" disabled="@(Categories.Categories.Count == 0)">
+                    @foreach (var category in Categories.Categories)
+                    {
+                        <option value="@category.Id">@category.Name</option>
+                    }
+                </select>
+            }
         </div>
 
         <div>
@@ -100,7 +115,7 @@
             </div>
         </div>
 
-        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Publish" style="margin-top:4px">
+        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Publish" disabled="@(!CanPublish)" style="margin-top:4px">
             <Icon Name="send" Size="16" />
             <span>Publicar solicitud</span>
         </button>
@@ -127,6 +142,32 @@
     private bool _isSearching;
     private string _publishedCategory = string.Empty;
 
+    private bool CanPublish => Categories.GetById(Client.CategoryId) is not null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Categories.Changed += HandleCategoriesChanged;
+        await Categories.EnsureLoadedAsync();
+        EnsureSelection();
+    }
+
+    private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task RetryCategories()
+    {
+        await Categories.ReloadAsync();
+        EnsureSelection();
+    }
+
+    private void EnsureSelection()
+    {
+        if (Categories.Categories.Count == 0)
+            return;
+
+        if (Categories.GetById(Client.CategoryId) is null)
+            Client.CategoryId = Categories.Categories[0].Id;
+    }
+
     private void AddPhoto()
     {
         Client.AddSamplePhoto();
@@ -139,10 +180,14 @@
             return;
         }
 
-        var published = Client.Publish();
-        _publishedCategory = TechData.Categories
-            .FirstOrDefault(category => category.Id == published.CategoryId)?.Short
-            ?? published.Category;
+        var category = Categories.GetById(Client.CategoryId);
+        if (category is null)
+        {
+            return;
+        }
+
+        var published = Client.Publish(category);
+        _publishedCategory = category.Short;
         _isSearching = true;
 
         var cancellation = _searchCancellation = new CancellationTokenSource();
@@ -172,6 +217,7 @@
 
     public void Dispose()
     {
+        Categories.Changed -= HandleCategoriesChanged;
         _searchCancellation?.Cancel();
         _searchCancellation?.Dispose();
     }

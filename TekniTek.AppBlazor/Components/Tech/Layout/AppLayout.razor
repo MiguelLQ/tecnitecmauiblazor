@@ -2,11 +2,22 @@
 @implements IDisposable
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject ConnectivityService Connectivity
 
 <div class="app-shell">
-    <div class="app-viewport @(HideBottomNav ? "app-viewport--no-nav" : "") @(IsTracking ? "app-viewport--tracking" : "")">
+    <div class="app-viewport @(HideBottomNav ? "app-viewport--no-nav" : "") @(IsTracking ? "app-viewport--tracking" : "") @(Connectivity.IsOffline ? "app-viewport--offline" : "")">
         @Body
     </div>
+
+    @if (Connectivity.IsOffline)
+    {
+        <div class="connectivity-banner @(HideBottomNav ? "connectivity-banner--no-nav" : "")" role="status">
+            <span>Sin conexión con el servidor.</span>
+            <button type="button" class="connectivity-banner__retry" @onclick="RetryConnectionAsync" disabled="@Connectivity.IsChecking">
+                @(Connectivity.IsChecking ? "Reintentando..." : "Reintentar")
+            </button>
+        </div>
+    }
 
     <AppNav />
     <ToastHost />
@@ -31,12 +42,18 @@
     {
         Navigation.LocationChanged += HandleLocationChanged;
         Microsoft.Maui.Devices.DeviceDisplay.MainDisplayInfoChanged += HandleDisplayInfoChanged;
+        Connectivity.Changed += HandleConnectivityChanged;
+        Connectivity.StartMonitoring();
     }
 
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         _ = InvokeAsync(StateHasChanged);
     }
+
+    private void HandleConnectivityChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private Task RetryConnectionAsync() => Connectivity.CheckAsync();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -131,5 +148,6 @@
     {
         Navigation.LocationChanged -= HandleLocationChanged;
         Microsoft.Maui.Devices.DeviceDisplay.MainDisplayInfoChanged -= HandleDisplayInfoChanged;
+        Connectivity.Changed -= HandleConnectivityChanged;
     }
 }

@@ -77,7 +77,10 @@ TekniTek.AppBlazor/
 │               ├── ApiException.cs
 │               ├── ApiOptions.cs
 │               ├── AuthContracts.cs
+│               ├── AuthService.cs
 │               ├── AuthSession.cs
+│               ├── CategoryService.cs
+│               ├── ConnectivityService.cs
 │               └── TekniTekApiClient.cs
 ├── Platforms/
 │   ├── Android/
@@ -115,7 +118,7 @@ TekniTek.AppBlazor/
 
 ## Estado y alcance
 
-- El frontend aún usa datos locales/in-memory en pantallas, pero ya tiene la base HTTP registrada (`Services/Api`); la integración se especifica en [api-integration.md](features/api-integration.md).
+- El frontend aún usa datos locales/in-memory en parte de las pantallas, pero ya tiene la base HTTP (`Services/Api`), autenticación, conectividad (`/health`) y categorías (`/api/categories`) conectadas; la integración se especifica en [api-integration.md](features/api-integration.md).
 - No se referencia ni comparte código con `TekniTek.Api`; la comunicación será HTTP/SignalR.
 - El cliente declara `net11.0-android`; agrega iOS/MacCatalyst fuera de Linux y Windows en Windows.
 - [welcome-onboarding.md](features/welcome-onboarding.md), [client-dashboard.md](features/client-dashboard.md) y [prototype-app.md](features/prototype-app.md) describen flujos del cliente único; sus menciones a `TekniTek.Fronted` son históricas.

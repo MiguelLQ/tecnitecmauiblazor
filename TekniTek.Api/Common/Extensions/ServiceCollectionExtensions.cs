@@ -35,6 +35,7 @@ public static class ServiceCollectionExtensions
             throw new InvalidOperationException("Configure ConnectionStrings:TekniTek or the TEKNITEK_DB environment variable.");
 
         var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+        dataSourceBuilder.UseNetTopologySuite();
         dataSourceBuilder.MapEnum<UserRole>("rol_usuario");
         dataSourceBuilder.MapEnum<WorkShift>("turno_trabajo");
         dataSourceBuilder.MapEnum<RequestStatus>("estado_solicitud");

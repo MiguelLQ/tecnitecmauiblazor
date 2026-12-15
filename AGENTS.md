@@ -2,12 +2,12 @@
 
 ## Project snapshot
 Solucion unificada TekniTek en `TekniTek.slnx`:
-- `TekniTek.AppBlazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Aun usa datos locales/in-memory de demostracion; todavia no consume la API.
+- `TekniTek.AppBlazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Login, registro y sesion ya consumen `TekniTek.Api`; el resto de pantallas aun usa datos locales/in-memory de demostracion.
 - `TekniTek.Api/` (ASP.NET Core Minimal API `net11.0`, EF Core + Npgsql/PostGIS, JWT, SignalR, almacenamiento local). Cortes verticales en `Features/<Area>/<UseCase>.cs`.
 - `TekniTek.Api.Tests/` (xUnit; pruebas de esquema de persistencia y notificador SignalR).
 - `database/init.sql` (esquema inicial PostgreSQL/PostGIS) y `specs/` (fuente de verdad de producto y arquitectura; leer `specs/README.md`).
 - `specs/` manda: si cambia un contrato HTTP, entidad, tabla, ruta o comando, actualizar la spec correspondiente y este archivo si cambia la arquitectura.
-- Integracion front-back pendiente segun `specs/frontend/features/api-integration.md` (fases: base HTTP/auth, lecturas, escrituras cliente/tecnico, SignalR).
+- Integracion front-back en curso segun `specs/frontend/features/api-integration.md` (fases 1-3 base HTTP/auth, conectividad `/health` y categorias `/api/categories` implementadas; pendientes lecturas de dashboards, escrituras cliente/tecnico y SignalR).
 
 ## Commands
 Run from repo root.

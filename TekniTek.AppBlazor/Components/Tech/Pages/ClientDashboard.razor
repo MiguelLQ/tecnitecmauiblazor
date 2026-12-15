@@ -1,12 +1,14 @@
 @page "/cliente"
+@implements IDisposable
 @inject ClientSession Client
 @inject NavigationManager Nav
+@inject CategoryService Categories
 
 <PageTitle>TecniGo — Inicio del cliente</PageTitle>
 
 @{
     var query = Client.SearchQuery.Trim();
-    var categories = TechData.Categories
+    var categories = Categories.Categories
         .Where(c => string.IsNullOrEmpty(query) || c.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
         .ToList();
     var active = Client.ActiveRequest;
@@ -81,13 +83,26 @@
 
         <section>
             <div class="section-head">
-                <h2 class="section-title">Categorías de Servicios (12)</h2>
+                <h2 class="section-title">Categorías de Servicios (@Categories.Categories.Count)</h2>
                 <span class="section-link">Elige una</span>
             </div>
 
-            @if (categories.Count == 0)
+            @if (Categories.IsLoading && Categories.Categories.Count == 0)
             {
-                <p class="empty-state">No hay categorías que coincidan con tu búsqueda.</p>
+                <div class="inline-state" role="status">Cargando categorías...</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(Categories.Error) && Categories.Categories.Count == 0)
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@Categories.Error</span>
+                    <button type="button" class="inline-state__retry" @onclick="RetryCategories">Reintentar</button>
+                </div>
+            }
+            else if (categories.Count == 0)
+            {
+                <p class="empty-state">
+                    @(string.IsNullOrEmpty(query) ? "No hay categorías disponibles." : "No hay categorías que coincidan con tu búsqueda.")
+                </p>
             }
             else
             {
@@ -138,9 +153,21 @@
 </div>
 
 @code {
+    protected override async Task OnInitializedAsync()
+    {
+        Categories.Changed += HandleCategoriesChanged;
+        await Categories.EnsureLoadedAsync();
+    }
+
+    private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private Task RetryCategories() => Categories.ReloadAsync();
+
     private void StartProblem(int categoryId)
     {
         Client.CategoryId = categoryId;
         Nav.NavigateTo("/cliente/publicar");
     }
+
+    public void Dispose() => Categories.Changed -= HandleCategoriesChanged;
 }

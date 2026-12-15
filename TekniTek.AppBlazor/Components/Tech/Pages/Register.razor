@@ -1,10 +1,13 @@
 ﻿@page "/registro"
 
 @using System.ComponentModel.DataAnnotations
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
 @inject NavigationManager Navigation
 @inject CenterDialogService Dialogs
 @inject ClientSession Client
 @inject TechSession Session
+@inject AuthService Auth
+@inject CategoryService Categories
 
 <div class="register-screen">
 
@@ -106,22 +109,94 @@
 
                     <InputText @bind-Value="Formulario.Password"
                                type="password"
-                               placeholder="Mínimo 8 caracteres"
+                               placeholder="Mínimo 12 caracteres"
                                class="register-input" />
 
+                    <small class="register-hint">Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo.</small>
                     <ValidationMessage For="@(() => Formulario.Password)" />
                 </div>
 
+                @if (EsTecnico)
+                {
+                    <!-- Biografía profesional -->
+                    <div class="register-field">
+                        <label>Biografía profesional *</label>
+
+                        <InputTextArea @bind-Value="Formulario.Biografia"
+                                       placeholder="Describe tu experiencia, especialidades y forma de trabajo."
+                                       class="register-input register-textarea" />
+
+                        <ValidationMessage For="@(() => Formulario.Biografia)" />
+                    </div>
+
+                    <div class="register-row">
+                        <div class="register-field">
+                            <label>Años de experiencia *</label>
+
+                            <InputNumber @bind-Value="Formulario.AniosExperiencia"
+                                         class="register-input" />
+
+                            <ValidationMessage For="@(() => Formulario.AniosExperiencia)" />
+                        </div>
+
+                        <div class="register-field">
+                            <label>Radio de cobertura (km) *</label>
+
+                            <InputNumber @bind-Value="Formulario.RadioCoberturaKm"
+                                         step="0.1"
+                                         class="register-input" />
+
+                            <ValidationMessage For="@(() => Formulario.RadioCoberturaKm)" />
+                        </div>
+                    </div>
+
+                    <div class="register-field">
+                        <label>Especialidades *</label>
+
+                        @if (_loadingCategories)
+                        {
+                            <p class="register-hint">Cargando especialidades...</p>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(_categoriesError))
+                        {
+                            <div class="inline-state inline-state--error" role="alert">
+                                <span>@_categoriesError</span>
+                                <button type="button" class="inline-state__retry" @onclick="RetryCategories">Reintentar</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="register-categories">
+                                @foreach (var category in _categories)
+                                {
+                                    <label class="register-category">
+                                        <input type="checkbox"
+                                               checked="@_selectedCategoryIds.Contains(category.Id)"
+                                               @onchange="e => ToggleCategory(category.Id, e)" />
+                                        <span>@category.Name</span>
+                                    </label>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <div class="register-error" role="alert">@_error</div>
+                }
+
                 <!-- Botón de registro -->
                 <button type="submit"
-                        class="register-submit @(EsCliente ? "submit-client" : "submit-tech")">
+                        class="register-submit @(EsCliente ? "submit-client" : "submit-tech")"
+                        disabled="@_isBusy">
 
                     <svg viewBox="0 0 24 24">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                         <path d="m9 11 3 3L22 4" />
                     </svg>
 
-                    Registrarme como @(EsCliente ? "Cliente" : "Técnico")
+                    @(_isBusy ? "Registrando..." : $"Registrarme como {(EsCliente ? "Cliente" : "Técnico")}")
                 </button>
 
             </div>
@@ -141,11 +216,61 @@
 
 @code {
     private string Rol = "client";
+    private bool _isBusy;
+    private bool _loadingCategories = true;
+    private string? _error;
+    private string? _categoriesError;
+    private IReadOnlyList<Category> _categories = [];
+    private readonly HashSet<int> _selectedCategoryIds = [];
 
     private bool EsCliente => Rol == "client";
     private bool EsTecnico => Rol == "tech";
 
     private RegistroModel Formulario = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarCategoriasAsync();
+    }
+
+    private async Task CargarCategoriasAsync()
+    {
+        _loadingCategories = true;
+        _categoriesError = null;
+        try
+        {
+            await Categories.EnsureLoadedAsync();
+            _categories = [.. Categories.Categories];
+            if (!string.IsNullOrWhiteSpace(Categories.Error) && _categories.Count == 0)
+                _categoriesError = Categories.Error;
+        }
+        catch (ApiException)
+        {
+            _categories = [];
+            _categoriesError = "No se pudieron cargar las especialidades. Verifica la conexión con el servidor.";
+        }
+        finally
+        {
+            _loadingCategories = false;
+        }
+    }
+
+    private async Task RetryCategories()
+    {
+        _loadingCategories = true;
+        _categoriesError = null;
+        try
+        {
+            await Categories.ReloadAsync();
+            _categories = [.. Categories.Categories];
+            if (!string.IsNullOrWhiteSpace(Categories.Error) && _categories.Count == 0)
+                _categoriesError = Categories.Error;
+        }
+        finally
+        {
+            _loadingCategories = false;
+        }
+    }
 
     // Cambiar entre cuenta Cliente y Técnico
     private void CambiarRol(string nuevoRol)
@@ -154,6 +279,15 @@
             return;
 
         Rol = nuevoRol;
+        _error = null;
+    }
+
+    private void ToggleCategory(int categoryId, ChangeEventArgs args)
+    {
+        if (args.Value is bool selected && selected)
+            _selectedCategoryIds.Add(categoryId);
+        else
+            _selectedCategoryIds.Remove(categoryId);
     }
 
     // Regresar a bienvenida
@@ -168,59 +302,115 @@
         Navigation.NavigateTo("/login");
     }
 
-    // Registro de demostración
-    private void Registrar()
+    private async Task Registrar()
     {
-        if (EsCliente)
-        {
-            Session.SetRole(false);
-            Client.Name = Formulario.Nombre.Trim();
-            Client.Email = Formulario.Correo.Trim();
-            Client.Phone = Formulario.Telefono.Trim();
+        if (_isBusy)
+            return;
 
-            Navigation.NavigateTo("/cliente");
+        _error = null;
+
+        if (EsTecnico)
+        {
+            if (string.IsNullOrWhiteSpace(Formulario.Biografia))
+            {
+                _error = "Describe tu experiencia profesional en la biografía.";
+                return;
+            }
+
+            if (_selectedCategoryIds.Count == 0)
+            {
+                _error = "Selecciona al menos una especialidad.";
+                return;
+            }
+        }
+
+        _isBusy = true;
+        try
+        {
+            var fullName = Formulario.Nombre.Trim();
+            var email = Formulario.Correo.Trim();
+            var phone = Formulario.Telefono.Trim();
+
+            AuthResponse response;
+            if (EsCliente)
+            {
+                response = await Auth.RegisterClientAsync(
+                    new RegisterClientRequest(fullName, email, Formulario.Password, phone));
+            }
+            else
+            {
+                response = await Auth.RegisterTechnicianAsync(new RegisterTechnicianRequest(
+                    fullName,
+                    email,
+                    Formulario.Password,
+                    phone,
+                    Formulario.Biografia.Trim(),
+                    Formulario.AniosExperiencia,
+                    Formulario.RadioCoberturaKm,
+                    _selectedCategoryIds.OrderBy(x => x).ToArray()));
+            }
+
+            await Auth.SignInAsync(response, phone);
+            Session.SetRole(EsTecnico);
+
+            Navigation.NavigateTo(EsTecnico ? "/panel-tecnico" : "/cliente");
             Dialogs.Show(new CenterDialogOptions
             {
-                Title = "¡Cuenta creada con éxito!",
-                Subtitle = $"Bienvenido a TekniTek, {Formulario.Nombre}.",
-                ButtonText = "Empezar ahora",
+                Title = EsTecnico ? "¡Perfil profesional creado!" : "¡Cuenta creada con éxito!",
+                Subtitle = EsTecnico
+                    ? $"Tu cuenta técnica de {response.User.FullName} está lista para recibir solicitudes."
+                    : $"Bienvenido a TekniTek, {response.User.FullName}.",
+                Variant = EsTecnico ? "info" : "success",
+                ButtonText = EsTecnico ? "Ir a mi panel" : "Empezar ahora",
                 AutoCloseMs = 1850
             });
         }
-        else
+        catch (ApiException ex)
         {
-            Session.SetRole(true);
-            var technician = Session.CurrentTechnician;
-            technician.Name = Formulario.Nombre.Trim();
-            technician.Email = Formulario.Correo.Trim();
-            technician.Phone = Formulario.Telefono.Trim();
-
-            Navigation.NavigateTo("/panel-tecnico");
-            Dialogs.Show(new CenterDialogOptions
-            {
-                Title = "¡Perfil profesional creado!",
-                Subtitle = $"Tu cuenta técnica de {Formulario.Nombre} está lista para recibir solicitudes.",
-                Variant = "info",
-                ButtonText = "Ir a mi panel",
-                AutoCloseMs = 1850
-            });
+            if (ex.Code == "email_already_registered" || ex.StatusCode == 409)
+                _error = "Ya existe una cuenta registrada con este correo electrónico.";
+            else
+                _error = ex.StatusCode switch
+                {
+                    422 => "Los datos ingresados no son válidos. Revisa los campos e inténtalo de nuevo.",
+                    0 => "No se pudo conectar con el servidor. Verifica tu conexión.",
+                    _ => "No se pudo crear la cuenta. Inténtalo de nuevo."
+                };
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 
     public class RegistroModel
     {
         [Required(ErrorMessage = "Ingresa tu nombre completo.")]
+        [StringLength(120, ErrorMessage = "El nombre no puede superar 120 caracteres.")]
         public string Nombre { get; set; } = "";
 
         [Required(ErrorMessage = "Ingresa tu correo electrónico.")]
         [EmailAddress(ErrorMessage = "Ingresa un correo válido.")]
+        [StringLength(160, ErrorMessage = "El correo no puede superar 160 caracteres.")]
         public string Correo { get; set; } = "";
 
         [Required(ErrorMessage = "Ingresa tu teléfono.")]
+        [StringLength(30, ErrorMessage = "El teléfono no puede superar 30 caracteres.")]
         public string Telefono { get; set; } = "";
 
         [Required(ErrorMessage = "Crea una contraseña.")]
-        [MinLength(8, ErrorMessage = "La contraseña debe tener mínimo 8 caracteres.")]
+        [MinLength(12, ErrorMessage = "La contraseña debe tener mínimo 12 caracteres.")]
+        [RegularExpression(@"^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^a-zA-Z0-9]).{12,}$",
+            ErrorMessage = "La contraseña debe incluir mayúscula, minúscula, número y símbolo.")]
         public string Password { get; set; } = "";
+
+        [StringLength(2000, ErrorMessage = "La biografía no puede superar 2000 caracteres.")]
+        public string Biografia { get; set; } = "";
+
+        [Range(0, 60, ErrorMessage = "Ingresa entre 0 y 60 años de experiencia.")]
+        public int AniosExperiencia { get; set; } = 1;
+
+        [Range(0.1, 500, ErrorMessage = "El radio debe estar entre 0.1 y 500 km.")]
+        public double RadioCoberturaKm { get; set; } = 15;
     }
 }

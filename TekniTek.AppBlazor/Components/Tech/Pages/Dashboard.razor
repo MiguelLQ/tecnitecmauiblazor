@@ -1,5 +1,7 @@
 @page "/panel-tecnico"
+@implements IDisposable
 @inject TechSession Session
+@inject CategoryService Categories
 
 <PageTitle>TecniGo — Panel del Técnico</PageTitle>
 
@@ -119,20 +121,34 @@
                 </button>
             </div>
 
-            <div class="specialty-modal__chips">
-                @foreach (var category in TechData.Categories)
-                {
-                    var isSelected = Session.CurrentTechnician.Specialties.Contains(category.Name);
-                    <button @key="category.Id"
-                            type="button"
-                            class="specialty-modal__chip @(isSelected ? "specialty-modal__chip--active" : "")"
-                            aria-pressed="@isSelected"
-                            @onclick="() => ToggleSpecialty(category.Name)">
-                        <Icon Name="@(isSelected ? "check" : "plus")" Size="13" />
-                        @category.Name
-                    </button>
-                }
-            </div>
+            @if (Categories.IsLoading && Categories.Categories.Count == 0)
+            {
+                <div class="inline-state" role="status">Cargando especialidades...</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(Categories.Error) && Categories.Categories.Count == 0)
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@Categories.Error</span>
+                    <button type="button" class="inline-state__retry" @onclick="RetryCategories">Reintentar</button>
+                </div>
+            }
+            else
+            {
+                <div class="specialty-modal__chips">
+                    @foreach (var category in Categories.Categories)
+                    {
+                        var isSelected = Session.CurrentTechnician.Specialties.Contains(category.Name);
+                        <button @key="category.Id"
+                                type="button"
+                                class="specialty-modal__chip @(isSelected ? "specialty-modal__chip--active" : "")"
+                                aria-pressed="@isSelected"
+                                @onclick="() => ToggleSpecialty(category.Name)">
+                            <Icon Name="@(isSelected ? "check" : "plus")" Size="13" />
+                            @category.Name
+                        </button>
+                    }
+                </div>
+            }
 
             <button type="button" class="btn btn--primary btn--block" @onclick="CloseSpecialties">Listo</button>
         </div>
@@ -142,6 +158,16 @@
 @code {
     private ServiceRequest? _proposal;
     private bool _showSpecialties;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Categories.Changed += HandleCategoriesChanged;
+        await Categories.EnsureLoadedAsync();
+    }
+
+    private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private Task RetryCategories() => Categories.ReloadAsync();
 
     private void ToggleAvailability()
     {
@@ -168,4 +194,6 @@
     private void OpenProposal(ServiceRequest request) => _proposal = request;
 
     private void CloseProposal() => _proposal = null;
+
+    public void Dispose() => Categories.Changed -= HandleCategoriesChanged;
 }

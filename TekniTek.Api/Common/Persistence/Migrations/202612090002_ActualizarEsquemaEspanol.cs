@@ -10,6 +10,7 @@ public sealed class ActualizarEsquemaEspanol : Migration
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.Sql("""
+            CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
             DO $$
             DECLARE
                 fk record;
@@ -235,6 +236,7 @@ public sealed class ActualizarEsquemaEspanol : Migration
                 ALTER TABLE solicitudes_servicio ALTER COLUMN estado TYPE estado_solicitud USING estado::text::estado_solicitud;
                 ALTER TABLE solicitudes_servicio ALTER COLUMN estado SET DEFAULT 'Solicitado';
 
+                DROP INDEX IF EXISTS "IX_Proposals_OneAcceptedPerRequest";
                 UPDATE propuestas SET estado = CASE estado
                     WHEN 'Pending' THEN 'Pendiente'
                     WHEN 'Accepted' THEN 'Aceptada'
@@ -244,6 +246,8 @@ public sealed class ActualizarEsquemaEspanol : Migration
                 ALTER TABLE propuestas ALTER COLUMN estado DROP DEFAULT;
                 ALTER TABLE propuestas ALTER COLUMN estado TYPE estado_propuesta USING estado::text::estado_propuesta;
                 ALTER TABLE propuestas ALTER COLUMN estado SET DEFAULT 'Pendiente';
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_propuestas_una_aceptada_por_solicitud
+                    ON propuestas (solicitud_id) WHERE estado = 'Aceptada';
 
                 ALTER TABLE usuarios
                     ALTER COLUMN id SET DEFAULT uuid_generate_v4(),

@@ -1,4 +1,3 @@
-using TekniTek.AppBlazor.Components.Tech.Data;
 using TekniTek.AppBlazor.Components.Tech.Models;
 
 namespace TekniTek.AppBlazor.Components.Tech.Services;
@@ -77,11 +76,8 @@ public class ClientSession
         }
     }
 
-    public ServiceRequest Publish()
+    public ServiceRequest Publish(Category category)
     {
-        var category = TechData.Categories.FirstOrDefault(c => c.Id == CategoryId)
-            ?? TechData.Categories[4];
-
         var created = new ServiceRequest
         {
             Id = "req-" + Random.Shared.Next(200, 900),

@@ -8,22 +8,6 @@ namespace TekniTek.AppBlazor.Components.Tech.Data;
 /// </summary>
 public static class TechData
 {
-    public static IReadOnlyList<Category> Categories { get; } = new List<Category>
-    {
-        new() { Id = 1, Name = "Electricidad domiciliaria", Short = "Electricidad", Icon = "zap", Tone = "amber" },
-        new() { Id = 2, Name = "Mantenimiento de computadoras", Short = "Mantenimiento PC", Icon = "cpu", Tone = "blue" },
-        new() { Id = 3, Name = "Formateo e instalación de Windows", Short = "Windows / OS", Icon = "disc", Tone = "indigo" },
-        new() { Id = 4, Name = "Instalación de programas y software", Short = "Software", Icon = "layers", Tone = "sky" },
-        new() { Id = 5, Name = "Reparación de laptops y PC", Short = "Reparación Laptop", Icon = "laptop", Tone = "violet" },
-        new() { Id = 6, Name = "Instalación de impresoras", Short = "Impresoras", Icon = "printer", Tone = "teal" },
-        new() { Id = 7, Name = "Instalación de redes y WiFi", Short = "Redes y WiFi", Icon = "wifi", Tone = "emerald" },
-        new() { Id = 8, Name = "Configuración de routers", Short = "Routers", Icon = "router", Tone = "cyan" },
-        new() { Id = 9, Name = "Mantenimiento de equipos electrónicos", Short = "Electrónica", Icon = "circuit-board", Tone = "orange" },
-        new() { Id = 10, Name = "Instalación de cámaras de seguridad", Short = "Cámaras CCTV", Icon = "cctv", Tone = "rose" },
-        new() { Id = 11, Name = "Soporte técnico general", Short = "Soporte General", Icon = "life-buoy", Tone = "blue" },
-        new() { Id = 12, Name = "Otros servicios técnicos", Short = "Otros Servicios", Icon = "wrench", Tone = "slate" }
-    };
-
     public static IReadOnlyList<Technician> Technicians { get; } = new List<Technician>
     {
         new()

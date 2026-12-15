@@ -15,7 +15,7 @@ Clientes y técnicos necesitan recorrer los flujos principales del marketplace d
 
 ## Inventario y escenarios de usuario
 1. **Bienvenida y perfil**: la bienvenida conduce a la selección de rol. La selección de cliente abre el dashboard del cliente y la selección de técnico abre el dashboard técnico. El botón Atrás devuelve a la pantalla previa.
-2. **Dashboard de cliente**: muestra ubicación y saludo, búsqueda de servicios, publicación de solicitud, solicitud activa, doce categorías y técnicos destacados. La barra inferior permanece oculta por decisión explícita del usuario. Su alcance visual y acciones se detalla en [client-dashboard.md](client-dashboard.md).
+2. **Dashboard de cliente**: muestra ubicación y saludo, búsqueda de servicios, publicación de solicitud, solicitud activa, categorías de servicio cargadas de la API y técnicos destacados. La barra inferior permanece oculta por decisión explícita del usuario. Su alcance visual y acciones se detalla en [client-dashboard.md](client-dashboard.md).
 3. **Publicar un problema**: el cliente selecciona una categoría, ingresa título, descripción, dirección, fecha y presupuesto opcional, adjunta fotografías usando el selector del dispositivo y revisa los datos antes de enviar. Errores de validación se muestran junto a los campos; el envío solo confirma publicación si el API responde correctamente.
 4. **Dashboard del técnico**: presenta disponibilidad, métricas, especialidades y oportunidades. El cambio de disponibilidad solo se confirma si el servicio remoto lo acepta.
 5. **Solicitudes disponibles**: el técnico puede filtrar solicitudes por categoría, distancia y presupuesto, abrir un detalle y preparar una propuesta.
@@ -60,6 +60,6 @@ Clientes y técnicos necesitan recorrer los flujos principales del marketplace d
 | Criterio | Implementación | Verificación |
 | --- | --- | --- |
 | 1-2 | `TekniTek.AppBlazor/Components/Tech/Pages/Welcome.razor`, `RoleSelection.razor`, `ClientDashboard.razor` | Implementado en MAUI Blazor Hybrid. |
-| 3-9, 11-12 | `TekniTek.AppBlazor/Components/Tech/Pages/*.razor`, `Services/*.cs`, `Data/TechData.cs` | Interacción local de demostración; integración real pendiente de contratos y autenticación. |
+| 3-9, 11-12 | `TekniTek.AppBlazor/Components/Tech/Pages/*.razor`, `Services/*.cs`, `Services/Api/*.cs`, `Data/TechData.cs` | Autenticación, conectividad (`/health`) y categorías (`/api/categories`) conectadas a la API; el resto de interacciones sigue siendo demostración local. |
 | 13 | `TekniTek.slnx`, `TekniTek.Api`, `TekniTek.Api.Tests`, `TekniTek.AppBlazor/` | Solución unificada; sin proyecto MAUI nativo. |
 | 10 | `TekniTek.Api/Features/Chat/` y `Common/Realtime/` | Backend de chat/SignalR implementado; el cliente MAUI Blazor aún no consume la API/SignalR. |

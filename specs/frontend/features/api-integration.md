@@ -1,7 +1,7 @@
 # Funcionalidad: integración del frontend MAUI Blazor con la API
 
 ## Estado
-Fase 1 implementada: `ApiOptions`, `ApiException`, `AuthSession` (SecureStorage), `TekniTekApiClient` (JWT + errores ProblemDetails) registrados en `MauiProgram.cs`, y `usesCleartextTraffic` en Android para desarrollo local. Compilación Android correcta. Fases 2-7 pendientes; el frontend sigue usando datos locales en pantallas.
+Fases 1-3 implementadas: base HTTP (`ApiOptions`, `ApiException`, `TekniTekApiClient` con JWT y errores ProblemDetails), `AuthSession` con `SecureStorage`, `AuthService` y pantallas `Login.razor`/`Register.razor` conectadas a `/api/auth/login`, `/api/auth/register/client` y `/api/auth/register/technician`. `CategoryService` cachea `GET /api/categories` y alimenta las categorías de `ClientDashboard`, `Dashboard`, `Opportunities`, `PublishProblem`, `TechProfile` y `Register`; `ConnectivityService` supervisa `GET /health` con reintento y banner global en `AppLayout`. `Routes.razor` restaura la sesión al arrancar y valida `GET /api/users/me` en segundo plano; los perfiles cierran sesión limpiando `SecureStorage`. Compilación Android y pruebas HTTP de registro/login/categorías verificadas. Fases 4-8 pendientes; solicitudes, técnicos, perfiles y métricas de demostración siguen usando datos locales.
 
 ## Objetivo
 Conectar el cliente único MAUI Blazor Hybrid con `TekniTek.Api` mediante HTTP (JWT) y SignalR, sin referenciar el ensamblado backend y sin simular éxito del servidor.
@@ -31,7 +31,8 @@ Conectar el cliente único MAUI Blazor Hybrid con `TekniTek.Api` mediante HTTP (
 ### Catálogo y dashboards
 | Método | Ruta | Uso |
 | --- | --- | --- |
-| GET | `/api/categories` | categorías de servicio |
+| GET | `/api/categories` | categorías de servicio (`CategoryService`, cacheado) |
+| GET | `/health` | conectividad (`ConnectivityService`, monitor y reintento) |
 | GET | `/api/client/dashboard` | resumen cliente |
 | GET | `/api/technician/dashboard` | resumen técnico |
 | PATCH | `/api/technician/availability` | disponibilidad del técnico |
@@ -67,13 +68,14 @@ Conectar el cliente único MAUI Blazor Hybrid con `TekniTek.Api` mediante HTTP (
 | Hub | `/hubs/tracking` | eventos `ProposalSubmitted`, `ProposalAccepted`, `RequestCancelled`, `ServiceLocationUpdated`, `ServiceStatusUpdated` |
 
 ## Plan de implementación por fases
-1. **Base** (implementada): `ApiOptions` + `HttpClient` + manejo de errores + `AuthSession` con `SecureStorage`; registrar en `MauiProgram.cs`; `IsHealthyAsync()` disponible para verificar `/health`.
-2. **Auth**: conectar `Register.razor` y `Login.razor` a los endpoints de auth; restaurar sesión al iniciar y `GET /api/users/me`.
-3. **Lectura**: `ClientDashboard` y `Dashboard` técnico + categorías desde API; reemplazar `TechData` en esas pantallas.
-4. **Escritura cliente**: publicar solicitud, fotos, detalle, cancelar, aceptar propuesta, reseña.
-5. **Escritura técnico**: disponibilidad, oportunidades cercanas, propuesta, tracking/estado.
-6. **Tiempo real**: SignalR chat y tracking; reconexión y errores visibles.
-7. **Limpieza**: retirar `TechData`/sesiones demo cuando todas las pantallas usen API; actualizar specs y `AGENTS.md`.
+1. **Base** (implementada): `ApiOptions` + `HttpClient` + manejo de errores + `AuthSession` con `SecureStorage`; registrar en `MauiProgram.cs`.
+2. **Auth** (implementada): conectar `Register.razor` y `Login.razor` a los endpoints de auth; restaurar sesión al iniciar y `GET /api/users/me`.
+3. **Conectividad y categorías** (implementada): `ConnectivityService` con `GET /health`, monitor periódico, reintento y banner global en `AppLayout`; `CategoryService` cachea `GET /api/categories` con estados de carga/error/reintento y se usa en `ClientDashboard`, `Dashboard`, `Opportunities`, `PublishProblem`, `TechProfile` y `Register`. Se retiró el catálogo local `TechData.Categories`.
+4. **Lectura de dashboards** (pendiente): conectar resúmenes de cliente/técnico, solicitudes, técnicos y perfiles a la API; reemplazar el resto de `TechData` en esas pantallas.
+5. **Escritura cliente** (pendiente): publicar solicitud, fotos, detalle, cancelar, aceptar propuesta, reseña.
+6. **Escritura técnico** (pendiente): disponibilidad, oportunidades cercanas, propuesta, tracking/estado.
+7. **Tiempo real** (pendiente): SignalR chat y tracking; reconexión y errores visibles.
+8. **Limpieza** (pendiente): retirar `TechData`/sesiones demo cuando todas las pantallas usen API; actualizar specs y `AGENTS.md`.
 
 ## Reglas
 - No mostrar datos demo como si vinieran del servidor ni simular éxito ante error HTTP/SignalR.

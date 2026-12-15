@@ -1,8 +1,12 @@
 @page "/perfil"
+@implements IDisposable
 @using TekniTek.AppBlazor.Components.Tech.Models
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
 @inject TechSession Session
 @inject CenterDialogService Dialogs
 @inject NavigationManager Nav
+@inject AuthService Auth
+@inject CategoryService Categories
 
 <PageTitle>TecniGo — Mi perfil técnico</PageTitle>
 
@@ -68,19 +72,33 @@
                 <h2>Especialidades (@_draft.Specialties.Count)</h2>
                 <span>Toca para activar</span>
             </div>
-            <div class="tech-edit-chips">
-                @foreach (var category in TechData.Categories)
-                {
-                    var isSelected = _draft.Specialties.Contains(category.Name);
-                    <button @key="category.Id"
-                            type="button"
-                            class="tech-edit-chip @(isSelected ? "tech-edit-chip--active" : "")"
-                            @onclick="() => ToggleSpecialty(category.Name)">
-                        <Icon Name="@(isSelected ? "check" : "plus")" Size="13" />
-                        @category.Name
-                    </button>
-                }
-            </div>
+            @if (Categories.IsLoading && Categories.Categories.Count == 0)
+            {
+                <div class="inline-state" role="status">Cargando especialidades...</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(Categories.Error) && Categories.Categories.Count == 0)
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@Categories.Error</span>
+                    <button type="button" class="inline-state__retry" @onclick="RetryCategories">Reintentar</button>
+                </div>
+            }
+            else
+            {
+                <div class="tech-edit-chips">
+                    @foreach (var category in Categories.Categories)
+                    {
+                        var isSelected = _draft.Specialties.Contains(category.Name);
+                        <button @key="category.Id"
+                                type="button"
+                                class="tech-edit-chip @(isSelected ? "tech-edit-chip--active" : "")"
+                                @onclick="() => ToggleSpecialty(category.Name)">
+                            <Icon Name="@(isSelected ? "check" : "plus")" Size="13" />
+                            @category.Name
+                        </button>
+                    }
+                </div>
+            }
         </section>
 
         <section class="card card--pad tech-edit-card">
@@ -159,10 +177,18 @@
     private static readonly string[] Shifts = ["Mañana", "Tarde", "Noche"];
     private TechnicianProfileDraft _draft = default!;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        Categories.Changed += HandleCategoriesChanged;
         _draft = TechnicianProfileDraft.From(Session.CurrentTechnician);
+        await Categories.EnsureLoadedAsync();
     }
+
+    private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private Task RetryCategories() => Categories.ReloadAsync();
+
+    public void Dispose() => Categories.Changed -= HandleCategoriesChanged;
 
     private void CycleAvatar()
     {
@@ -235,7 +261,9 @@
         });
     }
 
-    private void Logout() =>
+    private async Task Logout()
+    {
+        await Auth.SignOutAsync();
         Dialogs.Show(new CenterDialogOptions
         {
             Title = "Sesión cerrada",
@@ -249,6 +277,7 @@
                 return Task.CompletedTask;
             }
         });
+    }
 
     private sealed class TechnicianProfileDraft
     {

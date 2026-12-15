@@ -58,7 +58,7 @@ CREATE TABLE perfiles_tecnicos (
     dias_disponibles TEXT[] NOT NULL DEFAULT ARRAY['Lun','Mar','Mie','Jue','Vie','Sab'],
     turno_disponible turno_trabajo NOT NULL DEFAULT 'DiaCompleto',
     ubicacion_actual GEOGRAPHY(Point, 4326),
-    calificacion_promedio NUMERIC(3,2) NOT NULL DEFAULT 5.00,
+    calificacion_promedio NUMERIC(3,2) NOT NULL DEFAULT 0.00,
     trabajos_completados INT NOT NULL DEFAULT 0,
     fecha_actualizacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

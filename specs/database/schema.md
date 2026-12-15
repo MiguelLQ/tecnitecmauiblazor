@@ -2,7 +2,7 @@
 
 ## Estado
 
-El esquema objetivo usa PostgreSQL/PostGIS y nombres físicos en español con `snake_case`, según `database/init.sql`. Las entidades C# y los contratos HTTP mantienen nombres en inglés. El código EF Core y la migración de transición están alineados con el esquema; no se ha aplicado ningún cambio a una base de datos.
+El esquema objetivo usa PostgreSQL/PostGIS y nombres físicos en español con `snake_case`, según `database/init.sql`. Las entidades C# y los contratos HTTP mantienen nombres en inglés. El código EF Core y la migración de transición están alineados con el esquema; las 7 migraciones se aplicaron correctamente sobre una base local `teknitekdb` vacía (12 categorías iniciales, extensiones `postgis` y `uuid-ossp`). Las últimas migraciones alinean `calificacion_promedio` y los defaults de `perfiles_tecnicos` con `database/init.sql` y los valores centinela de EF Core.
 
 ## Convenciones
 

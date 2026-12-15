@@ -1,8 +1,10 @@
 ﻿@page "/login"
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
 @inject NavigationManager Navigation
 @inject TechSession Session
 @inject ClientSession Client
 @inject CenterDialogService Dialogs
+@inject AuthService Auth
 
 <PageTitle>TekniTek — Iniciar sesión</PageTitle>
 
@@ -80,11 +82,17 @@
             </div>
         </div>
 
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <div class="login-message login-message--error" role="alert">@_error</div>
+        }
+
         <!-- BOTÓN INGRESAR -->
         <button type="button"
                 class="login-submit @(EsCliente ? "client-button" : "tech-button")"
+                disabled="@_isBusy"
                 @onclick="IniciarSesion">
-            Iniciar sesión como @(EsCliente ? "Cliente" : "Técnico")
+            @(_isBusy ? "Ingresando..." : $"Iniciar sesión como {(EsCliente ? "Cliente" : "Técnico")}")
             <span><Icon Name="arrow-right" Size="16" /></span>
         </button>
 
@@ -107,23 +115,23 @@
 
     private bool EsCliente = true;
     private bool _showPassword;
+    private bool _isBusy;
+    private string? _error;
     private string LoginEmail { get; set; } = string.Empty;
     private string LoginPassword { get; set; } = string.Empty;
 
     private bool EsTecnico => !EsCliente;
 
-    protected override void OnInitialized() => LoginEmail = Client.Email;
-
     private void SeleccionarCliente()
     {
         EsCliente = true;
-        LoginEmail = Client.Email;
+        _error = null;
     }
 
     private void SeleccionarTecnico()
     {
         EsCliente = false;
-        LoginEmail = Session.CurrentTechnician.Email;
+        _error = null;
     }
 
     private void TogglePasswordVisibility() => _showPassword = !_showPassword;
@@ -138,32 +146,68 @@
         Navigation.NavigateTo("/registro");
     }
 
-    private void IniciarSesion()
+    private async Task IniciarSesion()
     {
-        if (!string.IsNullOrWhiteSpace(LoginEmail))
+        if (_isBusy)
+            return;
+
+        _error = null;
+        var email = LoginEmail.Trim();
+
+        if (string.IsNullOrWhiteSpace(email) || !System.Net.Mail.MailAddress.TryCreate(email, out _))
         {
-            if (EsCliente)
-            {
-                Client.Email = LoginEmail.Trim();
-            }
-            else
-            {
-                Session.CurrentTechnician.Email = LoginEmail.Trim();
-            }
+            _error = "Ingresa un correo electrónico válido.";
+            return;
         }
 
-        Session.SetRole(!EsCliente);
-        Navigation.NavigateTo(EsCliente ? "/cliente" : "/panel-tecnico");
-        Dialogs.Show(new CenterDialogOptions
+        if (string.IsNullOrWhiteSpace(LoginPassword))
         {
-            Title = "¡Sesión iniciada!",
-            Subtitle = EsCliente
-                ? $"Bienvenido de vuelta, {Client.Name}."
-                : $"Panel profesional de {Session.CurrentTechnician.Name}.",
-            Variant = EsCliente ? "success" : "info",
-            ButtonText = EsCliente ? "Continuar" : "Ir al panel",
-            AutoCloseMs = 1700
-        });
+            _error = "Ingresa tu contraseña.";
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            var response = await Auth.LoginAsync(new LoginRequest(email, LoginPassword));
+            var isTechnician = AuthService.IsTechnicianRole(response.User);
+            if (isTechnician != EsTecnico)
+            {
+                _error = isTechnician
+                    ? "Esta cuenta es de técnico. Selecciona \"Soy Técnico\" para ingresar."
+                    : "Esta cuenta es de cliente. Selecciona \"Soy Cliente\" para ingresar.";
+                return;
+            }
+
+            await Auth.SignInAsync(response);
+            Session.SetRole(isTechnician);
+
+            Navigation.NavigateTo(isTechnician ? "/panel-tecnico" : "/cliente");
+            Dialogs.Show(new CenterDialogOptions
+            {
+                Title = "¡Sesión iniciada!",
+                Subtitle = isTechnician
+                    ? $"Panel profesional de {response.User.FullName}."
+                    : $"Bienvenido de vuelta, {response.User.FullName}.",
+                Variant = isTechnician ? "info" : "success",
+                ButtonText = isTechnician ? "Ir al panel" : "Continuar",
+                AutoCloseMs = 1700
+            });
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.StatusCode switch
+            {
+                401 => "Correo o contraseña incorrectos.",
+                422 => "Revisa el correo y la contraseña ingresados.",
+                0 => "No se pudo conectar con el servidor. Verifica tu conexión.",
+                _ => "No se pudo iniciar sesión. Inténtalo de nuevo."
+            };
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
 }

@@ -1,0 +1,140 @@
+using Microsoft.Extensions.Logging;
+using TekniTek.AppBlazor.Components.Tech.Services;
+
+namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
+
+/// <summary>
+/// Operaciones de autenticación contra TekniTek.Api y sincronización con las
+/// sesiones locales de la UI. No simula éxito: propaga los errores del cliente HTTP.
+/// </summary>
+public sealed class AuthService
+{
+    private readonly TekniTekApiClient _api;
+    private readonly AuthSession _session;
+    private readonly TechSession _tech;
+    private readonly ClientSession _client;
+    private readonly ILogger<AuthService> _logger;
+
+    public AuthService(
+        TekniTekApiClient api,
+        AuthSession session,
+        TechSession tech,
+        ClientSession client,
+        ILogger<AuthService> logger)
+    {
+        _api = api;
+        _session = session;
+        _tech = tech;
+        _client = client;
+        _logger = logger;
+    }
+
+    public static bool IsTechnicianRole(AuthUser user) =>
+        string.Equals(user.Role, "Technician", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(user.Role, "Tecnico", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(user.Role, "Técnico", StringComparison.OrdinalIgnoreCase);
+
+    public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default) =>
+        await _api.PostAsync<LoginRequest, AuthResponse>("api/auth/login", request, cancellationToken)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
+    public async Task<AuthResponse> RegisterClientAsync(
+        RegisterClientRequest request,
+        CancellationToken cancellationToken = default) =>
+        await _api.PostAsync<RegisterClientRequest, AuthResponse>(
+            "api/auth/register/client", request, cancellationToken)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
+    public async Task<AuthResponse> RegisterTechnicianAsync(
+        RegisterTechnicianRequest request,
+        CancellationToken cancellationToken = default) =>
+        await _api.PostAsync<RegisterTechnicianRequest, AuthResponse>(
+            "api/auth/register/technician", request, cancellationToken)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
+    public async Task<AuthUser> UpdateAccountAsync(
+        UpdateAccountRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _api.PatchAsync<UpdateAccountRequest, AuthUser>(
+            "api/users/me", request, cancellationToken)
+            ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+        await _session.UpdateUserAsync(user, cancellationToken);
+        ApplyLocal(user, request.Phone);
+        return user;
+    }
+
+    /// <summary>Guarda el JWT, aplica el usuario a las sesiones locales y devuelve si es técnico.</summary>
+    public async Task<bool> SignInAsync(
+        AuthResponse response,
+        string? phone = null,
+        CancellationToken cancellationToken = default)
+    {
+        await _session.SignInAsync(response, cancellationToken);
+        ApplyLocal(response.User, phone);
+        return IsTechnicianRole(response.User);
+    }
+
+    /// <summary>
+    /// Restaura la sesión local al arrancar y luego valida el token contra
+    /// GET /api/users/me en segundo plano para no bloquear la UI si la API no responde.
+    /// </summary>
+    public async Task RestoreAsync(CancellationToken cancellationToken = default)
+    {
+        await _session.RestoreAsync(cancellationToken);
+        if (!_session.IsAuthenticated)
+            return;
+
+        if (_session.User is not null)
+            ApplyLocal(_session.User);
+
+        _ = ValidateSessionAsync(cancellationToken);
+    }
+
+    public async Task SignOutAsync(CancellationToken cancellationToken = default)
+    {
+        await _session.SignOutAsync(cancellationToken);
+        _tech.SetRole(false);
+    }
+
+    private async Task ValidateSessionAsync(CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(8));
+
+        try
+        {
+            var current = await _api.GetAsync<AuthUser>("api/users/me", timeout.Token);
+            if (current is null || string.IsNullOrWhiteSpace(_session.AccessToken))
+                return;
+
+            await _session.UpdateUserAsync(current, cancellationToken);
+            ApplyLocal(current);
+        }
+        catch (ApiException ex) when (ex.IsUnauthorized)
+        {
+            await _session.SignOutAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is ApiException or OperationCanceledException or HttpRequestException)
+        {
+            _logger.LogWarning(ex, "No se pudo validar la sesión restaurada contra /api/users/me.");
+        }
+    }
+
+    private void ApplyLocal(AuthUser user, string? phone = null)
+    {
+        var isTechnician = IsTechnicianRole(user);
+        _tech.SetRole(isTechnician);
+
+        _client.Name = user.FullName;
+        _client.Email = user.Email;
+        if (!string.IsNullOrWhiteSpace(phone))
+            _client.Phone = phone;
+
+        var technician = _tech.CurrentTechnician;
+        technician.Name = user.FullName;
+        technician.Email = user.Email;
+        if (!string.IsNullOrWhiteSpace(phone))
+            technician.Phone = phone;
+    }
+}

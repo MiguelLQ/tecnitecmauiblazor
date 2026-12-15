@@ -85,6 +85,24 @@ public sealed class AuthSession
         Changed?.Invoke();
     }
 
+    /// <summary>Actualiza el usuario autenticado (p. ej. tras GET/PATCH /api/users/me).</summary>
+    public async Task UpdateUserAsync(AuthUser user, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        User = user;
+
+        try
+        {
+            await SecureStorage.Default.SetAsync(UserKey, JsonSerializer.Serialize(user, JsonOptions));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo persistir el usuario actualizado.");
+        }
+
+        Changed?.Invoke();
+    }
+
     public Task SignOutAsync(CancellationToken cancellationToken = default) => ClearAsync(cancellationToken);
 
     public async Task ClearAsync(CancellationToken cancellationToken = default)

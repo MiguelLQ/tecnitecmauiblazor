@@ -29,6 +29,10 @@ public sealed class TekniTekApiClient
             using var response = await _http.GetAsync("health", cancellationToken);
             return response.IsSuccessStatusCode;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             return false;

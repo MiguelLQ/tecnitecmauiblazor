@@ -52,10 +52,11 @@ public sealed class AuthHandler(
 
     public async Task<AuthUserResponse?> GetCurrentAsync(CancellationToken ct)
     {
-        return await db.Users.AsNoTracking()
-            .Where(x => x.Id == currentUser.Id)
-            .Select(x => new AuthUserResponse(x.Id, x.FullName, x.Email, x.Role.ToString()))
-            .SingleOrDefaultAsync(ct);
+        var user = await db.Users.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == currentUser.Id, ct);
+        return user is null
+            ? null
+            : new AuthUserResponse(user.Id, user.FullName, user.Email, user.Role.ToString());
     }
 
     public async Task<Result<AuthUserResponse>> UpdateCurrentAsync(UpdateAccountRequest request, CancellationToken ct)

@@ -4,3 +4,21 @@ namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
 public sealed record AuthUser(Guid Id, string FullName, string Email, string Role);
 
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, AuthUser User);
+
+public sealed record LoginRequest(string Email, string Password);
+
+public sealed record RegisterClientRequest(string FullName, string Email, string Password, string Phone);
+
+public sealed record RegisterTechnicianRequest(
+    string FullName,
+    string Email,
+    string Password,
+    string Phone,
+    string Bio,
+    int YearsExperience,
+    double CoverageRadiusKm,
+    IReadOnlyList<int> CategoryIds);
+
+public sealed record UpdateAccountRequest(string FullName, string? Phone);
+
+public sealed record ServiceCategoryDto(int Id, string Name, string IconName, string Slug);
