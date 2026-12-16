@@ -312,7 +312,7 @@
             activeMap = null;
         }
 
-        const technician = options.technicianLocation;
+        const technician = options.technicianLocation || null;
         const client = options.clientLocation;
         const map = L.map(container, {
             attributionControl: true,
@@ -353,6 +353,17 @@
             })
             .addTo(map);
 
+        observeTrackingMapLayout(map, container);
+
+        if (!technician) {
+            map.setView([client.latitude, client.longitude], 15);
+            setStatus(
+                statusElement,
+                options.missingTechnicianMessage || "Aún no se ha compartido la ubicación para trazar la ruta."
+            );
+            return;
+        }
+
         const technicianMarker = L.marker([technician.latitude, technician.longitude], {
             icon: createMarkerIcon("tech")
         })
@@ -365,7 +376,6 @@
             .addTo(map);
 
         map.setView([technician.latitude, technician.longitude], TECHNICIAN_FOLLOW_ZOOM);
-        observeTrackingMapLayout(map, container);
 
         void addRoute(map, technician, client, statusElement, technicianMarker, options.technicianLabel);
     };

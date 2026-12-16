@@ -383,10 +383,11 @@ else
         ? $"/cliente/mensajes?requestId={RequestId}"
         : $"/mensajes?requestId={RequestId}";
 
+    // El domicilio del cliente ya permite pintar el mapa; la ubicación del técnico
+    // agrega su marcador y la ruta cuando está disponible (se comparte automáticamente).
     private bool CanShowMap =>
         IsApiMode &&
-        _detail?.Latitude is not null && _detail.Longitude is not null &&
-        _tracking?.Latitude is not null && _tracking.Longitude is not null;
+        _detail?.Latitude is not null && _detail.Longitude is not null;
 
     private string MapUnavailableMessage
     {
@@ -520,6 +521,13 @@ else
             _loadedRequestId = requestId;
 
             _ = JoinRealtimeAsync(requestId);
+
+            if (!IsClient
+                && _tracking.Status is "Accepted" or "OnTheWay" or "InProgress"
+                && (_tracking.Latitude is null || _tracking.Longitude is null))
+            {
+                _ = AutoShareLocationAsync(requestId);
+            }
 
             if (IsClient && _detail.AssignedTechnicianId is { } technicianId)
             {
@@ -750,6 +758,40 @@ else
         }
     }
 
+    private async Task AutoShareLocationAsync(Guid requestId)
+    {
+        if (_sharingLocation)
+            return;
+
+        _sharingLocation = true;
+        var updated = false;
+        try
+        {
+            var location = await DeviceLocation.GetCurrentLocationAsync();
+            if (!location.Success)
+                return;
+
+            var result = await TechnicianRequests.UpdateLocationAsync(requestId, location.Latitude, location.Longitude);
+            if (_loadedRequestId != requestId)
+                return;
+
+            _tracking = result;
+            _locationMessage = "Ubicación compartida con el cliente.";
+            updated = true;
+        }
+        catch (Exception)
+        {
+            // Sin alertas: el botón "Compartir mi ubicación" sigue disponible para reintentar.
+        }
+        finally
+        {
+            _sharingLocation = false;
+        }
+
+        if (updated && _loadedRequestId == requestId)
+            await InvokeAsync(StateHasChanged);
+    }
+
     private async Task ShareLocationAsync()
     {
         if (_actionBusy || _sharingLocation || RequestId is not { } requestId)
@@ -851,14 +893,19 @@ else
         if (!CanShowMap || _mapInitializationFailed)
             return;
 
-        if (_detail?.Latitude is not { } clientLat || _detail.Longitude is not { } clientLon ||
-            _tracking?.Latitude is not { } techLat || _tracking.Longitude is not { } techLon)
+        if (_detail?.Latitude is not { } clientLat || _detail.Longitude is not { } clientLon)
             return;
 
+        var techLat = _tracking?.Latitude;
+        var techLon = _tracking?.Longitude;
         var key = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"{clientLat:R},{clientLon:R},{techLat:R},{techLon:R},{IsClient}");
+            $"{clientLat:R},{clientLon:R},{techLat?.ToString("R") ?? "-"},{techLon?.ToString("R") ?? "-"},{IsClient}");
         if (_initializedMapKey == key)
             return;
+
+        object? technicianLocation = techLat is { } latitude && techLon is { } longitude
+            ? new { Latitude = latitude, Longitude = longitude }
+            : null;
 
         try
         {
@@ -866,9 +913,12 @@ else
             {
                 IsClient,
                 ClientLocation = new { Latitude = clientLat, Longitude = clientLon },
-                TechnicianLocation = new { Latitude = techLat, Longitude = techLon },
+                TechnicianLocation = technicianLocation,
                 ClientLabel = IsClient ? "Tu domicilio" : "Domicilio del cliente",
-                TechnicianLabel = IsClient ? JobName : "Tu ubicación"
+                TechnicianLabel = IsClient ? JobName : "Tu ubicación",
+                MissingTechnicianMessage = IsClient
+                    ? "El técnico aún no ha compartido su ubicación."
+                    : "Comparte tu ubicación para trazar la ruta."
             });
             _initializedMapKey = key;
         }
