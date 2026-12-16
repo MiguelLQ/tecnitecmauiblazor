@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using Microsoft.Extensions.Logging;
 using TekniTek.AppBlazor.Components.Tech.Services;
 
@@ -78,12 +77,8 @@ public sealed class AuthService
         string contentType,
         CancellationToken cancellationToken = default)
     {
-        using var form = new MultipartFormDataContent();
-        using var file = new StreamContent(content);
-        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        form.Add(file, "file", fileName);
-
-        var user = await _api.PostMultipartAsync<AuthUser>("api/users/me/avatar", form, cancellationToken)
+        var user = await _api.PostFileAsync<AuthUser>(
+            "api/users/me/avatar", content, contentType, fileName, cancellationToken)
             ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
         await _session.UpdateUserAsync(user, cancellationToken);
         ApplyLocal(user);

@@ -63,6 +63,50 @@ public sealed class TekniTekApiClient
         CancellationToken cancellationToken = default) =>
         SendAsync<TResponse>(HttpMethod.Put, path, body, cancellationToken);
 
+    /// <summary>Sube un archivo multipart (fotos/avatares) con nombre seguro y contenido en memoria.</summary>
+    public async Task<T?> PostFileAsync<T>(
+        string path,
+        Stream content,
+        string contentType,
+        string? fileName = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, cancellationToken);
+        return await PostFileAsync<T>(path, buffer.ToArray(), contentType, fileName, cancellationToken);
+    }
+
+    public async Task<T?> PostFileAsync<T>(
+        string path,
+        byte[] bytes,
+        string contentType,
+        string? fileName = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (bytes.Length == 0)
+            throw new ApiException(0, "validation_failed", "La imagen seleccionada está vacía.");
+
+        var normalizedType = contentType.Trim().ToLowerInvariant();
+        var extension = normalizedType switch
+        {
+            "image/jpeg" => ".jpg",
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            _ => null
+        };
+        if (extension is null)
+            throw new ApiException(0, "validation_failed", "Solo se admiten imágenes JPG, PNG o WebP.");
+
+        using var form = new MultipartFormDataContent();
+        using var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue(normalizedType);
+        // No se reenvía el nombre original del dispositivo: puede contener caracteres
+        // no válidos para cabeceras multipart en Android y romper la petición.
+        form.Add(file, "file", $"foto{extension}");
+
+        return await PostMultipartAsync<T>(path, form, cancellationToken);
+    }
+
     public async Task<T?> PostMultipartAsync<T>(
         string path,
         MultipartFormDataContent content,
@@ -75,7 +119,7 @@ public sealed class TekniTekApiClient
         HttpResponseMessage response;
         try
         {
-            response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            response = await _http.SendAsync(request, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -94,7 +138,7 @@ public sealed class TekniTekApiClient
             if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength is 0)
                 return default;
 
-            return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken);
+            return await ReadJsonAsync<T>(response, cancellationToken);
         }
     }
 
@@ -160,7 +204,21 @@ public sealed class TekniTekApiClient
             if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength is 0)
                 return default;
 
+            return await ReadJsonAsync<T>(response, cancellationToken);
+        }
+    }
+
+    private static async Task<T?> ReadJsonAsync<T>(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
             return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken);
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
+        {
+            throw new ApiException((int)response.StatusCode, "invalid_response", "El servidor devolvió una respuesta inválida.", ex);
         }
     }
 

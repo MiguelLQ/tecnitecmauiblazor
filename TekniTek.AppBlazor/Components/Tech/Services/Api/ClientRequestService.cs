@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-
 namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
 
 /// <summary>
@@ -30,17 +28,10 @@ public sealed class ClientRequestService
         Stream content,
         string fileName,
         string contentType,
-        CancellationToken cancellationToken = default)
-    {
-        using var form = new MultipartFormDataContent();
-        using var file = new StreamContent(content);
-        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        form.Add(file, "file", fileName);
-
-        return await _api.PostMultipartAsync<RequestPhotoDto>(
-            $"api/requests/{requestId:guid}/photos", form, cancellationToken)
-            ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
-    }
+        CancellationToken cancellationToken = default) =>
+        await _api.PostFileAsync<RequestPhotoDto>(
+            $"api/requests/{requestId:guid}/photos", content, contentType, fileName, cancellationToken)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public Task DeletePhotoAsync(
         Guid requestId,

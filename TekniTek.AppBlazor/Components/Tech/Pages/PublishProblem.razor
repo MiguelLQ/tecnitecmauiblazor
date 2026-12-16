@@ -454,7 +454,7 @@
                     using var stream = new MemoryStream(photo.Bytes);
                     await Requests.UploadPhotoAsync(created.RequestId, stream, photo.FileName, photo.ContentType);
                 }
-                catch (Exception ex) when (ex is ApiException or System.Text.Json.JsonException or HttpRequestException)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     photoFailures++;
                 }
@@ -480,6 +480,10 @@
         catch (System.Text.Json.JsonException)
         {
             _error = "El servidor devolvió una respuesta inválida.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = "No se pudo publicar la solicitud. Inténtalo de nuevo.";
         }
         finally
         {

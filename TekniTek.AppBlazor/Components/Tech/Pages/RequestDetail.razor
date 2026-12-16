@@ -535,6 +535,11 @@ else
                         _ => MarketplaceReadService.DescribeError(ex, "No se pudo subir una de las fotos.")
                     };
                 }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    failures++;
+                    _photoError ??= "No se pudo subir una de las fotos.";
+                }
             }
 
             if (uploaded > 0)
@@ -552,6 +557,10 @@ else
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
             _photoError = "No se pudo leer la imagen seleccionada.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _photoError ??= "No se pudo subir la foto. Inténtalo de nuevo.";
         }
         finally
         {
