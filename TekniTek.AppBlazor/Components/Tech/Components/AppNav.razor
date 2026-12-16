@@ -62,9 +62,7 @@
             Session.SetRole(false);
         }
         else if (Path.StartsWith("solicitud", StringComparison.Ordinal)
-                 && Auth.IsAuthenticated
-                 && Auth.User is { } user
-                 && !AuthService.IsTechnicianRole(user))
+                 && (Auth.User is not { } user || !AuthService.IsTechnicianRole(user)))
         {
             Mode.SetClient(true);
             Session.SetRole(false);

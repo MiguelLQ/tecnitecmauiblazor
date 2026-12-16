@@ -30,7 +30,7 @@ Los clientes necesitan un resumen de sus solicitudes, categorías de soporte y t
 ## Contratos de API y datos
 - Se consulta `GET /api/categories` para las categorías de servicio.
 - Las categorías de servicio provienen de `GET /api/categories` y se presentan con el nombre e icono del servidor; abreviatura y tono son presentación local.
-- Con sesión autenticada se consulta `GET /api/client/dashboard` (`ClientDashboardResponse`: nombre, solicitud activa y solicitudes recientes) y `GET /api/requests/mine` para "Mis Solicitudes"; publicar, detalle, aceptar propuesta, cancelar y calificar usan `ClientRequestService` (fase 5). No existe aún endpoint de listado de técnicos destacados.
+- Con sesión autenticada se consulta `GET /api/client/dashboard` (`ClientDashboardResponse`: nombre, solicitud activa y solicitudes recientes); "Mis Solicitudes" del dashboard muestra las recientes y la página `/solicitudes` (`ClientRequests.razor`) lista el historial con `GET /api/requests/mine` (paginación "Cargar más", estados vacío/error). Publicar, detalle, aceptar propuesta, cancelar y calificar usan `ClientRequestService` (fase 5). No existe aún endpoint de listado de técnicos destacados.
 - La ubicación, solicitud activa y técnicos del acceso demo se presentan como datos demostrativos definidos localmente en `Components/Tech/Data/TechData.cs` y los servicios de sesión.
 
 ## Reglas de negocio y tratamiento de errores

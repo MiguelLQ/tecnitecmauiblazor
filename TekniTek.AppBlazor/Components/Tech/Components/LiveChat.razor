@@ -167,14 +167,7 @@ else
                 var messages = await Chat.GetMessagesAsync(requestId);
                 _messages.AddRange(messages.Items);
                 _loadedRequestId = requestId;
-                try
-                {
-                    await Realtime.JoinRequestAsync(requestId);
-                }
-                catch (Exception)
-                {
-                    _sendError = "No se pudo activar la mensajería en vivo; el historial sigue disponible.";
-                }
+                _ = JoinRealtimeAsync(requestId);
             }
 
             _realtimeState = Realtime.State;
@@ -196,6 +189,30 @@ else
             _isLoading = false;
             _hasLoaded = true;
             _realtimeState = Realtime.State;
+        }
+    }
+
+    private async Task JoinRealtimeAsync(Guid requestId)
+    {
+        try
+        {
+            await Realtime.JoinRequestAsync(requestId);
+        }
+        catch (Exception)
+        {
+            _sendError = "No se pudo activar la mensajería en vivo; el historial sigue disponible.";
+        }
+        finally
+        {
+            _realtimeState = Realtime.State;
+            try
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+            catch (Exception)
+            {
+                // La página ya se cerró.
+            }
         }
     }
 

@@ -348,13 +348,19 @@
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
-        await Categories.EnsureLoadedAsync();
-        if (IsApiMode)
+        if (!IsApiMode)
         {
-            await LoadDashboardAsync();
-            if (_dashboard?.IsAvailable == true)
-                await LoadNearbyAsync();
+            await Categories.EnsureLoadedAsync();
+            return;
         }
+
+        await Task.WhenAll(
+            Categories.EnsureLoadedAsync(),
+            LoadDashboardAsync(),
+            LoadOwnProfileAsync());
+
+        if (_dashboard?.IsAvailable == true)
+            _ = LoadNearbyAsync();
     }
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
@@ -381,7 +387,6 @@
         {
             var dashboard = await Marketplace.GetTechnicianDashboardAsync();
             _dashboard = dashboard;
-            await LoadOwnProfileAsync();
             Session.IsAvailable = dashboard.IsAvailable;
             Session.CurrentTechnician.Rating = (double)dashboard.AverageRating;
             Session.CurrentTechnician.JobsCompleted = dashboard.CompletedJobsCount;
@@ -449,6 +454,14 @@
         finally
         {
             _nearbyLoading = false;
+            try
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+            catch (Exception)
+            {
+                // La página ya se cerró; no hay nada que repintar.
+            }
         }
     }
 

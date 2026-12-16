@@ -1,0 +1,174 @@
+@page "/solicitudes"
+@using System.Text.Json
+@inject AuthSession Auth
+@inject ClientSession Client
+@inject MarketplaceReadService Marketplace
+
+<PageTitle>TecniGo — Mis solicitudes</PageTitle>
+
+@{
+    var isApiMode = Auth.IsAuthenticated;
+    var isTechnician = isApiMode && Auth.User is { } user && AuthService.IsTechnicianRole(user);
+}
+
+<div class="screen client-requests">
+    <header class="page-head">
+        <div class="page-head__row">
+            <div class="page-head__titles">
+                <h1>Mis Solicitudes</h1>
+                <p>@(isApiMode ? "Historial de tus servicios publicados" : "Solicitudes de tu cuenta")</p>
+            </div>
+            <a class="pill pill--blue" href="/cliente/publicar">Publicar</a>
+        </div>
+    </header>
+
+    @if (isTechnician)
+    {
+        <p class="empty-state">Esta sección es para cuentas de cliente. Revisa tus oportunidades disponibles.</p>
+        <a class="btn btn--soft btn--block" href="/oportunidades">
+            <Icon Name="search" Size="16" />
+            <span>Ver oportunidades</span>
+        </a>
+    }
+    else if (isApiMode)
+    {
+        @if (_isLoading && _items.Count == 0)
+        {
+            <div class="inline-state" role="status">Cargando tus solicitudes...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(_error) && _items.Count == 0)
+        {
+            <div class="inline-state inline-state--error" role="alert">
+                <span>@_error</span>
+                <button type="button" class="inline-state__retry" @onclick="RetryAsync">Reintentar</button>
+            </div>
+        }
+        else if (_items.Count == 0)
+        {
+            <p class="empty-state">Aún no tienes solicitudes publicadas. Publica tu primer problema para recibir propuestas de técnicos.</p>
+            <a class="btn btn--primary btn--block" href="/cliente/publicar">
+                <Icon Name="plus-circle" Size="16" />
+                <span>Publicar un problema</span>
+            </a>
+        }
+        else
+        {
+            <div class="request-list">
+                @foreach (var item in _items)
+                {
+                    <a class="request-row" href="@($"/solicitud/{item.RequestId}")">
+                        <span class="request-row__body">
+                            <span class="request-row__title">@item.Title</span>
+                            <span class="request-row__meta">@item.CategoryName • @FormatDate(item.CreatedAt) • @ProposalCountLabel(item.ProposalCount)</span>
+                        </span>
+                        <span class="request-row__status">@StatusLabel(item.Status)</span>
+                    </a>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <div class="inline-state inline-state--error inline-state--compact" role="alert">
+                    <span>@_error</span>
+                    <button type="button" class="inline-state__retry" @onclick="LoadMoreAsync">Reintentar</button>
+                </div>
+            }
+
+            @if (_hasMore)
+            {
+                <button type="button" class="btn btn--soft btn--block" disabled="@_isLoading" @onclick="LoadMoreAsync">
+                    @(_isLoading ? "Cargando..." : "Cargar más")
+                </button>
+            }
+        }
+    }
+    else if (Client.Requests.Count == 0)
+    {
+        <p class="empty-state">Aún no tienes solicitudes publicadas.</p>
+    }
+    else
+    {
+        <div class="request-list">
+            @foreach (var item in Client.Requests)
+            {
+                <a class="request-row" href="@($"/solicitud/{item.Id}")">
+                    <span class="request-row__body">
+                        <span class="request-row__title">@item.Title</span>
+                        <span class="request-row__meta">@item.Category • @item.Date • @ProposalCountLabel(item.ProposalsCount)</span>
+                    </span>
+                    <span class="request-row__status">@item.Status</span>
+                </a>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<RequestSummaryDto> _items = [];
+    private const int PageSize = 20;
+    private int _page = 1;
+    private bool _hasMore;
+    private bool _isLoading;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.IsAuthenticated)
+            await LoadAsync(reset: true);
+    }
+
+    private Task RetryAsync() => LoadAsync(reset: true);
+
+    private Task LoadMoreAsync() => _isLoading ? Task.CompletedTask : LoadAsync(reset: false);
+
+    private async Task LoadAsync(bool reset)
+    {
+        if (reset)
+        {
+            _page = 1;
+            _hasMore = false;
+        }
+
+        _isLoading = true;
+        _error = null;
+        try
+        {
+            var result = await Marketplace.GetMyRequestsAsync(_page, PageSize);
+            if (reset)
+                _items.Clear();
+            _items.AddRange(result.Items);
+            _hasMore = result.HasMore;
+            if (result.HasMore)
+                _page++;
+        }
+        catch (ApiException ex)
+        {
+            _error = MarketplaceReadService.DescribeError(ex, "No se pudieron cargar tus solicitudes.");
+        }
+        catch (JsonException)
+        {
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "Requested" => "Solicitado",
+        "Accepted" => "Aceptado",
+        "OnTheWay" => "En camino",
+        "InProgress" => "En atención",
+        "Completed" => "Finalizado",
+        "Cancelled" => "Cancelado",
+        _ => status
+    };
+
+    private static string FormatDate(DateTimeOffset value) =>
+        value.ToLocalTime().ToString("dd/MM/yyyy");
+
+    private static string ProposalCountLabel(int count) =>
+        count == 1 ? "1 propuesta" : $"{count} propuestas";
+}

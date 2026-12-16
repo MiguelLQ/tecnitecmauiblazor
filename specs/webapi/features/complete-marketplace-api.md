@@ -45,7 +45,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 `/hubs/chat` y `/hubs/tracking` requieren JWT. Un cliente solo se une a grupos de conversaciones de solicitudes aceptadas o en curso en que participa; el técnico debe ser el asignado. Los eventos de chat se publican en el hub de chat después de confirmar los cambios persistidos.
 
 ## Identidad, autorización y privacidad
-- El acceso se realiza con JWT Bearer, duración de 60 minutos, claims `sub` (Id) y `role`; no se aceptan IDs de actor como autoridad en el cuerpo o query.
+- El acceso se realiza con JWT Bearer, duración de 60 minutos, claims `sub` (Id) y `role`; no se aceptan IDs de actor como autoridad en el cuerpo o query. Los valores del claim `role` son los nombres del enum C# (`Client`, `Technician`, `Admin`), no los valores en español persistidos en PostgreSQL (`Cliente`, `Tecnico`, `Administrador`); las políticas de autorización se registran con esos mismos nombres.
 - La clave de firma, issuer y audience provienen de configuración externa. La aplicación no inicia si faltan o si la clave es menor a 32 bytes. Nunca se almacenan secretos en el repositorio.
 - El registro público solo crea roles Cliente o Técnico. No existe registro público de administradores.
 - Contraseñas de mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo; almacenadas con PBKDF2-SHA256, sal aleatoria y al menos 600.000 iteraciones. No se registra su contenido.

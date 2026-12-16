@@ -31,6 +31,7 @@ TekniTek.AppBlazor/
 │       │   ├── ClientBottomNav.razor
 │       │   ├── Icon.razor
 │       │   ├── IconPaths.cs
+│       │   ├── LiveChat.razor
 │       │   ├── NotificationBell.razor
 │       │   ├── ProposalModal.razor
 │       │   ├── RequestCard.razor
@@ -53,6 +54,7 @@ TekniTek.AppBlazor/
 │       │   ├── ClientChat.razor
 │       │   ├── ClientDashboard.razor
 │       │   ├── ClientProfile.razor
+│       │   ├── ClientRequests.razor
 │       │   ├── ClientTracking.razor
 │       │   ├── Dashboard.razor
 │       │   ├── Login.razor
@@ -70,6 +72,7 @@ TekniTek.AppBlazor/
 │           ├── AppModeState.cs
 │           ├── CenterDialogService.cs
 │           ├── ClientSession.cs
+│           ├── DeviceLocationService.cs
 │           ├── NotificationCenterService.cs
 │           ├── TechSession.cs
 │           ├── ToastService.cs
@@ -80,11 +83,16 @@ TekniTek.AppBlazor/
 │               ├── AuthService.cs
 │               ├── AuthSession.cs
 │               ├── CategoryService.cs
+│               ├── ChatService.cs
 │               ├── ClientRequestService.cs
 │               ├── ConnectivityService.cs
 │               ├── MarketplaceReadContracts.cs
 │               ├── MarketplaceReadService.cs
 │               ├── MarketplaceWriteContracts.cs
+│               ├── RealtimeServices.cs
+│               ├── TechnicianContracts.cs
+│               ├── TechnicianProfileService.cs
+│               ├── TechnicianRequestService.cs
 │               └── TekniTekApiClient.cs
 ├── Platforms/
 │   ├── Android/

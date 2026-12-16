@@ -158,9 +158,10 @@
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
-        await Categories.EnsureLoadedAsync();
         if (IsApiMode)
-            await LoadNearbyAsync();
+            await Task.WhenAll(Categories.EnsureLoadedAsync(), LoadNearbyAsync());
+        else
+            await Categories.EnsureLoadedAsync();
     }
 
     private bool IsApiMode => Auth.IsAuthenticated;

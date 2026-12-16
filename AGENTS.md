@@ -27,6 +27,7 @@ Run from repo root.
 
 ## Repo-specific conventions/gotchas
 - `appsettings.Local.json` contiene secretos locales de cada desarrollador, esta en `.gitignore`; versionar solo `appsettings.Local.example.json`. No commitear credenciales.
+- Roles JWT: el claim `role` usa `UserRole.ToString()` (`Client`, `Technician`, `Admin`); las politicas `RequireAuthorization("Client"/"Technician")` deben usar esos nombres, no los valores en espanol de `AppRoles`/PostgreSQL. Tambien `CurrentUser.IsInRole` compara contra esos nombres.
 - `EnableDefaultCssItems` es `false` en el csproj MAUI; estilos en `wwwroot/css/theme.css`, `components.css`, `screens.css` y `wwwroot/app.css`.
 - Al cambiar rutas/navegacion MAUI, mantener consistente la logica de prefijos en `AppModeState`/`AppNav` (`cliente*` vs rutas de tecnico).
 - `specs/frontend/structure.md` puede mencionar estructura historica; validar contra los archivos reales antes de asumir.

@@ -97,9 +97,12 @@ public static class ServiceCollectionExtensions
                     }
                 };
             });
+        // Los nombres de política deben coincidir con ClaimTypes.Role del JWT, que usa
+        // UserRole.ToString() ("Client"/"Technician"), no con los valores en español de
+        // AppRoles persistidos en PostgreSQL.
         services.AddAuthorizationBuilder()
-            .AddPolicy(AppRoles.Client, policy => policy.RequireRole(AppRoles.Client))
-            .AddPolicy(AppRoles.Technician, policy => policy.RequireRole(AppRoles.Technician));
+            .AddPolicy("Client", policy => policy.RequireRole(nameof(UserRole.Client)))
+            .AddPolicy("Technician", policy => policy.RequireRole(nameof(UserRole.Technician)));
         services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.Configure<FormOptions>(options =>

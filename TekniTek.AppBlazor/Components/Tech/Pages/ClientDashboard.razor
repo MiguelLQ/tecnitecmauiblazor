@@ -21,7 +21,14 @@
     <header class="client-hero">
         <div class="client-hero__top">
             <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
-                <img src="@Client.Avatar" alt="@DisplayName" />
+                @if (IsApiMode)
+                {
+                    <span class="avatar avatar--fallback" aria-hidden="true">@Initials(DisplayName)</span>
+                }
+                else
+                {
+                    <img src="@Client.Avatar" alt="@DisplayName" />
+                }
             </a>
             <div class="client-identity">
                 <h1 class="client-greeting">@DisplayName</h1>
@@ -134,31 +141,31 @@
             <section>
                 <div class="section-head">
                     <h2 class="section-title">Mis Solicitudes</h2>
-                    @if (!_requestsLoading && string.IsNullOrWhiteSpace(_requestsError))
+                    @if (_dashboard is not null)
                     {
-                        <span class="section-link">@_requests.Count</span>
+                        <a class="section-link" href="/solicitudes">Ver todas</a>
                     }
                 </div>
 
-                @if (_requestsLoading && _requests.Count == 0)
+                @if (_isLoading && _dashboard is null)
                 {
                     <div class="inline-state" role="status">Cargando tus solicitudes...</div>
                 }
-                else if (!string.IsNullOrWhiteSpace(_requestsError))
+                else if (!string.IsNullOrWhiteSpace(_error))
                 {
                     <div class="inline-state inline-state--error" role="alert">
-                        <span>@_requestsError</span>
-                        <button type="button" class="inline-state__retry" @onclick="RetryRequests">Reintentar</button>
+                        <span>@_error</span>
+                        <button type="button" class="inline-state__retry" @onclick="RetryDashboard">Reintentar</button>
                     </div>
                 }
-                else if (_requests.Count == 0)
+                else if (RecentRequests.Count == 0)
                 {
                     <p class="empty-state">Aún no has publicado solicitudes.</p>
                 }
                 else
                 {
                     <div class="request-list">
-                        @foreach (var item in _requests)
+                        @foreach (var item in RecentRequests)
                         {
                             <a class="request-row" href="@($"/solicitud/{item.RequestId}")">
                                 <span class="request-row__body">
@@ -258,20 +265,23 @@
     private bool _isLoading;
     private string? _error;
     private ClientDashboardDto? _dashboard;
-    private IReadOnlyList<RequestSummaryDto> _requests = [];
-    private bool _requestsLoading;
-    private string? _requestsError;
 
     private bool IsApiMode => Auth.IsAuthenticated;
 
-    private string DisplayName => IsApiMode && _dashboard is not null ? _dashboard.FullName : Client.Name;
+    private IReadOnlyList<RequestSummaryDto> RecentRequests =>
+        _dashboard?.RecentRequests ?? [];
+
+    private string DisplayName => IsApiMode
+        ? _dashboard?.FullName ?? Auth.User?.FullName ?? "Mi cuenta"
+        : Client.Name;
 
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
-        await Categories.EnsureLoadedAsync();
         if (IsApiMode)
-            await Task.WhenAll(LoadDashboardAsync(), LoadRequestsAsync());
+            await Task.WhenAll(Categories.EnsureLoadedAsync(), LoadDashboardAsync());
+        else
+            await Categories.EnsureLoadedAsync();
     }
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
@@ -304,37 +314,20 @@
 
     private Task RetryDashboard() => LoadDashboardAsync();
 
-    private async Task LoadRequestsAsync()
-    {
-        _requestsLoading = true;
-        _requestsError = null;
-        try
-        {
-            var list = await Marketplace.GetMyRequestsAsync();
-            _requests = list.Items;
-        }
-        catch (ApiException ex)
-        {
-            _requests = [];
-            _requestsError = MarketplaceReadService.DescribeError(ex, "No se pudieron cargar tus solicitudes.");
-        }
-        catch (JsonException)
-        {
-            _requests = [];
-            _requestsError = "El servidor devolvió una respuesta inválida.";
-        }
-        finally
-        {
-            _requestsLoading = false;
-        }
-    }
-
-    private Task RetryRequests() => LoadRequestsAsync();
-
     private void StartProblem(int categoryId)
     {
         Client.CategoryId = categoryId;
         Nav.NavigateTo("/cliente/publicar");
+    }
+
+    private static string Initials(string value)
+    {
+        var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+            return "C";
+        return parts.Length == 1
+            ? char.ToUpperInvariant(parts[0][0]).ToString()
+            : $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
     }
 
     private static string StatusLabel(string status) => status switch

@@ -20,7 +20,30 @@
 
 @if (IsApiMode)
 {
-    @if (_isLoading && _detail is null)
+    @if (_missingRequest)
+    {
+        <div class="screen screen--white detail">
+            <div class="detail__body">
+                <p class="empty-state">
+                    @(IsClient
+                        ? "Aún no tienes un servicio activo. Cuando aceptes una propuesta podrás seguir al técnico en el mapa."
+                        : "Elige un trabajo en curso desde tu panel para ver el seguimiento.")
+                </p>
+                <a class="btn btn--primary btn--block" href="@BackHref">
+                    <Icon Name="arrow-left" Size="16" />
+                    <span>@(IsClient ? "Volver al inicio" : "Volver al panel")</span>
+                </a>
+                @if (IsClient)
+                {
+                    <a class="btn btn--soft btn--block" href="/cliente/publicar">
+                        <Icon Name="plus-circle" Size="16" />
+                        <span>Publicar una solicitud</span>
+                    </a>
+                }
+            </div>
+        </div>
+    }
+    else if (_isLoading && _detail is null)
     {
         <div class="screen screen--white detail">
             <div class="detail__body">
@@ -317,6 +340,7 @@ else
     private TechnicianProfileDto? _techProfile;
     private Guid? _loadedRequestId;
     private bool _isLoading;
+    private bool _missingRequest;
     private bool _canRetry;
     private string? _loadError;
     private string? _actionError;
@@ -419,11 +443,14 @@ else
             _detail = null;
             _tracking = null;
             _loadedRequestId = null;
-            _loadError = "No se indicó una solicitud para seguir.";
+            _loadError = null;
+            _missingRequest = true;
             _canRetry = false;
             _isLoading = false;
             return;
         }
+
+        _missingRequest = false;
 
         var userIsTechnician = Auth.User is { } user && AuthService.IsTechnicianRole(user);
         if ((IsClient && userIsTechnician) || (!IsClient && !userIsTechnician))
@@ -448,6 +475,7 @@ else
     private async Task LoadApiAsync(Guid requestId)
     {
         _isLoading = true;
+        _missingRequest = false;
         _loadError = null;
         _canRetry = false;
         _actionError = null;
@@ -465,7 +493,7 @@ else
             _tracking = trackingTask.Result;
             _loadedRequestId = requestId;
 
-            await JoinRealtimeAsync(requestId);
+            _ = JoinRealtimeAsync(requestId);
 
             if (IsClient && _detail.AssignedTechnicianId is { } technicianId)
             {
@@ -526,6 +554,14 @@ else
         finally
         {
             _realtimeState = Realtime.State;
+            try
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+            catch (Exception)
+            {
+                // La página ya se cerró.
+            }
         }
     }
 

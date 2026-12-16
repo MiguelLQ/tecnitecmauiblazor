@@ -59,8 +59,8 @@
     private List<NavItem> Items => new()
     {
         new("/cliente", "Inicio", "home"),
-        new("/cliente/seguimiento", "Solicitudes", "clipboard-list", "1"),
-        new("/cliente/mensajes", "Mensajes", "message-square", "2"),
+        new("/solicitudes", "Solicitudes", "clipboard-list"),
+        new("/cliente/mensajes", "Mensajes", "message-square"),
         new("/cliente/perfil", "Perfil", "user")
     };
 
@@ -80,6 +80,10 @@
 
         if (Path == target)
             return true;
+
+        if (target == "solicitudes")
+            return Path.StartsWith("solicitud/", StringComparison.Ordinal) ||
+                   Path == "cliente/seguimiento";
 
         return target != "cliente" && Path.StartsWith(target + "/");
     }
