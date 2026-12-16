@@ -125,6 +125,7 @@ public static class ServiceCollectionExtensions
         services.AddChatFeatures();
         services.AddUpdateLocationFeatures();
         services.AddUpdateServiceStatusFeatures();
+        services.AddConfirmServiceCompletionFeatures();
         return services;
     }
 }

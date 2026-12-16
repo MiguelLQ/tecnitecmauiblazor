@@ -38,6 +38,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `PUT /api/requests/{requestId}/tracking/location` | Técnico asignado | Actualiza ubicación del servicio en curso |
 | `GET /api/requests/{requestId}/tracking` | Participante | Estado y última ubicación autorizada |
 | `PATCH /api/requests/{requestId}/status` | Técnico asignado | Avanza el estado del servicio |
+| `POST /api/requests/{requestId}/confirm-completion` | Cliente propietario | Confirma la finalización del servicio (`Accepted`/`OnTheWay`/`InProgress` → `Completed`) |
 | `GET /api/chats` | Usuario autenticado | Conversaciones activas donde es propietario o técnico asignado |
 | `GET /api/requests/{requestId}/messages` | Participante asignado | Historial de chat paginado |
 | `GET /api/requests/{requestId}/messages/{messageId}` | Participante asignado | Mensaje individual |
@@ -59,7 +60,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 - Los errores HTTP siguen Problem Details; 401 identifica falta/validez de autenticación, 403 rol o participante no autorizado, 404 recurso inexistente/no visible, 409 conflicto de estado/duplicado y 422 validación.
 
 ## Reglas de negocio
-- Las transiciones de solicitud son `Requested -> Accepted -> OnTheWay -> InProgress -> Completed`; el cliente puede cancelar antes de `OnTheWay`. Solo el técnico asignado puede avanzar el servicio.
+- Las transiciones de solicitud son `Requested -> Accepted -> OnTheWay -> InProgress -> Completed`; el cliente puede cancelar antes de `OnTheWay`. Solo el técnico asignado puede avanzar el servicio mediante `PATCH /api/requests/{id}/status`; además, el cliente propietario puede confirmar la finalización con `POST /api/requests/{id}/confirm-completion` mientras el servicio está `Accepted`, `OnTheWay` o `InProgress`, pasando a `Completed` e incrementando una sola vez los trabajos completados del técnico.
 - La fecha programada de una solicitud es obligatoria. Al aceptar una propuesta se persiste el precio acordado y al completar el servicio se guarda la fecha de finalización.
 - Los cambios de estado y actualizaciones de ubicación se guardan en el historial de estados/seguimiento de la solicitud.
 - El técnico publica ubicación solo mientras la solicitud está `Accepted`, `OnTheWay` o `InProgress`. La ubicación se guarda como `geography(Point,4326)` con X=longitud, Y=latitud.

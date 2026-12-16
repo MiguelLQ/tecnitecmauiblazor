@@ -1,4 +1,4 @@
-/* ==========================================
+﻿/* ==========================================
    BIENVENIDA V6 - HERO ANIMADO
 ========================================== */
 
@@ -120,7 +120,7 @@
     }
 }
 
-/* ÓRBITA DE HERRAMIENTAS */
+/* Ã“RBITA DE HERRAMIENTAS */
 
 .hero-orbit-ring {
     position: absolute;
@@ -278,7 +278,7 @@
         height: 21px;
     }
 
-/* PRESENTACIÓN */
+/* PRESENTACIÃ“N */
 
 .welcome-text {
     width: 100%;
@@ -760,7 +760,7 @@
 
 /* ==========================================
    PANTALLA 1C - REGISTRO TEKNITEK
-   Diseño basado en el prototipo original
+   DiseÃ±o basado en el prototipo original
 ========================================== */
 
 .register-screen {
@@ -1091,7 +1091,7 @@
 
 
 /* ============================================================
-   TecniGo — Estilos por pantalla
+   TecniGo â€” Estilos por pantalla
    ============================================================ */
 
 .screen {
@@ -1241,7 +1241,7 @@
 }
 
 /* ------------------------------------------------------------
-   Dashboard del técnico
+   Dashboard del tÃ©cnico
    ------------------------------------------------------------ */
 .dash-hero {
     padding: 14px 20px 24px;
@@ -1685,7 +1685,7 @@
 }
 
 /* ------------------------------------------------------------
-   Perfil público del técnico
+   Perfil pÃºblico del tÃ©cnico
    ------------------------------------------------------------ */
 .profile-pub { background: var(--brand-gray); }
 
@@ -2491,7 +2491,7 @@
 }
 
 /* ------------------------------------------------------------
-   Perfil técnico editable
+   Perfil tÃ©cnico editable
    ------------------------------------------------------------ */
 .tech-profile-edit { background: var(--brand-gray); }
 
@@ -2706,7 +2706,7 @@
 .tech-edit-head { padding-top: calc(12px + var(--safe-top)); }
 
 /* ------------------------------------------------------------
-   MODO CLIENTE — Dashboard
+   MODO CLIENTE â€” Dashboard
    ------------------------------------------------------------ */
 .client-hero {
     padding: 8px 20px 20px;
@@ -3150,7 +3150,7 @@
 }
 
 /* ------------------------------------------------------------
-   MODO CLIENTE — Publicar problema
+   MODO CLIENTE â€” Publicar problema
    ------------------------------------------------------------ */
 .publish-head {
     position: sticky;
@@ -3313,7 +3313,7 @@
 .money-field input { padding-left: 28px; }
 
 /* ------------------------------------------------------------
-   MODO CLIENTE — Calificación
+   MODO CLIENTE â€” CalificaciÃ³n
    ------------------------------------------------------------ */
 .rating-screen {
     display: flex;
@@ -3908,72 +3908,16 @@
     justify-content: center;
 }
 
-/* Mapa de ubicacion de una solicitud */
-.request-map-sheet {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.request-map-sheet__titles {
-    min-width: 0;
-}
-
-.request-map-sheet__titles h3 {
-    margin: 2px 0 0;
-}
-
-.request-map__wrap {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--slate-100);
-    border-radius: var(--radius-lg);
-    background: #E8EEF5;
-}
-
-.request-map {
-    width: 100%;
-    height: 280px;
-}
-
-.request-map__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    font-size: 11px;
-    color: var(--slate-600);
-}
-
-.request-map__route {
+.tracking__back {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
-    gap: 4px;
-    font-weight: 700;
-}
-
-.request-map__note {
-    margin: 0;
-    font-size: 11px;
-    line-height: 1.45;
-    color: var(--slate-500);
-}
-
-.map-toast {
-    position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: calc(96px + var(--safe-bottom));
-    z-index: 1200;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 14px;
-    border: 1px solid var(--slate-100);
-    border-radius: var(--radius-lg);
-    background: #fff;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(6px);
+    color: var(--navy);
     box-shadow: var(--shadow-md);
-    font-size: 12px;
-    color: var(--slate-700);
 }

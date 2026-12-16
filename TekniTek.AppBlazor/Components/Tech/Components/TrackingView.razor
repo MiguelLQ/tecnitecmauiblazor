@@ -31,7 +31,7 @@
                 </p>
                 <a class="btn btn--primary btn--block" href="@BackHref">
                     <Icon Name="arrow-left" Size="16" />
-                    <span>@(IsClient ? "Volver al inicio" : "Volver al panel")</span>
+                    <span>@(IsClient ? "Volver a mis solicitudes" : "Volver al panel")</span>
                 </a>
                 @if (IsClient)
                 {
@@ -88,10 +88,23 @@
             }
 
             <div class="tracking__top">
+                <a class="tracking__back" href="@BackHref" aria-label="Volver">
+                    <Icon Name="arrow-left" Size="18" />
+                </a>
                 <div class="tracking__info">
                     <div>
-                        <p class="tracking__time-label">@(IsClient ? "Estado del servicio" : "Estado del trabajo")</p>
-                        <p class="tracking__time">@UpdatedLabel</p>
+                        <p class="tracking__time-label">@(IsClient ? "Tiempo estimado" : "Estado del trabajo")</p>
+                        @if (IsClient)
+                        {
+                            <p class="tracking__time">
+                                <span id="tracking-route-duration" class="tracking-route-duration">@UpdatedLabel</span>
+                                <span id="tracking-route-distance"></span>
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="tracking__time">@UpdatedLabel</p>
+                        }
                         <p class="tracking__time-label">@RealtimeLabel</p>
                     </div>
                     <span class="pill @(StatusPillClass)">@StatusLabel(_tracking.Status)</span>
@@ -184,6 +197,16 @@
                 }
                 else if (IsClient)
                 {
+                    @if (_tracking.Status is "Accepted" or "OnTheWay" or "InProgress")
+                    {
+                        <button type="button"
+                                class="btn btn--success btn--block"
+                                disabled="@_actionBusy"
+                                @onclick="ConfirmServiceCompletionAsync">
+                            <Icon Name="check-circle" Size="16" />
+                            <span>@(_actionBusy ? "Procesando..." : "Confirmar finalización del servicio")</span>
+                        </button>
+                    }
                     @if (_tracking.Status == "Completed")
                     {
                         <a class="btn btn--primary btn--block btn--lg" href="@($"/cliente/calificar?requestId={RequestId}")">
@@ -247,6 +270,9 @@ else
         </div>
 
         <div class="tracking__top">
+            <a class="tracking__back" href="@BackHref" aria-label="Volver">
+                <Icon Name="arrow-left" Size="18" />
+            </a>
             <div class="tracking__info">
                 <div>
                     <p class="tracking__time-label">Tiempo estimado</p>
@@ -351,7 +377,7 @@ else
     private RealtimeState _realtimeState = RealtimeState.Disconnected;
     private string? _realtimeError;
 
-    private string BackHref => IsClient ? "/cliente" : "/panel-tecnico";
+    private string BackHref => IsClient ? "/solicitudes" : "/panel-tecnico";
 
     private string ChatHref => IsClient
         ? $"/cliente/mensajes?requestId={RequestId}"
@@ -631,6 +657,41 @@ else
         finally
         {
             _refreshing = false;
+        }
+    }
+
+    private async Task ConfirmServiceCompletionAsync()
+    {
+        if (_actionBusy || RequestId is not { } requestId || _tracking is null)
+            return;
+
+        _actionBusy = true;
+        _actionError = null;
+        try
+        {
+            _tracking = await ClientRequests.ConfirmCompletionAsync(requestId);
+            if (_detail is not null)
+                _detail = _detail with { Status = "Completed" };
+            Toast.Show("Servicio finalizado. Ya puedes calificar al técnico.");
+        }
+        catch (ApiException ex)
+        {
+            _actionError = ex.Code switch
+            {
+                "request_not_found" => "No se encontró la solicitud o no tienes acceso a ella.",
+                "service_not_started" => "Aún no hay un técnico asignado a este servicio.",
+                "invalid_status_transition" => "El estado del servicio ya cambió. Actualiza el seguimiento.",
+                "forbidden" => "No tienes permiso para finalizar este servicio.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo finalizar el servicio.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _actionError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _actionBusy = false;
         }
     }
 

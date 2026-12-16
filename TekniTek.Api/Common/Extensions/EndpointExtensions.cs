@@ -28,6 +28,7 @@ public static class EndpointExtensions
         app.MapChatEndpoints();
         app.MapUpdateLocationEndpoints();
         app.MapUpdateServiceStatusEndpoints();
+        app.MapConfirmServiceCompletionEndpoints();
         app.MapHub<TrackingHub>("/hubs/tracking").RequireAuthorization();
         app.MapHub<ChatHub>("/hubs/chat").RequireAuthorization();
         return app;

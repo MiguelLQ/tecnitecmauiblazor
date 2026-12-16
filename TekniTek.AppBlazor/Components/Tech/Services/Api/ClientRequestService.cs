@@ -46,6 +46,13 @@ public sealed class ClientRequestService
             $"api/requests/{requestId:D}/cancel", new { }, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
+    public async Task<ServiceTrackingDto> ConfirmCompletionAsync(
+        Guid requestId,
+        CancellationToken cancellationToken = default) =>
+        await _api.PostAsync<object, ServiceTrackingDto>(
+            $"api/requests/{requestId:D}/confirm-completion", new { }, cancellationToken)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
     public async Task<AcceptProposalResponseDto> AcceptProposalAsync(
         Guid requestId,
         Guid proposalId,

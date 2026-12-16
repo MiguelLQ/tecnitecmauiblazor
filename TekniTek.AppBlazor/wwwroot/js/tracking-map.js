@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
     const TECHNICIAN_FOLLOW_ZOOM = 18;
     const DEMO_TRIP_DURATION_MS = 45000;
     let activeMap = null;
@@ -27,7 +27,7 @@
             let script;
             let settled = false;
             const timeout = window.setTimeout(
-                () => finish(new Error("La carga de Leaflet superó el tiempo de espera.")),
+                () => finish(new Error("La carga de Leaflet superÃ³ el tiempo de espera.")),
                 15000
             );
 
@@ -228,12 +228,12 @@
         try {
             const response = await fetch(routeUrl, { signal: controller.signal });
             if (!response.ok) {
-                throw new Error(`El servicio de rutas respondió ${response.status}.`);
+                throw new Error(`El servicio de rutas respondiÃ³ ${response.status}.`);
             }
 
             const result = await response.json();
             if (result.code !== "Ok" || !result.routes?.length) {
-                throw new Error("El servicio no encontró una ruta por calles.");
+                throw new Error("El servicio no encontrÃ³ una ruta por calles.");
             }
 
             if (activeMap !== map) {
@@ -256,14 +256,14 @@
                 durationElement.textContent = `${durationMinutes} min`;
                 distanceElement.textContent = `(${Math.round(result.routes[0].distance)} m)`;
             }
-            technicianMarker.setTooltipContent(`${technicianLabel} • ${durationMinutes} min`);
+            technicianMarker.setTooltipContent(`${technicianLabel} â€¢ ${durationMinutes} min`);
             animateTechnician(map, technicianMarker, result.routes[0].geometry.coordinates);
         } catch (error) {
             if (activeMap !== map) {
                 return;
             }
 
-            console.warn("No se pudo calcular la ruta de demostración.", error);
+            console.warn("No se pudo calcular la ruta de demostraciÃ³n.", error);
             const durationElement = document.getElementById("tracking-route-duration");
             const distanceElement = document.getElementById("tracking-route-distance");
             if (durationElement && distanceElement) {
@@ -292,17 +292,17 @@
         const statusElement = document.getElementById(`${containerId}-status`);
 
         if (!container || !statusElement) {
-            throw new Error("No se encontró el contenedor del mapa de seguimiento.");
+            throw new Error("No se encontrÃ³ el contenedor del mapa de seguimiento.");
         }
 
-        setStatus(statusElement, "Cargando mapa…");
+        setStatus(statusElement, "Cargando mapaâ€¦");
 
         try {
             await loadLeaflet();
         } catch (error) {
             leafletLoadTask = null;
             console.error("No se pudo iniciar Leaflet.", error);
-            setStatus(statusElement, "No se pudo cargar el mapa. Comprueba tu conexión a internet.");
+            setStatus(statusElement, "No se pudo cargar el mapa. Comprueba tu conexiÃ³n a internet.");
             return;
         }
 
@@ -331,13 +331,13 @@
         });
 
         tiles.on("tileload", () => {
-            if (activeMap === map && statusElement.textContent === "Cargando mapa…") {
+            if (activeMap === map && statusElement.textContent === "Cargando mapaâ€¦") {
                 setStatus(statusElement, "");
             }
         });
         tiles.on("tileerror", () => {
-            if (activeMap === map && statusElement.textContent === "Cargando mapa…") {
-                setStatus(statusElement, "No se pudieron cargar las calles. Comprueba tu conexión.");
+            if (activeMap === map && statusElement.textContent === "Cargando mapaâ€¦") {
+                setStatus(statusElement, "No se pudieron cargar las calles. Comprueba tu conexiÃ³n.");
             }
         });
         tiles.addTo(map);
@@ -377,195 +377,6 @@
             activeMap.remove();
             activeMap = null;
             activeMapContainerId = null;
-        }
-    };
-
-    // Mapa de una solicitud del cliente: punto de la solicitud y ubicación actual con ruta por calles.
-    let activeRequestMap = null;
-    let activeRequestContainerId = null;
-
-    async function addRequestRoute(map, origin, request, statusElement, containerId) {
-        const distanceElement = document.getElementById(`${containerId}-distance`);
-        const durationElement = document.getElementById(`${containerId}-duration`);
-        const coordinates = `${origin.longitude},${origin.latitude};${request.longitude},${request.latitude}`;
-        const routeUrl = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson`;
-        const controller = new AbortController();
-        const timeout = window.setTimeout(() => controller.abort(), 10000);
-
-        try {
-            const response = await fetch(routeUrl, { signal: controller.signal });
-            if (!response.ok) {
-                throw new Error(`El servicio de rutas respondió ${response.status}.`);
-            }
-
-            const result = await response.json();
-            if (result.code !== "Ok" || !result.routes?.length) {
-                throw new Error("El servicio no encontró una ruta por calles.");
-            }
-
-            if (activeRequestMap !== map) {
-                return;
-            }
-
-            const route = result.routes[0];
-            L.geoJSON(route.geometry, {
-                interactive: false,
-                style: {
-                    color: "#2563eb",
-                    opacity: 0.95,
-                    weight: 5
-                }
-            }).addTo(map);
-
-            const bounds = L.latLngBounds(
-                route.geometry.coordinates.map(([longitude, latitude]) => [latitude, longitude])
-            );
-            map.fitBounds(bounds.pad(0.15));
-
-            if (distanceElement) {
-                distanceElement.textContent = route.distance >= 1000
-                    ? `${(route.distance / 1000).toFixed(1)} km`
-                    : `${Math.round(route.distance)} m`;
-            }
-            if (durationElement) {
-                durationElement.textContent = `${Math.max(1, Math.round(route.duration / 60))} min`;
-            }
-        } catch (error) {
-            if (activeRequestMap !== map) {
-                return;
-            }
-
-            console.warn("No se pudo calcular la ruta de la solicitud.", error);
-            L.polyline(
-                [
-                    [origin.latitude, origin.longitude],
-                    [request.latitude, request.longitude]
-                ],
-                {
-                    color: "#2563eb",
-                    dashArray: "7 8",
-                    opacity: 0.9,
-                    weight: 5
-                }
-            ).addTo(map);
-            if (distanceElement) {
-                distanceElement.textContent = "Ruta no disponible";
-            }
-            if (durationElement) {
-                durationElement.textContent = "";
-            }
-            if (statusElement) {
-                setStatus(statusElement, "No se pudo calcular la ruta por calles; se muestra una referencia directa.");
-            }
-        } finally {
-            window.clearTimeout(timeout);
-        }
-    }
-
-    window.tecniGo.initRequestMap = async function (containerId, options) {
-        const container = document.getElementById(containerId);
-        if (!container) {
-            throw new Error("No se encontró el contenedor del mapa de la solicitud.");
-        }
-
-        const statusElement = document.getElementById(`${containerId}-status`);
-        if (statusElement) {
-            setStatus(statusElement, "Cargando mapa…");
-        }
-
-        try {
-            await loadLeaflet();
-        } catch (error) {
-            leafletLoadTask = null;
-            console.error("No se pudo iniciar Leaflet.", error);
-            if (statusElement) {
-                setStatus(statusElement, "No se pudo cargar el mapa. Comprueba tu conexión a internet.");
-            }
-            return;
-        }
-
-        if (activeRequestMap) {
-            activeRequestMap.remove();
-            activeRequestMap = null;
-        }
-
-        const request = options.requestLocation;
-        const origin = options.originLocation;
-        const map = L.map(container, {
-            attributionControl: true,
-            zoomControl: false
-        });
-
-        activeRequestMap = map;
-        activeRequestContainerId = containerId;
-
-        const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            detectRetina: true,
-            maxZoom: 19,
-            updateWhenIdle: true
-        });
-
-        tiles.on("tileload", () => {
-            if (activeRequestMap === map && statusElement && statusElement.textContent === "Cargando mapa…") {
-                setStatus(statusElement, "");
-            }
-        });
-        tiles.on("tileerror", () => {
-            if (activeRequestMap === map && statusElement && statusElement.textContent === "Cargando mapa…") {
-                setStatus(statusElement, "No se pudieron cargar las calles. Comprueba tu conexión.");
-            }
-        });
-        tiles.addTo(map);
-
-        L.marker([request.latitude, request.longitude], {
-            icon: createMarkerIcon("home")
-        })
-            .bindTooltip(options.requestLabel || "Ubicación de la solicitud", {
-                className: "tracking-map-label",
-                direction: "top",
-                offset: [0, -12],
-                permanent: true
-            })
-            .addTo(map);
-
-        if (origin) {
-            L.marker([origin.latitude, origin.longitude], {
-                icon: createMarkerIcon("tech")
-            })
-                .bindTooltip(options.originLabel || "Tu ubicación", {
-                    className: "tracking-map-label",
-                    direction: "top",
-                    offset: [0, -15],
-                    permanent: true
-                })
-                .addTo(map);
-
-            const bounds = L.latLngBounds([
-                [request.latitude, request.longitude],
-                [origin.latitude, origin.longitude]
-            ]);
-            map.fitBounds(bounds.pad(0.3));
-            void addRequestRoute(map, origin, request, statusElement, containerId);
-        } else {
-            map.setView([request.latitude, request.longitude], 16);
-            if (statusElement) {
-                setStatus(statusElement, "Activa la ubicación para ver la ruta desde dónde estás.");
-            }
-        }
-
-        window.setTimeout(() => {
-            if (activeRequestMap === map) {
-                map.invalidateSize();
-            }
-        }, 250);
-    };
-
-    window.tecniGo.disposeRequestMap = function (containerId) {
-        if (activeRequestMap && activeRequestContainerId === containerId) {
-            activeRequestMap.remove();
-            activeRequestMap = null;
-            activeRequestContainerId = null;
         }
     };
 })();

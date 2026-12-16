@@ -74,18 +74,18 @@ public sealed class UpdateServiceStatusHandler(
         Guid requestId,
         CancellationToken ct)
     {
+        // Se materializa el Point completo y se leen X/Y en memoria: st_y(geography) no existe en PostGIS.
         var latestLocation = await db.TechnicianProfiles.AsNoTracking()
             .Where(x => x.UserId == currentUser.Id)
-            .Select(x => new
-            {
-                Latitude = x.CurrentLocation == null ? null : (double?)x.CurrentLocation.Y,
-                Longitude = x.CurrentLocation == null ? null : (double?)x.CurrentLocation.X,
-                x.UpdatedAt
-            })
+            .Select(x => new { x.CurrentLocation, x.UpdatedAt })
             .SingleAsync(ct);
         await notifier.ServiceStatusUpdatedAsync(request.ClientId, currentUser.Id, requestId, targetStatus, ct);
         return Result<ServiceTrackingResponse>.Success(new(
-            requestId, targetStatus, latestLocation.Latitude, latestLocation.Longitude, latestLocation.UpdatedAt));
+            requestId,
+            targetStatus,
+            latestLocation.CurrentLocation?.Y,
+            latestLocation.CurrentLocation?.X,
+            latestLocation.UpdatedAt));
     }
 
     private static bool IsSerializationConflict(Exception exception)
@@ -116,18 +116,13 @@ public sealed class GetServiceTrackingHandler(AppDbContext db, CurrentUser curre
             ? null
             : await db.TechnicianProfiles.AsNoTracking()
                 .Where(x => x.UserId == request.AssignedTechnicianId)
-                .Select(x => new
-                {
-                    Latitude = x.CurrentLocation == null ? null : (double?)x.CurrentLocation.Y,
-                    Longitude = x.CurrentLocation == null ? null : (double?)x.CurrentLocation.X,
-                    x.UpdatedAt
-                })
+                .Select(x => new { x.CurrentLocation, x.UpdatedAt })
                 .SingleOrDefaultAsync(ct);
         return new ServiceTrackingResponse(
             request.Id,
             request.Status,
-            location?.Latitude,
-            location?.Longitude,
+            location?.CurrentLocation?.Y,
+            location?.CurrentLocation?.X,
             location?.UpdatedAt);
     }
 }
