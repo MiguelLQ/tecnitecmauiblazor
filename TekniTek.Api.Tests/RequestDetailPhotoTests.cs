@@ -32,7 +32,7 @@ public sealed class RequestDetailPhotoTests
     }
 
     [Fact]
-    public async Task EligibleUnassignedTechnicianDoesNotReceivePhotos()
+    public async Task EligibleUnassignedTechnicianReceivesPhotosWithoutPrivateAddress()
     {
         using var db = TestSupport.CreateDb();
         var owner = TestSupport.AddUser(db);
@@ -46,7 +46,7 @@ public sealed class RequestDetailPhotoTests
         });
         var request = TestSupport.AddRequest(db, owner.Id, RequestStatus.Requested);
         db.TechnicianCategories.Add(new TechnicianCategory { TechnicianId = technician.Id, CategoryId = request.CategoryId });
-        TestSupport.AddPhoto(db, request.Id, "teknitek/requests/private");
+        var photo = TestSupport.AddPhoto(db, request.Id, "teknitek/requests/private");
         await db.SaveChangesAsync();
 
         var result = await new GetRequestDetailHandler(
@@ -54,7 +54,81 @@ public sealed class RequestDetailPhotoTests
             .HandleAsync(request.Id, CancellationToken.None);
 
         Assert.NotNull(result);
-        Assert.Empty(result.PhotoItems!);
-        Assert.Empty(result.Photos);
+        Assert.Equal(photo.Id, Assert.Single(result.PhotoItems!).PhotoId);
+        Assert.Single(result.Photos);
+        Assert.Null(result.Address);
+        Assert.Null(result.Latitude);
+        Assert.Null(result.Longitude);
+    }
+
+    [Fact]
+    public async Task UnavailableOrWrongCategoryTechnicianDoesNotReceivePhotos()
+    {
+        using var db = TestSupport.CreateDb();
+        var owner = TestSupport.AddUser(db);
+        var technician = TestSupport.AddUser(db, role: UserRole.Technician);
+        db.TechnicianProfiles.Add(new TechnicianProfile
+        {
+            UserId = technician.Id,
+            IsAvailable = false,
+            AvailableDays = ["Lun"],
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        var request = TestSupport.AddRequest(db, owner.Id, RequestStatus.Requested);
+        db.TechnicianCategories.Add(new TechnicianCategory { TechnicianId = technician.Id, CategoryId = request.CategoryId });
+        TestSupport.AddPhoto(db, request.Id, "teknitek/requests/private");
+        await db.SaveChangesAsync();
+
+        var result = await new GetRequestDetailHandler(
+                db, TestSupport.User(technician.Id, "Technician"), new FakeStorage())
+            .HandleAsync(request.Id, CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task DetailReportsWhetherCurrentTechnicianAlreadySubmittedProposal()
+    {
+        using var db = TestSupport.CreateDb();
+        var owner = TestSupport.AddUser(db);
+        var technician = TestSupport.AddUser(db, role: UserRole.Technician);
+        var otherTechnician = TestSupport.AddUser(db, role: UserRole.Technician);
+        foreach (var id in new[] { technician.Id, otherTechnician.Id })
+        {
+            db.TechnicianProfiles.Add(new TechnicianProfile
+            {
+                UserId = id,
+                IsAvailable = true,
+                AvailableDays = ["Lun"],
+                UpdatedAt = DateTimeOffset.UtcNow
+            });
+        }
+        var request = TestSupport.AddRequest(db, owner.Id, RequestStatus.Requested);
+        db.TechnicianCategories.Add(new TechnicianCategory { TechnicianId = technician.Id, CategoryId = request.CategoryId });
+        db.TechnicianCategories.Add(new TechnicianCategory { TechnicianId = otherTechnician.Id, CategoryId = request.CategoryId });
+        db.Proposals.Add(new Proposal
+        {
+            Id = Guid.NewGuid(),
+            RequestId = request.Id,
+            TechnicianId = technician.Id,
+            OfferedPrice = 25m,
+            Message = "Puedo resolverlo hoy.",
+            EstimatedArrivalMinutes = 30,
+            Status = ProposalStatus.Pending,
+            CreatedAt = DateTimeOffset.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        var submitted = await new GetRequestDetailHandler(
+                db, TestSupport.User(technician.Id, "Technician"), new FakeStorage())
+            .HandleAsync(request.Id, CancellationToken.None);
+        var other = await new GetRequestDetailHandler(
+                db, TestSupport.User(otherTechnician.Id, "Technician"), new FakeStorage())
+            .HandleAsync(request.Id, CancellationToken.None);
+
+        Assert.NotNull(submitted);
+        Assert.True(submitted.HasSubmittedProposal);
+        Assert.NotNull(other);
+        Assert.False(other.HasSubmittedProposal);
     }
 }

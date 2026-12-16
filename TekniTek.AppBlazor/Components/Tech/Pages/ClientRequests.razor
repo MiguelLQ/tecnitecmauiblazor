@@ -3,6 +3,9 @@
 @inject AuthSession Auth
 @inject ClientSession Client
 @inject MarketplaceReadService Marketplace
+@inject ClientRequestService Requests
+@inject DeviceLocationService DeviceLocation
+@inject IJSRuntime JS
 
 <PageTitle>TecniGo — Mis solicitudes</PageTitle>
 
@@ -53,16 +56,39 @@
         }
         else
         {
-            <div class="request-list">
+            <div class="client-request-list">
                 @foreach (var item in _items)
                 {
-                    <a class="request-row" href="@($"/solicitud/{item.RequestId}")">
-                        <span class="request-row__body">
-                            <span class="request-row__title">@item.Title</span>
-                            <span class="request-row__meta">@item.CategoryName • @FormatDate(item.CreatedAt) • @ProposalCountLabel(item.ProposalCount)</span>
-                        </span>
-                        <span class="request-row__status">@StatusLabel(item.Status)</span>
-                    </a>
+                    <article class="request-card client-request-card">
+                        <div class="request-card__main">
+                            @if (!string.IsNullOrWhiteSpace(item.PhotoUrl))
+                            {
+                                <img class="request-card__thumb" src="@item.PhotoUrl" alt="Foto del problema reportado" />
+                            }
+
+                            <div class="request-card__body">
+                                <div class="request-card__meta">
+                                    <span class="chip chip--blue">@item.CategoryName</span>
+                                    <span class="client-request-card__status @StatusToneClass(item.Status)">@StatusLabel(item.Status)</span>
+                                </div>
+                                <h3 class="request-card__title">@item.Title</h3>
+                                <p class="request-card__desc">@FormatDate(item.CreatedAt) • @ProposalCountLabel(item.ProposalCount)</p>
+                            </div>
+                        </div>
+
+                        <div class="client-request-card__actions">
+                            <a class="btn btn--soft btn--sm" href="@($"/solicitud/{item.RequestId}")">
+                                <Icon Name="eye" Size="14" />
+                                <span>Ver detalle</span>
+                            </a>
+                            <button type="button" class="btn btn--primary btn--sm"
+                                    disabled="@(_mapLoadingRequestId == item.RequestId)"
+                                    @onclick="() => OpenMapAsync(item)">
+                                <Icon Name="map-pin" Size="14" />
+                                <span>@(_mapLoadingRequestId == item.RequestId ? "Cargando..." : "Ver en mapa")</span>
+                            </button>
+                        </div>
+                    </article>
                 }
             </div>
 
@@ -103,13 +129,74 @@
     }
 </div>
 
+@if (_mapError is not null)
+{
+    <div class="map-toast" role="alert">
+        <span>@_mapError</span>
+        <button type="button" class="inline-state__retry" @onclick="ClearMapError">Cerrar</button>
+    </div>
+}
+
+@if (_map is not null)
+{
+    <div class="modal-backdrop" @onclick="CloseMapAsync">
+        <div class="modal-sheet request-map-sheet" @onclick:stopPropagation="true">
+            <div class="modal-sheet__head">
+                <div class="request-map-sheet__titles">
+                    <p class="eyebrow">Ubicación de la solicitud</p>
+                    <h3>@_map.Title</h3>
+                </div>
+                <button type="button" class="icon-btn icon-btn--gray" @onclick="CloseMapAsync" aria-label="Cerrar mapa">
+                    <Icon Name="x" Size="16" />
+                </button>
+            </div>
+
+            <div class="request-map__wrap">
+                <div id="request-map" class="request-map"></div>
+                <div id="request-map-status" class="tracking-map__status" hidden></div>
+            </div>
+
+            <div class="request-map__meta">
+                <span class="request-map__route">
+                    <Icon Name="map-pin" Size="14" Class="text-blue" />
+                    <span>Tu solicitud</span>
+                </span>
+                <span class="request-map__route">
+                    <span id="request-map-distance">Calculando ruta…</span>
+                </span>
+                <span class="request-map__route">
+                    <span id="request-map-duration"></span>
+                </span>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_mapNote))
+            {
+                <p class="request-map__note">@_mapNote</p>
+            }
+        </div>
+    </div>
+}
+
 @code {
+    private sealed record RequestMapState(
+        string Title,
+        double Latitude,
+        double Longitude,
+        double? OriginLatitude,
+        double? OriginLongitude);
+
     private readonly List<RequestSummaryDto> _items = [];
     private const int PageSize = 20;
     private int _page = 1;
     private bool _hasMore;
     private bool _isLoading;
     private string? _error;
+
+    private RequestMapState? _map;
+    private bool _mapInitialized;
+    private string? _mapNote;
+    private string? _mapError;
+    private Guid? _mapLoadingRequestId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -155,6 +242,113 @@
         }
     }
 
+    private async Task OpenMapAsync(RequestSummaryDto item)
+    {
+        if (_mapLoadingRequestId is not null)
+            return;
+
+        _mapError = null;
+        _mapNote = null;
+        _mapLoadingRequestId = item.RequestId;
+        try
+        {
+            var latitude = item.Latitude;
+            var longitude = item.Longitude;
+
+            if (latitude is null || longitude is null)
+            {
+                var detail = await Requests.GetDetailAsync(item.RequestId);
+                latitude = detail.Latitude;
+                longitude = detail.Longitude;
+            }
+
+            if (latitude is not { } requestLat || longitude is not { } requestLon)
+            {
+                _mapError = "Esta solicitud no tiene una ubicación registrada.";
+                return;
+            }
+
+            var origin = await DeviceLocation.GetCurrentLocationAsync(
+                "Permite la ubicación para trazar la ruta desde dónde estás.");
+            _mapNote = origin.Success
+                ? null
+                : "No se pudo obtener tu ubicación actual; se muestra solo el punto de la solicitud.";
+
+            _map = new RequestMapState(
+                item.Title,
+                requestLat,
+                requestLon,
+                origin.Success ? origin.Latitude : null,
+                origin.Success ? origin.Longitude : null);
+            _mapInitialized = false;
+        }
+        catch (ApiException ex)
+        {
+            _mapError = MarketplaceReadService.DescribeError(ex, "No se pudo cargar la ubicación de la solicitud.");
+        }
+        catch (JsonException)
+        {
+            _mapError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _mapLoadingRequestId = null;
+        }
+    }
+
+    private async Task CloseMapAsync()
+    {
+        if (_map is null)
+            return;
+
+        _map = null;
+        _mapInitialized = false;
+        _mapNote = null;
+        try
+        {
+            await JS.InvokeVoidAsync("tecniGo.disposeRequestMap", "request-map");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException exception)
+        {
+            Console.Error.WriteLine($"No se pudo liberar el mapa de la solicitud: {exception.Message}");
+        }
+    }
+
+    private void ClearMapError() => _mapError = null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_map is null || _mapInitialized)
+            return;
+
+        _mapInitialized = true;
+        try
+        {
+            await JS.InvokeVoidAsync("tecniGo.initRequestMap", "request-map", new
+            {
+                RequestLocation = new { Latitude = _map.Latitude, Longitude = _map.Longitude },
+                OriginLocation = _map.OriginLatitude is { } originLat && _map.OriginLongitude is { } originLon
+                    ? new { Latitude = originLat, Longitude = originLon }
+                    : null,
+                RequestLabel = "Tu solicitud",
+                OriginLabel = "Tu ubicación"
+            });
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException exception)
+        {
+            Console.Error.WriteLine($"No se pudo inicializar el mapa de la solicitud: {exception.Message}");
+            _mapInitialized = false;
+            _mapNote = "No se pudo cargar el mapa. Comprueba tu conexión a internet.";
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
     private static string StatusLabel(string status) => status switch
     {
         "Requested" => "Solicitado",
@@ -164,6 +358,13 @@
         "Completed" => "Finalizado",
         "Cancelled" => "Cancelado",
         _ => status
+    };
+
+    private static string StatusToneClass(string status) => status switch
+    {
+        "Completed" => "client-request-card__status--done",
+        "Cancelled" => "client-request-card__status--cancelled",
+        _ => "client-request-card__status--active"
     };
 
     private static string FormatDate(DateTimeOffset value) =>

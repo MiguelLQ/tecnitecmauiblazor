@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TekniTek.Api.Domain.Entities;
 using TekniTek.Api.Domain.Enums;
 using TekniTek.Api.Features.Requests;
 using Xunit;
@@ -127,5 +128,32 @@ public sealed class RequestPhotoHandlersTests
         Assert.Equal("image/png", ownerMedia.ContentType);
         Assert.NotNull(techMedia);
         Assert.Null(strangerMedia);
+    }
+
+    [Fact]
+    public async Task DownloadAllowsEligibleTechnicianForOpenRequest()
+    {
+        using var db = TestSupport.CreateDb();
+        var owner = TestSupport.AddUser(db);
+        var technician = TestSupport.AddUser(db, role: UserRole.Technician);
+        db.TechnicianProfiles.Add(new TechnicianProfile
+        {
+            UserId = technician.Id,
+            IsAvailable = true,
+            AvailableDays = ["Lun"],
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        var request = TestSupport.AddRequest(db, owner.Id, RequestStatus.Requested);
+        db.TechnicianCategories.Add(new TechnicianCategory { TechnicianId = technician.Id, CategoryId = request.CategoryId });
+        var photo = TestSupport.AddPhoto(db, request.Id, "key");
+        await db.SaveChangesAsync();
+        var storage = new FakeStorage();
+        storage.Files["key"] = TestSupport.Png();
+        var handler = new RequestPhotoHandlers(db, TestSupport.User(technician.Id, "Technician"), storage, NullLogger<RequestPhotoHandlers>.Instance);
+
+        var media = await handler.DownloadAsync(request.Id, photo.Id, CancellationToken.None);
+
+        Assert.NotNull(media);
+        Assert.Equal("image/png", media.ContentType);
     }
 }

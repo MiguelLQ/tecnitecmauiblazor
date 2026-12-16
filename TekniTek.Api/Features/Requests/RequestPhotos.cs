@@ -91,11 +91,28 @@ public sealed class RequestPhotoHandlers(
     public async Task<StoredMedia?> DownloadAsync(Guid requestId, Guid photoId, CancellationToken ct)
     {
         var photo = await db.RequestPhotos.AsNoTracking()
-            .Where(x => x.Id == photoId && x.RequestId == requestId
-                && (x.Request.ClientId == currentUser.Id || x.Request.AssignedTechnicianId == currentUser.Id))
-            .Select(x => new { x.ImageUrl })
+            .Where(x => x.Id == photoId && x.RequestId == requestId)
+            .Select(x => new
+            {
+                x.ImageUrl,
+                x.Request.ClientId,
+                x.Request.AssignedTechnicianId,
+                x.Request.Status,
+                x.Request.CategoryId
+            })
             .SingleOrDefaultAsync(ct);
         if (photo is null)
+            return null;
+
+        var allowed = photo.ClientId == currentUser.Id || photo.AssignedTechnicianId == currentUser.Id;
+        if (!allowed && currentUser.IsInRole("Technician") && photo.Status == RequestStatus.Requested)
+        {
+            allowed = await db.TechnicianProfiles.AsNoTracking().AnyAsync(x =>
+                x.UserId == currentUser.Id
+                && x.IsAvailable
+                && x.Categories.Any(category => category.CategoryId == photo.CategoryId), ct);
+        }
+        if (!allowed)
             return null;
 
         var content = await storage.OpenReadAsync(photo.ImageUrl, ct);

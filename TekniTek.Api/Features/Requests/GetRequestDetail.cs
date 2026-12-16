@@ -60,7 +60,10 @@ public sealed class GetRequestDetailHandler(
             return null;
 
         var canViewPrivateDetails = isClient || isAssignedTechnician;
-        var photoItems = canViewPrivateDetails
+        // Las fotos forman parte de la descripción del problema: el técnico elegible
+        // debe verlas antes de postular, aunque la dirección/coordenadas sigan privadas.
+        var canViewPhotos = canViewPrivateDetails || isEligibleTechnician;
+        var photoItems = canViewPhotos
             ? request.Photos
                 .Select(photo => new RequestPhotoResponse(
                     photo.Id,
@@ -92,9 +95,10 @@ public sealed class GetRequestDetailHandler(
             request.Status,
             request.AssignedTechnicianId,
             request.CreatedAt,
-            canViewPrivateDetails ? photoItems.Select(photo => photo.Url).ToArray() : [],
+            canViewPhotos ? photoItems.Select(photo => photo.Url).ToArray() : [],
             proposals,
-            canViewPrivateDetails ? photoItems : []);
+            canViewPhotos ? photoItems : [],
+            request.Proposals.Any(proposal => proposal.TechnicianId == currentUser.Id));
     }
 }
 

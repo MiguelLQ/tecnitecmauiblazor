@@ -12,7 +12,10 @@ public sealed record RequestSummaryResponse(
     string CategoryName,
     RequestStatus Status,
     DateTimeOffset CreatedAt,
-    int ProposalCount);
+    int ProposalCount,
+    double? Latitude = null,
+    double? Longitude = null,
+    string? PhotoUrl = null);
 
 /// <summary>Dashboard data for the authenticated client.</summary>
 public sealed record ClientDashboardResponse(
@@ -68,7 +71,8 @@ public sealed record RequestDetailResponse(
     DateTimeOffset CreatedAt,
     IReadOnlyList<string> Photos,
     IReadOnlyList<ProposalDetailResponse> Proposals,
-    IReadOnlyList<RequestPhotoResponse>? PhotoItems = null);
+    IReadOnlyList<RequestPhotoResponse>? PhotoItems = null,
+    bool HasSubmittedProposal = false);
 
 /// <summary>Technician summary shown in the marketplace directory.</summary>
 public sealed record TechnicianSummaryResponse(

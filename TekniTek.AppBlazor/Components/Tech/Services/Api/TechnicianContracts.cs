@@ -10,7 +10,9 @@ public sealed record NearbyRequestDto(
     decimal? EstimatedBudget,
     DateTimeOffset ScheduledAt,
     double DistanceKm,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool HasSubmittedProposal = false,
+    string? PhotoUrl = null);
 
 public sealed record NearbyRequestsDto(
     IReadOnlyList<NearbyRequestDto> Items,

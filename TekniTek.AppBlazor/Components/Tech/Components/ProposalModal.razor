@@ -180,6 +180,12 @@
         }
         catch (ApiException ex)
         {
+            if (ex.Code == "proposal_already_submitted")
+            {
+                _submitted = true;
+                await OnSubmitted.InvokeAsync(requestId);
+            }
+
             _error = ex.Code switch
             {
                 "request_not_found" => "La solicitud ya no existe.",

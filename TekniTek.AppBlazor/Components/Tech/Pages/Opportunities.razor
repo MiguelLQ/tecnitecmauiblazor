@@ -99,7 +99,7 @@
                 @foreach (var request in FilteredNearby)
                 {
                     <NearbyRequestCard Request="request"
-                                       Applied="_submitted.Contains(request.RequestId)"
+                                       Applied="@(_submitted.Contains(request.RequestId) || request.HasSubmittedProposal)"
                                        OnApply="OpenApiProposal" />
                 }
             }

@@ -1128,9 +1128,11 @@
 }
 
 .request-card__thumb {
-    width: 80px;
-    height: 80px;
-    flex: 0 0 auto;
+    width: 32%;
+    aspect-ratio: 1 / 1;
+    height: auto;
+    flex: 0 0 32%;
+    align-self: flex-start;
     border: 1px solid var(--slate-100);
     border-radius: var(--radius-lg);
     object-fit: cover;
@@ -1143,15 +1145,29 @@
 
 .request-card__meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 8px;
+    min-width: 0;
+}
+
+.request-card__meta .chip {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .request-card__price {
+    flex: 0 0 auto;
+    margin-left: auto;
     font-size: 12px;
     font-weight: 800;
     color: var(--green-600);
+    white-space: nowrap;
 }
 
 .request-card__title {
@@ -2667,7 +2683,7 @@
 }
 
 .opps-skeleton-card__top { display: flex; gap: 12px; }
-.opps-skeleton-card__photo { width: 80px; height: 80px; flex: 0 0 auto; border-radius: 16px; }
+.opps-skeleton-card__photo { width: 32%; aspect-ratio: 1 / 1; height: auto; flex: 0 0 32%; border-radius: 16px; }
 .opps-skeleton-card__lines { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 8px; }
 .opps-skeleton-card__line { height: 11px; border-radius: 8px; }
 .opps-skeleton-card__line--short { width: 42%; }
@@ -3832,4 +3848,132 @@
     font-size: 24px;
     font-weight: 800;
     box-shadow: var(--shadow-md);
+}
+
+/* Mis solicitudes del cliente (tarjetas con acciones) */
+.client-request-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.client-request-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.client-request-card:hover {
+    border-color: var(--blue-400);
+}
+
+.client-request-card .request-card__main {
+    align-items: flex-start;
+}
+
+.client-request-card__status {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.client-request-card__status--active {
+    background: var(--blue-50);
+    color: var(--blue-600);
+}
+
+.client-request-card__status--done {
+    background: var(--green-50);
+    color: var(--green-600);
+}
+
+.client-request-card__status--cancelled {
+    background: var(--slate-100);
+    color: var(--slate-500);
+}
+
+.client-request-card__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.client-request-card__actions .btn {
+    width: 100%;
+    justify-content: center;
+}
+
+/* Mapa de ubicacion de una solicitud */
+.request-map-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.request-map-sheet__titles {
+    min-width: 0;
+}
+
+.request-map-sheet__titles h3 {
+    margin: 2px 0 0;
+}
+
+.request-map__wrap {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--slate-100);
+    border-radius: var(--radius-lg);
+    background: #E8EEF5;
+}
+
+.request-map {
+    width: 100%;
+    height: 280px;
+}
+
+.request-map__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 11px;
+    color: var(--slate-600);
+}
+
+.request-map__route {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+}
+
+.request-map__note {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--slate-500);
+}
+
+.map-toast {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(96px + var(--safe-bottom));
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--slate-100);
+    border-radius: var(--radius-lg);
+    background: #fff;
+    box-shadow: var(--shadow-md);
+    font-size: 12px;
+    color: var(--slate-700);
 }

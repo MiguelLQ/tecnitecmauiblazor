@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Security;
+using TekniTek.Api.Common.Storage;
 using TekniTek.Api.Contracts;
 
 namespace TekniTek.Api.Features.Requests;
@@ -22,14 +23,20 @@ public sealed class GetNearbyRequestsValidator : AbstractValidator<GetNearbyRequ
     }
 }
 
-public sealed class GetNearbyRequestsHandler(AppDbContext db, NpgsqlDataSource dataSource, CurrentUser currentUser, IValidator<GetNearbyRequestsQuery> validator)
+public sealed class GetNearbyRequestsHandler(AppDbContext db, NpgsqlDataSource dataSource, CurrentUser currentUser, IFileStorageService storage, IValidator<GetNearbyRequestsQuery> validator)
 {
     private const string NearbySql = """
         SELECT sr.id AS "RequestId", sr.categoria_id AS "CategoryId", c.nombre AS "CategoryName",
                sr.titulo AS "Title", sr.descripcion AS "Description",
                sr.presupuesto_estimado AS "EstimatedBudget", sr.fecha_programada AS "ScheduledAt",
                ST_Distance(sr.ubicacion, ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography) / 1000.0 AS "DistanceKm",
-               sr.fecha_creacion AS "CreatedAt"
+               sr.fecha_creacion AS "CreatedAt",
+               EXISTS (SELECT 1 FROM propuestas p
+                       WHERE p.solicitud_id = sr.id AND p.tecnico_id = @TechnicianId) AS "HasSubmittedProposal",
+               (SELECT fp.url_foto FROM fotos_solicitud fp
+                WHERE fp.solicitud_id = sr.id ORDER BY fp.fecha_subida LIMIT 1) AS "PhotoKey",
+               (SELECT fp.id FROM fotos_solicitud fp
+                WHERE fp.solicitud_id = sr.id ORDER BY fp.fecha_subida LIMIT 1) AS "PhotoId"
         FROM solicitudes_servicio AS sr
         INNER JOIN categorias_servicio AS c ON c.id = sr.categoria_id
         WHERE sr.estado = 'Solicitado'
@@ -67,11 +74,57 @@ public sealed class GetNearbyRequestsHandler(AppDbContext db, NpgsqlDataSource d
             query.Latitude,
             RadiusMeters = Math.Min(query.RadiusKm, (double)profile.CoverageRadiusKm) * 1000d,
             CategoryIds = categories,
-            query.PageSize
+            query.PageSize,
+            TechnicianId = currentUser.Id
         }, cancellationToken: ct);
-        var items = (await connection.QueryAsync<NearbyRequestItem>(command)).ToArray();
+        var rows = await connection.QueryAsync<NearbyRequestRow>(command);
+        var items = rows.Select(row => new NearbyRequestItem(
+            row.RequestId,
+            row.CategoryId,
+            row.CategoryName,
+            row.Title,
+            row.Description,
+            row.EstimatedBudget,
+            ToUtcOffset(row.ScheduledAt),
+            row.DistanceKm,
+            ToUtcOffset(row.CreatedAt),
+            row.HasSubmittedProposal,
+            ResolvePhotoUrl(row))).ToArray();
 
         return Result<NearbyRequestsResponse>.Success(new(items, items.Length));
+    }
+
+    private static DateTimeOffset ToUtcOffset(DateTime value) => new(
+        value.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            : value.ToUniversalTime());
+
+    private string? ResolvePhotoUrl(NearbyRequestRow row)
+    {
+        if (string.IsNullOrWhiteSpace(row.PhotoKey))
+            return null;
+        return storage.GetPublicUrl(row.PhotoKey, maxWidth: 400)
+            ?? (row.PhotoId is { } photoId
+                ? $"/api/requests/{row.RequestId}/photos/{photoId}"
+                : null);
+    }
+
+    // Dapper materializa columnas en propiedades mutables: los tipos de Npgsql
+    // (numeric/timestamptz) no siempre coinciden con el constructor posicional del contrato.
+    private sealed class NearbyRequestRow
+    {
+        public Guid RequestId { get; set; }
+        public int CategoryId { get; set; }
+        public string CategoryName { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public decimal? EstimatedBudget { get; set; }
+        public DateTime ScheduledAt { get; set; }
+        public double DistanceKm { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public bool HasSubmittedProposal { get; set; }
+        public string? PhotoKey { get; set; }
+        public Guid? PhotoId { get; set; }
     }
 }
 

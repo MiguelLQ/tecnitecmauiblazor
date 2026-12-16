@@ -414,6 +414,7 @@ else
             var detail = await Requests.GetDetailAsync(requestId);
             _detail = detail;
             _loadedRequestId = requestId;
+            _proposalSent = detail.HasSubmittedProposal;
             _review = null;
 
             if (detail.Status == "Completed")

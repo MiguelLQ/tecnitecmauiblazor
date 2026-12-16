@@ -22,7 +22,8 @@ public sealed record CreateServiceRequestResponse(Guid RequestId, RequestStatus 
 public sealed record NearbyRequestItem(
     Guid RequestId, int CategoryId, string CategoryName, string Title, string Description,
     decimal? EstimatedBudget,
-    DateTimeOffset ScheduledAt, double DistanceKm, DateTimeOffset CreatedAt);
+    DateTimeOffset ScheduledAt, double DistanceKm, DateTimeOffset CreatedAt,
+    bool HasSubmittedProposal = false, string? PhotoUrl = null);
 
 /// <summary>Nearby service requests and the number returned.</summary>
 public sealed record NearbyRequestsResponse(IReadOnlyList<NearbyRequestItem> Items, int Count);

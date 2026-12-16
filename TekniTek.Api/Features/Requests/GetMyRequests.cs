@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Security;
+using TekniTek.Api.Common.Storage;
 using TekniTek.Api.Contracts;
 
 namespace TekniTek.Api.Features.Requests;
@@ -21,6 +22,7 @@ public sealed class GetMyRequestsValidator : AbstractValidator<GetMyRequestsQuer
 public sealed class GetMyRequestsHandler(
     AppDbContext db,
     CurrentUser currentUser,
+    IFileStorageService storage,
     IValidator<GetMyRequestsQuery> validator)
 {
     public async Task<Result<RequestListResponse>> HandleAsync(GetMyRequestsQuery query, CancellationToken ct)
@@ -30,18 +32,48 @@ public sealed class GetMyRequestsHandler(
             return Result<RequestListResponse>.Failure(
                 "validation_failed", string.Join(" ", validation.Errors.Select(x => x.ErrorMessage)));
 
-        var items = await db.ServiceRequests.AsNoTracking()
+        var rows = await db.ServiceRequests.AsNoTracking()
             .Where(x => x.ClientId == currentUser.Id)
             .OrderByDescending(x => x.CreatedAt)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize + 1)
-            .Select(x => new RequestSummaryResponse(
-                x.Id, x.Title, x.Category.Name, x.Status, x.CreatedAt, x.Proposals.Count))
+            .Select(x => new
+            {
+                x.Id,
+                x.Title,
+                CategoryName = x.Category.Name,
+                x.Status,
+                x.CreatedAt,
+                ProposalCount = x.Proposals.Count,
+                x.Location,
+                PhotoKey = x.Photos.OrderBy(photo => photo.UploadedAt).Select(photo => photo.ImageUrl).FirstOrDefault(),
+                PhotoId = x.Photos.OrderBy(photo => photo.UploadedAt).Select(photo => (Guid?)photo.Id).FirstOrDefault()
+            })
             .ToListAsync(ct);
+        var items = rows
+            .Select(row => new RequestSummaryResponse(
+                row.Id,
+                row.Title,
+                row.CategoryName,
+                row.Status,
+                row.CreatedAt,
+                row.ProposalCount,
+                row.Location.Y,
+                row.Location.X,
+                ResolvePhotoUrl(row.Id, row.PhotoKey, row.PhotoId)))
+            .ToList();
         var hasMore = items.Count > query.PageSize;
         if (hasMore)
             items.RemoveAt(items.Count - 1);
         return Result<RequestListResponse>.Success(new(items, query.Page, query.PageSize, hasMore));
+    }
+
+    private string? ResolvePhotoUrl(Guid requestId, string? photoKey, Guid? photoId)
+    {
+        if (string.IsNullOrWhiteSpace(photoKey))
+            return null;
+        return storage.GetPublicUrl(photoKey, maxWidth: 400)
+            ?? (photoId is { } id ? $"/api/requests/{requestId}/photos/{id}" : null);
     }
 }
 

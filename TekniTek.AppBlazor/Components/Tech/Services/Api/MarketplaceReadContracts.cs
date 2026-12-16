@@ -7,7 +7,10 @@ public sealed record RequestSummaryDto(
     string CategoryName,
     string Status,
     DateTimeOffset CreatedAt,
-    int ProposalCount);
+    int ProposalCount,
+    double? Latitude = null,
+    double? Longitude = null,
+    string? PhotoUrl = null);
 
 public sealed record ClientDashboardDto(
     string FullName,

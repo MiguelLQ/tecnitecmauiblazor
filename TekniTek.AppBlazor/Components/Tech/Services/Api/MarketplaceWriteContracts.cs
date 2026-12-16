@@ -42,7 +42,8 @@ public sealed record RequestDetailDto(
     DateTimeOffset CreatedAt,
     IReadOnlyList<string> Photos,
     IReadOnlyList<ProposalDetailDto> Proposals,
-    IReadOnlyList<RequestPhotoDto>? PhotoItems = null);
+    IReadOnlyList<RequestPhotoDto>? PhotoItems = null,
+    bool HasSubmittedProposal = false);
 
 public sealed record RequestPhotoDto(Guid PhotoId, string Url);
 
