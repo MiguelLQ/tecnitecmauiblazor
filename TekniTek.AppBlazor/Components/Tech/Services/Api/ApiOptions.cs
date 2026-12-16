@@ -4,7 +4,7 @@ namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
 /// Configuración de conexión con TekniTek.Api. La URL cambia según la plataforma:
 /// el emulador de Android alcanza el host mediante 10.0.2.2.
 /// </summary>
-public sealed class ApiOptions
+public sealed partial class ApiOptions
 {
     public ApiOptions(string baseUrl, int timeoutSeconds = 30)
     {
@@ -19,9 +19,13 @@ public sealed class ApiOptions
     public static ApiOptions CreateDefault()
     {
 #if ANDROID
-        return new ApiOptions("http://10.0.2.2:5283");
+        var baseUrl = "http://10.0.2.2:5283";
 #else
-        return new ApiOptions("http://localhost:5283");
+        var baseUrl = "http://localhost:5283";
 #endif
+        ConfigureLocal(ref baseUrl);
+        return new ApiOptions(baseUrl);
     }
+
+    static partial void ConfigureLocal(ref string baseUrl);
 }

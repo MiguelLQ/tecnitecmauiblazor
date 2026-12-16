@@ -14,3 +14,4 @@ app.UseTekniTekApplication();
 app.Run();
 
 public partial class Program { }
+//dotnet run --project TekniTek.Api/TekniTek.Api.csproj --launch-profile http

@@ -8,6 +8,7 @@
 
 # Secretos locales de la API
 TekniTek.Api/appsettings.Local.json
+TekniTek.AppBlazor/Components/Tech/Services/Api/ApiOptions.Local.cs
 
 # User-specific files
 *.rsuser
