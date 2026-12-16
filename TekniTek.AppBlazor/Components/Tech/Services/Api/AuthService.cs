@@ -35,6 +35,13 @@ public sealed class AuthService
         string.Equals(user.Role, "Tecnico", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(user.Role, "Técnico", StringComparison.OrdinalIgnoreCase);
 
+    public bool IsAuthenticated => _session.IsAuthenticated;
+
+    public string HomePath =>
+        _session.User is not null && IsTechnicianRole(_session.User)
+            ? "/panel-tecnico"
+            : "/cliente";
+
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default) =>
         await _api.PostAsync<LoginRequest, AuthResponse>("api/auth/login", request, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");

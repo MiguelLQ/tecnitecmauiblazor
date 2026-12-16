@@ -11,6 +11,9 @@ public sealed class JwtOptions
     public string Issuer { get; init; } = string.Empty;
     public string Audience { get; init; } = string.Empty;
     public string SigningKey { get; init; } = string.Empty;
+
+    /// <summary>Duración del JWT en minutos; por defecto 30 días para conservar la sesión móvil hasta cerrar sesión.</summary>
+    public int ExpiresMinutes { get; init; } = 30 * 24 * 60;
 }
 
 public sealed record IssuedToken(string AccessToken, DateTimeOffset ExpiresAt);
@@ -23,7 +26,7 @@ public sealed class JwtProvider(JwtOptions options)
 
     public IssuedToken Create(User user)
     {
-        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(60);
+        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(options.ExpiresMinutes > 0 ? options.ExpiresMinutes : 30 * 24 * 60);
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),

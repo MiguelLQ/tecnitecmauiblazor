@@ -113,6 +113,12 @@
 
 @code {
 
+    protected override void OnInitialized()
+    {
+        if (Auth.IsAuthenticated)
+            Navigation.NavigateTo(Auth.HomePath);
+    }
+
     private bool EsCliente = true;
     private bool _showPassword;
     private bool _isBusy;

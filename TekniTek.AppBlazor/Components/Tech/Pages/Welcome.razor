@@ -1,5 +1,7 @@
 ﻿@page "/"
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
 @inject NavigationManager Navigation
+@inject AuthService Auth
 
 <PageTitle>TekniTek — Bienvenida</PageTitle>
 
@@ -259,6 +261,12 @@
 </div>
 
 @code {
+    protected override void OnInitialized()
+    {
+        if (Auth.IsAuthenticated)
+            Navigation.NavigateTo(Auth.HomePath);
+    }
+
     private void CrearCuenta()
     {
         Navigation.NavigateTo("/registro");

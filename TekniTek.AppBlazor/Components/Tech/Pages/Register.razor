@@ -230,6 +230,12 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (Auth.IsAuthenticated)
+        {
+            Navigation.NavigateTo(Auth.HomePath);
+            return;
+        }
+
         await CargarCategoriasAsync();
     }
 
