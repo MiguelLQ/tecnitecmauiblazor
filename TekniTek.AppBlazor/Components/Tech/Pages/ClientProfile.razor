@@ -1,17 +1,31 @@
 @page "/cliente/perfil"
 @using TekniTek.AppBlazor.Components.Tech.Services.Api
 @inject ClientSession Client
+@inject AuthSession AuthState
 @inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 @inject AuthService Auth
 
 <PageTitle>TecniGo — Mi perfil</PageTitle>
 
+@{
+    var isApiMode = AuthState.IsAuthenticated;
+    var name = isApiMode ? AuthState.User?.FullName ?? "Mi cuenta" : Client.Name;
+    var email = isApiMode ? AuthState.User?.Email ?? string.Empty : Client.Email;
+}
+
 <div class="screen settings">
     <div class="card profile-summary client-profile-summary">
-        <img src="@Client.Avatar" alt="Foto de perfil" />
-        <h1>@Client.Name</h1>
-        <p>@Client.Email • @Client.Phone</p>
+        @if (isApiMode)
+        {
+            <span class="avatar avatar--md avatar--fallback" aria-hidden="true">@Initials(name)</span>
+        }
+        else
+        {
+            <img src="@Client.Avatar" alt="Foto de perfil" />
+        }
+        <h1>@name</h1>
+        <p>@(isApiMode ? email : $"{Client.Email} • {Client.Phone}")</p>
         <span class="client-profile__verified">Cuenta Cliente Verificada</span>
     </div>
 
@@ -19,7 +33,7 @@
         <h2>Dirección guardada</h2>
         <div>
             <Icon Name="map-pin" Size="16" Class="text-blue" />
-            <span>@Client.Address</span>
+            <span>@(isApiMode ? "Se registra con tu ubicación al publicar cada solicitud." : Client.Address)</span>
         </div>
     </div>
 
@@ -46,6 +60,16 @@
 </div>
 
 @code {
+    private static string Initials(string value)
+    {
+        var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+            return "C";
+        return parts.Length == 1
+            ? char.ToUpperInvariant(parts[0][0]).ToString()
+            : $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
+    }
+
     private async Task Logout()
     {
         await Auth.SignOutAsync();

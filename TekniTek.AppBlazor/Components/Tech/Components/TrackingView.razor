@@ -3,6 +3,7 @@
 @inject ClientSession Client
 @inject AuthSession Auth
 @inject TechnicianRequestService TechnicianRequests
+@inject TrackingRealtimeService Realtime
 @inject ClientRequestService ClientRequests
 @inject MarketplaceReadService Marketplace
 @inject DeviceLocationService DeviceLocation
@@ -68,6 +69,7 @@
                     <div>
                         <p class="tracking__time-label">@(IsClient ? "Estado del servicio" : "Estado del trabajo")</p>
                         <p class="tracking__time">@UpdatedLabel</p>
+                        <p class="tracking__time-label">@RealtimeLabel</p>
                     </div>
                     <span class="pill @(StatusPillClass)">@StatusLabel(_tracking.Status)</span>
                 </div>
@@ -134,6 +136,11 @@
                                 </span>
                             }
                         </div>
+                    </div>
+                    <div class="job-card__actions">
+                        <a class="job-card__action job-card__action--blue" href="@ChatHref" aria-label="Abrir chat">
+                            <Icon Name="message-square" Size="16" />
+                        </a>
                     </div>
                 </div>
 
@@ -317,8 +324,14 @@ else
     private bool _actionBusy;
     private bool _sharingLocation;
     private bool _refreshing;
+    private RealtimeState _realtimeState = RealtimeState.Disconnected;
+    private string? _realtimeError;
 
     private string BackHref => IsClient ? "/cliente" : "/panel-tecnico";
+
+    private string ChatHref => IsClient
+        ? $"/cliente/mensajes?requestId={RequestId}"
+        : $"/mensajes?requestId={RequestId}";
 
     private bool CanShowMap =>
         IsApiMode &&
@@ -373,6 +386,14 @@ else
         ? $"Actualizado {updated.ToLocalTime():dd/MM HH:mm}"
         : "Sin ubicación compartida";
 
+    private string RealtimeLabel => _realtimeState switch
+    {
+        RealtimeState.Connected => "Seguimiento en vivo",
+        RealtimeState.Reconnecting => "Reconectando seguimiento...",
+        RealtimeState.Connecting => "Conectando seguimiento...",
+        _ => string.IsNullOrWhiteSpace(_realtimeError) ? "Sin conexión en vivo" : _realtimeError!
+    };
+
     private string JobName => IsClient
         ? (_techProfile?.FullName ?? "Técnico asignado")
         : (_detail?.Address ?? "Cliente del servicio");
@@ -380,6 +401,13 @@ else
     private string BudgetText => _detail?.EstimatedBudget is { } budget
         ? $"Presupuesto: ${FormatMoney(budget)}"
         : "Sin presupuesto definido";
+
+    protected override void OnInitialized()
+    {
+        Realtime.StatusUpdated += HandleStatusUpdated;
+        Realtime.LocationUpdated += HandleLocationUpdated;
+        Realtime.StateChanged += HandleRealtimeStateChanged;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -437,6 +465,8 @@ else
             _tracking = trackingTask.Result;
             _loadedRequestId = requestId;
 
+            await JoinRealtimeAsync(requestId);
+
             if (IsClient && _detail.AssignedTechnicianId is { } technicianId)
             {
                 try
@@ -482,6 +512,66 @@ else
 
     private Task RetryApiAsync() => RequestId is { } requestId ? LoadApiAsync(requestId) : Task.CompletedTask;
 
+    private async Task JoinRealtimeAsync(Guid requestId)
+    {
+        try
+        {
+            await Realtime.JoinRequestAsync(requestId);
+            _realtimeError = null;
+        }
+        catch (Exception)
+        {
+            _realtimeError = "No se pudo activar el seguimiento en vivo.";
+        }
+        finally
+        {
+            _realtimeState = Realtime.State;
+        }
+    }
+
+    private void HandleStatusUpdated(TrackingStatusEvent payload)
+    {
+        if (RequestId != payload.RequestId || _tracking is null)
+            return;
+
+        var status = StatusFromCode(payload.Status);
+        if (status == _tracking.Status)
+            return;
+
+        _tracking = _tracking with { Status = status, UpdatedAt = DateTimeOffset.UtcNow };
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleLocationUpdated(TrackingLocationEvent payload)
+    {
+        if (RequestId != payload.RequestId || _tracking is null)
+            return;
+
+        _tracking = _tracking with
+        {
+            Latitude = payload.Latitude,
+            Longitude = payload.Longitude,
+            UpdatedAt = payload.UpdatedAt
+        };
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleRealtimeStateChanged()
+    {
+        _realtimeState = Realtime.State;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static string StatusFromCode(int status) => status switch
+    {
+        1 => "Accepted",
+        2 => "OnTheWay",
+        3 => "InProgress",
+        4 => "Completed",
+        5 => "Cancelled",
+        _ => "Requested"
+    };
+
     private async Task RefreshTrackingAsync()
     {
         if (_refreshing || RequestId is not { } requestId || _tracking is null)
@@ -492,6 +582,7 @@ else
         try
         {
             _tracking = await TechnicianRequests.GetTrackingAsync(requestId);
+            await JoinRealtimeAsync(requestId);
         }
         catch (ApiException ex)
         {
@@ -695,6 +786,10 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        Realtime.StatusUpdated -= HandleStatusUpdated;
+        Realtime.LocationUpdated -= HandleLocationUpdated;
+        Realtime.StateChanged -= HandleRealtimeStateChanged;
+
         try
         {
             await JS.InvokeVoidAsync("tecniGo.disposeTrackingMap", "tracking-map");

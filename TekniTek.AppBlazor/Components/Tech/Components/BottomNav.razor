@@ -1,6 +1,8 @@
 @implements IDisposable
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
 @inject NavigationManager Nav
 @inject TechSession Session
+@inject AuthSession Auth
 
 
 @if (MostrarBarra)
@@ -81,10 +83,10 @@
         {
             new("/panel-tecnico", "Inicio", "layout-dashboard"),
             new("/oportunidades", "Oportunidades", "search",
-                Session.Requests.Count.ToString()),
+                Auth.IsAuthenticated ? null : Session.Requests.Count.ToString()),
             new("/trabajos", "Trabajos", "briefcase"),
             new("/mensajes", "Mensajes", "message-circle", "1"),
-            new($"/tecnico/{Session.CurrentTechnician.Id}", "Perfil", "user-cog")
+            new(Auth.IsAuthenticated ? "/perfil" : $"/tecnico/{Session.CurrentTechnician.Id}", "Perfil", "user-cog")
         };
 
     private string Path =>

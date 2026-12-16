@@ -2,12 +2,12 @@
 
 ## Project snapshot
 Solucion unificada TekniTek en `TekniTek.slnx`:
-- `TekniTek.AppBlazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Login, registro, sesion, categorias, conectividad, lectura de dashboards/perfil publico de tecnico y escritura cliente (publicar solicitud, detalle, aceptar propuesta, cancelar y resena; fotos diferidas a Cloudinary) ya consumen `TekniTek.Api` (demo local solo sin sesion); escritura tecnico, oportunidades, seguimiento y chat aun usan datos locales.
+- `TekniTek.AppBlazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Login, registro, sesion, categorias, conectividad, lectura de dashboards/perfil publico de tecnico y escritura cliente (publicar solicitud, detalle, aceptar propuesta, cancelar y resena; fotos diferidas a Cloudinary) ya consumen `TekniTek.Api` (demo local solo sin sesion); escritura tecnico (oportunidades, propuestas, tracking/estado y perfil), chat aun usa datos locales.
 - `TekniTek.Api/` (ASP.NET Core Minimal API `net11.0`, EF Core + Npgsql/PostGIS, JWT, SignalR, almacenamiento local). Cortes verticales en `Features/<Area>/<UseCase>.cs`.
 - `TekniTek.Api.Tests/` (xUnit; pruebas de esquema de persistencia y notificador SignalR).
 - `database/init.sql` (esquema inicial PostgreSQL/PostGIS) y `specs/` (fuente de verdad de producto y arquitectura; leer `specs/README.md`).
 - `specs/` manda: si cambia un contrato HTTP, entidad, tabla, ruta o comando, actualizar la spec correspondiente y este archivo si cambia la arquitectura.
-- Integracion front-back en curso segun `specs/frontend/features/api-integration.md` (fases 1-5 base HTTP/auth, conectividad `/health`, categorias `/api/categories`, lecturas de dashboards/perfil con disponibilidad y escritura cliente implementadas; fotos diferidas a Cloudinary; pendientes escritura tecnico y SignalR).
+- Integracion front-back en curso segun `specs/frontend/features/api-integration.md` (fases 1-8 implementadas: base HTTP/auth, conectividad, categorias, lecturas, escritura cliente, escritura tecnico con perfil editable, tiempo real SignalR en tracking/chat y limpieza de identidad demo en pantallas autenticadas; fotos diferidas a Cloudinary; la demo local de `TechData` queda solo sin sesion).
 
 ## Commands
 Run from repo root.

@@ -6,13 +6,14 @@
 @inject AuthSession Auth
 @inject MarketplaceReadService Marketplace
 @inject TechnicianRequestService TechnicianRequests
+@inject TechnicianProfileService Profiles
 @inject DeviceLocationService DeviceLocation
 @inject ToastService Toast
 
 <PageTitle>TecniGo — Panel del Técnico</PageTitle>
 
 @{
-    var profileHref = $"/tecnico/{Session.CurrentTechnician.Id}";
+    var profileHref = ProfileHref;
 }
 
 <div class="screen dash">
@@ -20,9 +21,16 @@
         <div class="dash-hero__top">
             <div class="dash-hero__id">
                 <a class="dash-hero__profile-link" href="@profileHref" aria-label="Ver mi perfil profesional">
-                    <img class="avatar avatar--md avatar--ring" src="@Session.CurrentTechnician.Avatar" alt="" />
+                    @if (!string.IsNullOrWhiteSpace(ProfileAvatar))
+                    {
+                        <img class="avatar avatar--md avatar--ring" src="@ProfileAvatar" alt="" />
+                    }
+                    else
+                    {
+                        <span class="avatar avatar--md avatar--ring avatar--fallback" aria-hidden="true">@ProfileInitials</span>
+                    }
                 </a>
-                <h1 class="dash-hero__name">@Session.CurrentTechnician.Name</h1>
+                <h1 class="dash-hero__name">@ProfileName</h1>
             </div>
             <div class="dash-hero__actions">
                 <NotificationBell Dark="true" IsClient="false" />
@@ -106,7 +114,11 @@
             <section>
                 <div class="section-head">
                     <h2 class="section-title">Mis Especialidades (@Specialties.Count)</h2>
-                    @if (!IsApiMode)
+                    @if (IsApiMode)
+                    {
+                        <a class="section-link" href="/perfil">+ Gestionar</a>
+                    }
+                    else
                     {
                         <button type="button" class="section-link section-link--button" @onclick="OpenSpecialties">
                             + Gestionar
@@ -270,8 +282,34 @@
     private string? _error;
     private string? _availabilityError;
     private TechnicianDashboardDto? _dashboard;
+    private MyTechnicianProfileDto? _profile;
 
     private bool IsApiMode => Auth.IsAuthenticated;
+
+    private string ProfileName => IsApiMode
+        ? _profile?.FullName ?? Auth.User?.FullName ?? "Mi perfil"
+        : Session.CurrentTechnician.Name;
+
+    private string? ProfileAvatar => IsApiMode
+        ? _profile?.AvatarUrl
+        : Session.CurrentTechnician.Avatar;
+
+    private string ProfileHref => IsApiMode && _profile is not null
+        ? $"/tecnico/{_profile.TechnicianId}"
+        : $"/tecnico/{Session.CurrentTechnician.Id}";
+
+    private string ProfileInitials
+    {
+        get
+        {
+            var parts = ProfileName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0)
+                return "T";
+            return parts.Length == 1
+                ? char.ToUpperInvariant(parts[0][0]).ToString()
+                : $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
+        }
+    }
 
     private bool IsAvailable => IsApiMode ? _dashboard?.IsAvailable == true : Session.IsAvailable;
 
@@ -321,6 +359,18 @@
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
 
+    private async Task LoadOwnProfileAsync()
+    {
+        try
+        {
+            _profile = await Profiles.GetMyProfileAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or JsonException)
+        {
+            _profile = null;
+        }
+    }
+
     private Task RetryCategories() => Categories.ReloadAsync();
 
     private async Task LoadDashboardAsync()
@@ -331,6 +381,7 @@
         {
             var dashboard = await Marketplace.GetTechnicianDashboardAsync();
             _dashboard = dashboard;
+            await LoadOwnProfileAsync();
             Session.IsAvailable = dashboard.IsAvailable;
             Session.CurrentTechnician.Rating = (double)dashboard.AverageRating;
             Session.CurrentTechnician.JobsCompleted = dashboard.CompletedJobsCount;

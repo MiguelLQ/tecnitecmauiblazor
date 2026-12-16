@@ -26,6 +26,8 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `POST /api/requests/{requestId}/cancel` | Cliente propietario | Cancela una solicitud aún cancelable |
 | `GET /api/technician/dashboard` | Técnico | Métricas y oportunidades cercanas |
 | `PATCH /api/technician/availability` | Técnico | Actualiza disponibilidad |
+| `GET /api/technician/profile` | Técnico | Perfil editable propio (cuenta, bio, tarifas, cobertura, días/turno y especialidades) |
+| `PUT /api/technician/profile` | Técnico | Actualiza el perfil editable y reemplaza especialidades |
 | `GET /api/technicians/requests/nearby` | Técnico disponible | Solicitudes compatibles por categoría y distancia |
 | `POST /api/requests/{requestId}/proposals` | Técnico elegible | Envía una propuesta |
 | `POST /api/requests/{requestId}/proposals/{proposalId}/accept` | Cliente propietario | Acepta una propuesta de forma atómica |

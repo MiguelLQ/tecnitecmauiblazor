@@ -6,7 +6,9 @@
 @inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 @inject AuthService Auth
+@inject AuthSession AuthState
 @inject CategoryService Categories
+@inject TechnicianProfileService Profiles
 
 <PageTitle>TecniGo — Mi perfil técnico</PageTitle>
 
@@ -22,145 +24,178 @@
     </header>
 
     <div class="tech-edit-body">
-        <section class="card tech-edit-photo">
-            <div class="tech-edit-avatar">
-                <img src="@_draft.Avatar" alt="Foto de perfil profesional" />
-                <button type="button" @onclick="CycleAvatar" aria-label="Cambiar foto de perfil">
-                    <Icon Name="camera" Size="16" />
-                </button>
+        @if (_isLoading)
+        {
+            <div class="inline-state" role="status">Cargando tu perfil...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(_loadError))
+        {
+            <div class="inline-state inline-state--error" role="alert">
+                <span>@_loadError</span>
+                @if (_canRetry)
+                {
+                    <button type="button" class="inline-state__retry" @onclick="LoadProfileAsync">Reintentar</button>
+                }
             </div>
-        </section>
+        }
+        else
+        {
+            <section class="card tech-edit-photo">
+                <div class="tech-edit-avatar">
+                    <img src="@_draft.Avatar" alt="Foto de perfil profesional" />
+                    <button type="button" @onclick="CycleAvatar" aria-label="Cambiar foto de perfil">
+                        <Icon Name="camera" Size="16" />
+                    </button>
+                </div>
+            </section>
 
-        <section class="card card--pad tech-edit-card">
-            <h2>Información General</h2>
-            <div>
-                <label class="label" for="tech-name">Nombre profesional</label>
-                <input id="tech-name" class="field" @bind="_draft.Name" />
-            </div>
-            <div>
-                <label class="label" for="tech-role">Titular / Especialidad principal</label>
-                <input id="tech-role" class="field" @bind="_draft.Role" />
-            </div>
-            <div class="tech-edit-columns">
+            <section class="card card--pad tech-edit-card">
+                <h2>Información General</h2>
                 <div>
-                    <label class="label" for="tech-email">Correo electrónico</label>
-                    <input id="tech-email" class="field" type="email" @bind="_draft.Email" />
+                    <label class="label" for="tech-name">Nombre profesional</label>
+                    <input id="tech-name" class="field" @bind="_draft.Name" />
                 </div>
                 <div>
-                    <label class="label" for="tech-phone">Teléfono / WhatsApp</label>
-                    <input id="tech-phone" class="field" type="tel" @bind="_draft.Phone" />
+                    <label class="label" for="tech-role">Titular / Especialidad principal</label>
+                    <input id="tech-role" class="field" @bind="_draft.Role" />
                 </div>
-            </div>
-            <div class="tech-edit-columns">
+                <div class="tech-edit-columns">
+                    <div>
+                        <label class="label" for="tech-email">Correo electrónico</label>
+                        <input id="tech-email" class="field" type="email" @bind="_draft.Email" disabled="@IsApiMode" />
+                        @if (IsApiMode)
+                        {
+                            <span class="label">El correo de la cuenta no se puede cambiar.</span>
+                        }
+                    </div>
+                    <div>
+                        <label class="label" for="tech-phone">Teléfono / WhatsApp</label>
+                        <input id="tech-phone" class="field" type="tel" @bind="_draft.Phone" />
+                    </div>
+                </div>
+                <div class="tech-edit-columns">
+                    <div>
+                        <label class="label" for="tech-experience">Años de experiencia</label>
+                        <input id="tech-experience" class="field" type="number" min="1" max="45" @bind="_draft.ExperienceYears" />
+                    </div>
+                    <div>
+                        <label class="label" for="tech-rate">Tarifa base visita ($)</label>
+                        <input id="tech-rate" class="field" type="number" min="5" max="500" @bind="_draft.HourlyRate" />
+                    </div>
+                </div>
                 <div>
-                    <label class="label" for="tech-experience">Años de experiencia</label>
-                    <input id="tech-experience" class="field" type="number" min="1" max="45" @bind="_draft.ExperienceYears" />
+                    <label class="label" for="tech-bio">Descripción profesional (Bio)</label>
+                    <textarea id="tech-bio" class="field" rows="3" @bind="_draft.Bio"></textarea>
                 </div>
-                <div>
-                    <label class="label" for="tech-rate">Tarifa base visita ($)</label>
-                    <input id="tech-rate" class="field" type="number" min="5" max="500" @bind="_draft.HourlyRate" />
-                </div>
-            </div>
-            <div>
-                <label class="label" for="tech-bio">Descripción profesional (Bio)</label>
-                <textarea id="tech-bio" class="field" rows="3" @bind="_draft.Bio"></textarea>
-            </div>
-        </section>
+            </section>
 
-        <section class="card card--pad tech-edit-card">
-            <div class="tech-edit-section-head">
-                <h2>Especialidades (@_draft.Specialties.Count)</h2>
-                <span>Toca para activar</span>
-            </div>
-            @if (Categories.IsLoading && Categories.Categories.Count == 0)
-            {
-                <div class="inline-state" role="status">Cargando especialidades...</div>
-            }
-            else if (!string.IsNullOrWhiteSpace(Categories.Error) && Categories.Categories.Count == 0)
-            {
-                <div class="inline-state inline-state--error" role="alert">
-                    <span>@Categories.Error</span>
-                    <button type="button" class="inline-state__retry" @onclick="RetryCategories">Reintentar</button>
+            <section class="card card--pad tech-edit-card">
+                <div class="tech-edit-section-head">
+                    <h2>Especialidades (@_draft.Specialties.Count)</h2>
+                    <span>Toca para activar</span>
                 </div>
-            }
-            else
-            {
-                <div class="tech-edit-chips">
-                    @foreach (var category in Categories.Categories)
+                @if (Categories.IsLoading && Categories.Categories.Count == 0)
+                {
+                    <div class="inline-state" role="status">Cargando especialidades...</div>
+                }
+                else if (!string.IsNullOrWhiteSpace(Categories.Error) && Categories.Categories.Count == 0)
+                {
+                    <div class="inline-state inline-state--error" role="alert">
+                        <span>@Categories.Error</span>
+                        <button type="button" class="inline-state__retry" @onclick="RetryCategories">Reintentar</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="tech-edit-chips">
+                        @foreach (var category in Categories.Categories)
+                        {
+                            var isSelected = _draft.Specialties.Contains(category.Name);
+                            <button @key="category.Id"
+                                    type="button"
+                                    class="tech-edit-chip @(isSelected ? "tech-edit-chip--active" : "")"
+                                    @onclick="() => ToggleSpecialty(category.Name)">
+                                <Icon Name="@(isSelected ? "check" : "plus")" Size="13" />
+                                @category.Name
+                            </button>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="card card--pad tech-edit-card">
+                <div class="tech-edit-section-head">
+                    <h2>Zona de Cobertura</h2>
+                    <span class="tech-edit-radius">@_draft.CoverageRadiusKm km</span>
+                </div>
+                @if (!IsApiMode)
+                {
+                    <input class="field" aria-label="Zona de cobertura"
+                           placeholder="Distritos o ciudad de cobertura"
+                           @bind="_draft.CoverageZone" />
+                }
+                <input class="tech-edit-range" type="range"
+                       min="@(IsApiMode ? 1 : 2)" max="@(IsApiMode ? 100 : 30)"
+                       aria-label="Radio de cobertura en kilómetros"
+                       @bind="_draft.CoverageRadiusKm" />
+                <div class="tech-edit-range-labels">
+                    <span>@(IsApiMode ? "1 km" : "2 km") (Local)</span>
+                    <span>@(IsApiMode ? "50 km" : "15 km") (Ciudad)</span>
+                    <span>@(IsApiMode ? "100 km" : "30 km") (Regional)</span>
+                </div>
+            </section>
+
+            <section class="card card--pad tech-edit-card">
+                <h2>Días y Turnos de Atención</h2>
+                <div class="tech-edit-days">
+                    @foreach (var day in Days)
                     {
-                        var isSelected = _draft.Specialties.Contains(category.Name);
-                        <button @key="category.Id"
+                        var selected = _draft.ScheduleDays.Contains(day);
+                        <button @key="day"
                                 type="button"
-                                class="tech-edit-chip @(isSelected ? "tech-edit-chip--active" : "")"
-                                @onclick="() => ToggleSpecialty(category.Name)">
-                            <Icon Name="@(isSelected ? "check" : "plus")" Size="13" />
-                            @category.Name
+                                class="tech-edit-choice @(selected ? "tech-edit-choice--day-selected" : "")"
+                                @onclick="() => ToggleDay(day)">
+                            @day
                         </button>
                     }
                 </div>
+                <div class="tech-edit-shifts">
+                    @foreach (var shift in ShiftOptions)
+                    {
+                        var selected = _draft.ScheduleShifts.Contains(shift);
+                        <button @key="shift"
+                                type="button"
+                                class="tech-edit-choice @(selected ? "tech-edit-choice--shift-selected" : "")"
+                                @onclick="() => ToggleShift(shift)">
+                            @if (selected)
+                            {
+                                <Icon Name="check" Size="13" />
+                            }
+                            @shift
+                        </button>
+                    }
+                </div>
+            </section>
+
+            @if (!string.IsNullOrWhiteSpace(_saveError))
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_saveError</span>
+                </div>
             }
-        </section>
 
-        <section class="card card--pad tech-edit-card">
-            <div class="tech-edit-section-head">
-                <h2>Zona de Cobertura</h2>
-                <span class="tech-edit-radius">@_draft.CoverageRadiusKm km</span>
+            <div class="tech-edit-actions">
+                <button type="button" class="btn btn--primary btn--block btn--lg"
+                        @onclick="SaveProfileAsync" disabled="@_saving">
+                    <Icon Name="save" Size="16" />
+                    @(_saving ? "Guardando..." : "Guardar cambios del perfil")
+                </button>
+                <button type="button" class="btn tech-edit-logout" @onclick="Logout">
+                    <Icon Name="log-out" Size="15" />
+                    Cerrar sesión
+                </button>
             </div>
-            <input class="field" aria-label="Zona de cobertura"
-                   placeholder="Distritos o ciudad de cobertura"
-                   @bind="_draft.CoverageZone" />
-            <input class="tech-edit-range" type="range" min="2" max="30"
-                   aria-label="Radio de cobertura en kilómetros"
-                   @bind="_draft.CoverageRadiusKm" />
-            <div class="tech-edit-range-labels">
-                <span>2 km (Local)</span>
-                <span>15 km (Ciudad)</span>
-                <span>30 km (Regional)</span>
-            </div>
-        </section>
-
-        <section class="card card--pad tech-edit-card">
-            <h2>Días y Turnos de Atención</h2>
-            <div class="tech-edit-days">
-                @foreach (var day in Days)
-                {
-                    var selected = _draft.ScheduleDays.Contains(day);
-                    <button @key="day"
-                            type="button"
-                            class="tech-edit-choice @(selected ? "tech-edit-choice--day-selected" : "")"
-                            @onclick="() => ToggleDay(day)">
-                        @day
-                    </button>
-                }
-            </div>
-            <div class="tech-edit-shifts">
-                @foreach (var shift in Shifts)
-                {
-                    var selected = _draft.ScheduleShifts.Contains(shift);
-                    <button @key="shift"
-                            type="button"
-                            class="tech-edit-choice @(selected ? "tech-edit-choice--shift-selected" : "")"
-                            @onclick="() => ToggleShift(shift)">
-                        @if (selected)
-                        {
-                            <Icon Name="check" Size="13" />
-                        }
-                        @shift
-                    </button>
-                }
-            </div>
-        </section>
-
-        <div class="tech-edit-actions">
-            <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="SaveProfile">
-                <Icon Name="save" Size="16" />
-                Guardar cambios del perfil
-            </button>
-            <button type="button" class="btn tech-edit-logout" @onclick="Logout">
-                <Icon Name="log-out" Size="15" />
-                Cerrar sesión
-            </button>
-        </div>
+        }
     </div>
 </div>
 
@@ -175,13 +210,25 @@
 
     private static readonly string[] Days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
     private static readonly string[] Shifts = ["Mañana", "Tarde", "Noche"];
+    private static readonly string[] ApiShifts = ["Mañana", "Tarde", "Noche", "Día completo"];
     private TechnicianProfileDraft _draft = default!;
+    private bool _isLoading;
+    private bool _saving;
+    private bool _canRetry;
+    private string? _loadError;
+    private string? _saveError;
+
+    private bool IsApiMode => AuthState.IsAuthenticated;
+
+    private IEnumerable<string> ShiftOptions => IsApiMode ? ApiShifts : Shifts;
 
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
         _draft = TechnicianProfileDraft.From(Session.CurrentTechnician);
         await Categories.EnsureLoadedAsync();
+        if (IsApiMode)
+            await LoadProfileAsync();
     }
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
@@ -189,6 +236,38 @@
     private Task RetryCategories() => Categories.ReloadAsync();
 
     public void Dispose() => Categories.Changed -= HandleCategoriesChanged;
+
+    private async Task LoadProfileAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+        _canRetry = false;
+        _saveError = null;
+        try
+        {
+            var profile = await Profiles.GetMyProfileAsync();
+            _draft = TechnicianProfileDraft.From(profile);
+        }
+        catch (ApiException ex)
+        {
+            _canRetry = ex.StatusCode is not 403;
+            _loadError = ex.Code switch
+            {
+                "technician_not_found" => "Tu cuenta no tiene un perfil técnico configurado.",
+                "network_error" => "No se pudo conectar con el servidor.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo cargar tu perfil.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _canRetry = true;
+            _loadError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
 
     private void CycleAvatar()
     {
@@ -213,7 +292,16 @@
 
     private void ToggleDay(string day) => ToggleSelection(_draft.ScheduleDays, day);
 
-    private void ToggleShift(string shift) => ToggleSelection(_draft.ScheduleShifts, shift);
+    private void ToggleShift(string shift)
+    {
+        if (IsApiMode)
+        {
+            _draft.ScheduleShifts = [shift];
+            return;
+        }
+
+        ToggleSelection(_draft.ScheduleShifts, shift);
+    }
 
     private static void ToggleSelection(List<string> selection, string value)
     {
@@ -230,7 +318,92 @@
         }
     }
 
-    private void SaveProfile()
+    private async Task SaveProfileAsync()
+    {
+        if (_saving)
+            return;
+
+        if (IsApiMode)
+        {
+            await SaveApiProfileAsync();
+            return;
+        }
+
+        SaveLocalProfile();
+    }
+
+    private async Task SaveApiProfileAsync()
+    {
+        _saveError = null;
+
+        var categoryIds = Categories.Categories
+            .Where(category => _draft.Specialties.Contains(category.Name))
+            .Select(category => category.Id)
+            .ToList();
+        if (categoryIds.Count == 0)
+        {
+            _saveError = "Selecciona al menos una especialidad.";
+            return;
+        }
+
+        var days = _draft.ScheduleDays.Select(ApiDay).Distinct().ToList();
+        if (days.Count == 0)
+        {
+            _saveError = "Selecciona al menos un día de atención.";
+            return;
+        }
+
+        var request = new UpdateMyTechnicianProfileRequestDto(
+            _draft.Name.Trim(),
+            _draft.Phone.Trim(),
+            string.IsNullOrWhiteSpace(_draft.Avatar) ? null : _draft.Avatar.Trim(),
+            string.IsNullOrWhiteSpace(_draft.Role) ? null : _draft.Role.Trim(),
+            string.IsNullOrWhiteSpace(_draft.Bio) ? null : _draft.Bio.Trim(),
+            Math.Clamp(_draft.ExperienceYears, 0, 60),
+            _draft.HourlyRate,
+            _draft.CoverageRadiusKm,
+            days,
+            ApiShift(_draft.ScheduleShifts.FirstOrDefault() ?? "Día completo"),
+            categoryIds);
+
+        _saving = true;
+        try
+        {
+            var updated = await Profiles.UpdateMyProfileAsync(request);
+            _draft = TechnicianProfileDraft.From(updated);
+            if (AuthState.User is { } user)
+                await AuthState.UpdateUserAsync(user with { FullName = updated.FullName });
+
+            Nav.NavigateTo($"/tecnico/{updated.TechnicianId}");
+            Dialogs.Show(new CenterDialogOptions
+            {
+                Title = "Perfil actualizado",
+                Subtitle = "Tus especialidades, tarifas y disponibilidad ya son visibles para los clientes.",
+                ButtonText = "Listo",
+                AutoCloseMs = 1850
+            });
+        }
+        catch (ApiException ex)
+        {
+            _saveError = ex.Code switch
+            {
+                "validation_failed" => "Revisa los datos del perfil: nombre, teléfono, tarifa, radio, días y especialidades.",
+                "invalid_categories" => "Una de las especialidades ya no está disponible. Recarga la lista.",
+                "technician_not_found" => "Tu cuenta no tiene un perfil técnico configurado.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo guardar tu perfil.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _saveError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void SaveLocalProfile()
     {
         var technician = Session.CurrentTechnician;
         technician.Name = string.IsNullOrWhiteSpace(_draft.Name) ? technician.Name : _draft.Name.Trim();
@@ -279,6 +452,36 @@
         });
     }
 
+    private static string ApiDay(string display) => display switch
+    {
+        "Mié" => "Mie",
+        "Sáb" => "Sab",
+        _ => display
+    };
+
+    private static string DisplayDay(string day) => day switch
+    {
+        "Mie" => "Mié",
+        "Sab" => "Sáb",
+        _ => day
+    };
+
+    private static string ApiShift(string display) => display switch
+    {
+        "Mañana" => "Morning",
+        "Tarde" => "Afternoon",
+        "Noche" => "Evening",
+        _ => "FullDay"
+    };
+
+    private static string DisplayShift(string shift) => shift switch
+    {
+        "Morning" => "Mañana",
+        "Afternoon" => "Tarde",
+        "Evening" => "Noche",
+        _ => "Día completo"
+    };
+
     private sealed class TechnicianProfileDraft
     {
         public string Name { get; set; } = string.Empty;
@@ -310,6 +513,22 @@
             CoverageRadiusKm = technician.CoverageRadiusKm,
             ScheduleDays = [.. technician.ScheduleDays],
             ScheduleShifts = [.. technician.ScheduleShifts]
+        };
+
+        public static TechnicianProfileDraft From(MyTechnicianProfileDto profile) => new()
+        {
+            Name = profile.FullName,
+            Email = profile.Email,
+            Phone = profile.Phone,
+            Role = profile.Headline ?? string.Empty,
+            Avatar = string.IsNullOrWhiteSpace(profile.AvatarUrl) ? AvatarPresets[0] : profile.AvatarUrl,
+            ExperienceYears = profile.YearsExperience,
+            HourlyRate = (int)Math.Round(profile.BaseHourlyRate),
+            Bio = profile.Bio ?? string.Empty,
+            Specialties = [.. profile.Categories.Select(category => category.Name)],
+            CoverageRadiusKm = (int)Math.Round(profile.CoverageRadiusKm),
+            ScheduleDays = [.. profile.AvailableDays.Select(DisplayDay)],
+            ScheduleShifts = [DisplayShift(profile.AvailableShift)]
         };
     }
 }

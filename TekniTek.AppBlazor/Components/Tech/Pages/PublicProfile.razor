@@ -199,9 +199,11 @@
 
     private bool IsOwnProfile =>
         !Mode.IsClient &&
-        Session.IsTechnician &&
-        !string.IsNullOrWhiteSpace(Id) &&
-        string.Equals(Id, Session.CurrentTechnician.Id, StringComparison.OrdinalIgnoreCase);
+        (Auth.IsAuthenticated
+            ? string.Equals(Id, Auth.User?.Id.ToString(), StringComparison.OrdinalIgnoreCase)
+            : Session.IsTechnician &&
+              !string.IsNullOrWhiteSpace(Id) &&
+              string.Equals(Id, Session.CurrentTechnician.Id, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnParametersSetAsync()
     {

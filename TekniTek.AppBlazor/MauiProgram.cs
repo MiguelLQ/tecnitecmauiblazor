@@ -41,6 +41,11 @@ namespace TekniTek.AppBlazor
             builder.Services.AddSingleton<MarketplaceReadService>();
             builder.Services.AddSingleton<ClientRequestService>();
             builder.Services.AddSingleton<TechnicianRequestService>();
+            builder.Services.AddSingleton<TechnicianProfileService>();
+            builder.Services.AddSingleton<ChatService>();
+            builder.Services.AddSingleton<RealtimeHubFactory>();
+            builder.Services.AddSingleton<TrackingRealtimeService>();
+            builder.Services.AddSingleton<ChatRealtimeService>();
             builder.Services.AddSingleton<DeviceLocationService>();
             builder.Services.AddSingleton<AuthService>();
 

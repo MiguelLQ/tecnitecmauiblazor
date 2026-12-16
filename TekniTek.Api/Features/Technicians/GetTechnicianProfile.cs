@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Contracts;
@@ -80,12 +81,17 @@ public static class TechnicianFeatureExtensions
     public static IServiceCollection AddTechnicianFeatures(this IServiceCollection services)
     {
         services.AddScoped<GetTechnicianProfileHandler>();
+        services.AddScoped<GetMyTechnicianProfileHandler>();
+        services.AddScoped<UpdateTechnicianProfileHandler>();
+        services.AddScoped<IValidator<UpdateTechnicianProfileRequest>, UpdateTechnicianProfileValidator>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapTechnicianEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGetTechnicianProfile();
+        endpoints.MapGetMyTechnicianProfile();
+        endpoints.MapUpdateMyTechnicianProfile();
         return endpoints;
     }
 }

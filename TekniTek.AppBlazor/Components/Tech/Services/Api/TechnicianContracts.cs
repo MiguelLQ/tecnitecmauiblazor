@@ -37,3 +37,32 @@ public sealed record ServiceTrackingDto(
 public sealed record UpdateServiceStatusRequestDto(string Status);
 
 public sealed record UpdateLocationRequestDto(double Latitude, double Longitude);
+
+public sealed record MyTechnicianProfileDto(
+    Guid TechnicianId,
+    string FullName,
+    string Email,
+    string Phone,
+    string? AvatarUrl,
+    string? Headline,
+    string? Bio,
+    int YearsExperience,
+    decimal BaseHourlyRate,
+    decimal CoverageRadiusKm,
+    IReadOnlyList<string> AvailableDays,
+    string AvailableShift,
+    bool IsAvailable,
+    IReadOnlyList<ServiceCategoryDto> Categories);
+
+public sealed record UpdateMyTechnicianProfileRequestDto(
+    string FullName,
+    string Phone,
+    string? AvatarUrl,
+    string? Headline,
+    string? Bio,
+    int YearsExperience,
+    decimal BaseHourlyRate,
+    decimal CoverageRadiusKm,
+    IReadOnlyList<string> AvailableDays,
+    string AvailableShift,
+    IReadOnlyList<int> CategoryIds);

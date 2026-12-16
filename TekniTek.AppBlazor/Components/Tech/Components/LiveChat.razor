@@ -1,0 +1,266 @@
+@implements IAsyncDisposable
+@inject AuthSession Auth
+@inject ChatService Chat
+@inject ChatRealtimeService Realtime
+
+@if (RequestId is not { } requestId)
+{
+    <div class="screen chat">
+        <header class="chat-head">
+            <div class="chat-head__who">
+                <p class="chat-head__name">Mensajes</p>
+                <span class="chat-head__online">Conversaciones de tus solicitudes activas</span>
+            </div>
+        </header>
+
+        <div class="chat-body">
+            @if (_isLoading)
+            {
+                <div class="inline-state" role="status">Cargando conversaciones...</div>
+            }
+            else if (!string.IsNullOrWhiteSpace(_loadError))
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_loadError</span>
+                    <button type="button" class="inline-state__retry" @onclick="LoadAsync">Reintentar</button>
+                </div>
+            }
+            else if (_conversations.Count == 0)
+            {
+                <p class="empty-state">Aún no tienes conversaciones. Se habilitan cuando el cliente acepta una propuesta.</p>
+            }
+            else
+            {
+                <div class="list-stack">
+                    @foreach (var conversation in _conversations)
+                    {
+                        <a class="card card--pad" href="@($"{PagePath}?requestId={conversation.RequestId}")">
+                            <p class="chat-head__name">@conversation.OtherParticipantName</p>
+                            <p class="chat-head__online">@conversation.RequestTitle</p>
+                            <p class="chat-head__online">@(conversation.LastMessage ?? "Sin mensajes todavía")</p>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="screen chat">
+        <header class="chat-head">
+            <span class="avatar avatar--sm avatar--fallback" aria-hidden="true">@Initials(PartnerName)</span>
+            <div class="chat-head__who">
+                <p class="chat-head__name">@PartnerName</p>
+                <span class="chat-head__online"><span class="chat-online-dot"></span>@RealtimeLabel</span>
+            </div>
+            <a class="pill pill--blue" href="@TrackingHref">Ver Mapa</a>
+        </header>
+
+        @if (_isLoading)
+        {
+            <div class="chat-body">
+                <div class="inline-state" role="status">Cargando conversación...</div>
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(_loadError))
+        {
+            <div class="chat-body">
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_loadError</span>
+                    <button type="button" class="inline-state__retry" @onclick="LoadAsync">Reintentar</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="chat-body">
+                @foreach (var message in _messages)
+                {
+                    var mine = message.SenderId == Auth.User?.Id;
+                    <div class="bubble-row @(mine ? "bubble-row--me" : "")">
+                        <div class="bubble">@message.Text</div>
+                        <span class="bubble__time">@message.CreatedAt.ToLocalTime().ToString("HH:mm")</span>
+                    </div>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_sendError))
+            {
+                <div class="inline-state inline-state--error inline-state--compact" role="alert">
+                    <span>@_sendError</span>
+                </div>
+            }
+
+            <form class="chat-input" @onsubmit="SendAsync" @onsubmit:preventDefault>
+                <input type="text"
+                       @bind="_draft"
+                       @bind:event="oninput"
+                       placeholder="Escribe un mensaje..."
+                       aria-label="Mensaje"
+                       disabled="@_sending" />
+                <button type="submit" class="send-btn" aria-label="Enviar mensaje" disabled="@_sending">
+                    <Icon Name="send" Size="16" />
+                </button>
+            </form>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid? RequestId { get; set; }
+    [Parameter] public bool IsClient { get; set; }
+
+    private readonly List<ChatMessageDto> _messages = [];
+    private IReadOnlyList<ChatConversationDto> _conversations = [];
+    private Guid? _loadedRequestId;
+    private bool _hasLoaded;
+    private bool _isLoading = true;
+    private bool _sending;
+    private string? _loadError;
+    private string? _sendError;
+    private string _draft = string.Empty;
+    private RealtimeState _realtimeState = RealtimeState.Disconnected;
+
+    private string PagePath => IsClient ? "/cliente/mensajes" : "/mensajes";
+
+    private string TrackingHref => IsClient ? "/cliente/seguimiento" : "/trabajos";
+
+    private ChatConversationDto? Conversation =>
+        _conversations.FirstOrDefault(c => c.RequestId == RequestId);
+
+    private string PartnerName => Conversation?.OtherParticipantName ?? (IsClient ? "Técnico" : "Cliente");
+
+    private string RealtimeLabel => _realtimeState switch
+    {
+        RealtimeState.Connected => "En vivo",
+        RealtimeState.Reconnecting => "Reconectando...",
+        RealtimeState.Connecting => "Conectando...",
+        _ => "Sin conexión en vivo"
+    };
+
+    protected override void OnInitialized()
+    {
+        Realtime.MessageReceived += HandleMessageReceived;
+        Realtime.StateChanged += HandleStateChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_hasLoaded && RequestId == _loadedRequestId)
+            return;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+        _sendError = null;
+        _messages.Clear();
+
+        try
+        {
+            _conversations = await Chat.GetConversationsAsync();
+            if (RequestId is { } requestId)
+            {
+                var messages = await Chat.GetMessagesAsync(requestId);
+                _messages.AddRange(messages.Items);
+                _loadedRequestId = requestId;
+                try
+                {
+                    await Realtime.JoinRequestAsync(requestId);
+                }
+                catch (Exception)
+                {
+                    _sendError = "No se pudo activar la mensajería en vivo; el historial sigue disponible.";
+                }
+            }
+
+            _realtimeState = Realtime.State;
+        }
+        catch (ApiException ex)
+        {
+            _loadError = ex.Code switch
+            {
+                "request_not_found" => "El chat no está disponible para tu cuenta o la solicitud aún no fue aceptada.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo cargar la conversación.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _loadError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+            _hasLoaded = true;
+            _realtimeState = Realtime.State;
+        }
+    }
+
+    private void HandleMessageReceived(ChatMessageDto message)
+    {
+        if (message.MessageId == Guid.Empty || _messages.Any(m => m.MessageId == message.MessageId))
+            return;
+        _messages.Add(message);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleStateChanged()
+    {
+        _realtimeState = Realtime.State;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SendAsync()
+    {
+        var text = _draft.Trim();
+        if (text.Length == 0 || _sending || RequestId is not { } requestId)
+            return;
+
+        _sending = true;
+        _sendError = null;
+        try
+        {
+            var sent = await Chat.SendMessageAsync(requestId, text);
+            if (_messages.All(m => m.MessageId != sent.MessageId))
+                _messages.Add(sent);
+            _draft = string.Empty;
+        }
+        catch (ApiException ex)
+        {
+            _sendError = ex.Code switch
+            {
+                "request_not_found" => "El chat ya no está disponible para esta solicitud.",
+                "validation_failed" => "El mensaje está vacío o supera los 2000 caracteres.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo enviar el mensaje.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _sendError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+            return "T";
+        if (parts.Length == 1)
+            return char.ToUpperInvariant(parts[0][0]).ToString();
+        return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Realtime.MessageReceived -= HandleMessageReceived;
+        Realtime.StateChanged -= HandleStateChanged;
+        await ValueTask.CompletedTask;
+    }
+}

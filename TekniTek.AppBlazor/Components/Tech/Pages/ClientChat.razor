@@ -1,23 +1,35 @@
 @page "/cliente/mensajes"
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
 @inject ClientSession Client
+@inject AuthSession Auth
 
 <PageTitle>TecniGo — Mensajes</PageTitle>
 
-@{
+@if (Auth.IsAuthenticated)
+{
+    <LiveChat RequestId="@RequestId" IsClient="true" />
+}
+else
+{
     var tech = TechData.Technicians[0];
+
+    <div class="screen chat">
+        <header class="chat-head">
+            <img class="avatar avatar--sm" src="@tech.Avatar" alt="Técnico" />
+            <div class="chat-head__who">
+                <p class="chat-head__name">@tech.Name</p>
+                <span class="chat-head__online"><span class="chat-online-dot"></span>En línea ahora</span>
+            </div>
+            <a class="pill pill--blue" href="/cliente/seguimiento">Ver Mapa</a>
+        </header>
+
+        <ChatConversation Messages="Client.ChatMessages"
+                          IsClient="true"
+                          PartnerName="@tech.Name" />
+    </div>
 }
 
-<div class="screen chat">
-    <header class="chat-head">
-        <img class="avatar avatar--sm" src="@tech.Avatar" alt="Técnico" />
-        <div class="chat-head__who">
-            <p class="chat-head__name">@tech.Name</p>
-            <span class="chat-head__online"><span class="chat-online-dot"></span>En línea ahora</span>
-        </div>
-        <a class="pill pill--blue" href="/cliente/seguimiento">Ver Mapa</a>
-    </header>
-
-    <ChatConversation Messages="Client.ChatMessages"
-                      IsClient="true"
-                      PartnerName="@tech.Name" />
-</div>
+@code {
+    [Microsoft.AspNetCore.Components.SupplyParameterFromQuery]
+    public Guid? RequestId { get; set; }
+}
