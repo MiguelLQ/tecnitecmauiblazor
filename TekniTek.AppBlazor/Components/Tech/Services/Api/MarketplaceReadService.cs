@@ -51,7 +51,7 @@ public sealed class MarketplaceReadService
         Guid technicianId,
         CancellationToken cancellationToken = default) =>
         await _api.GetAsync<TechnicianProfileDto>(
-            $"api/technicians/{technicianId:guid}",
+            $"api/technicians/{technicianId:D}",
             cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 

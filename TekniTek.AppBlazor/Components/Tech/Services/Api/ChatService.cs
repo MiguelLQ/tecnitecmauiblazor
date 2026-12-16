@@ -42,7 +42,7 @@ public sealed class ChatService
         int pageSize = 50,
         CancellationToken cancellationToken = default) =>
         await _api.GetAsync<ChatMessagesDto>(
-            $"api/requests/{requestId:guid}/messages?page={page}&pageSize={pageSize}", cancellationToken)
+            $"api/requests/{requestId:D}/messages?page={page}&pageSize={pageSize}", cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<ChatMessageDto> SendMessageAsync(
@@ -50,6 +50,6 @@ public sealed class ChatService
         string text,
         CancellationToken cancellationToken = default) =>
         await _api.PostAsync<SendMessageRequestDto, ChatMessageDto>(
-            $"api/requests/{requestId:guid}/messages", new SendMessageRequestDto(text), cancellationToken)
+            $"api/requests/{requestId:D}/messages", new SendMessageRequestDto(text), cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 }

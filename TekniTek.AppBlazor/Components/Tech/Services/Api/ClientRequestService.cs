@@ -20,7 +20,7 @@ public sealed class ClientRequestService
     public async Task<RequestDetailDto> GetDetailAsync(
         Guid requestId,
         CancellationToken cancellationToken = default) =>
-        await _api.GetAsync<RequestDetailDto>($"api/requests/{requestId:guid}", cancellationToken)
+        await _api.GetAsync<RequestDetailDto>($"api/requests/{requestId:D}", cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<RequestPhotoDto> UploadPhotoAsync(
@@ -30,20 +30,20 @@ public sealed class ClientRequestService
         string contentType,
         CancellationToken cancellationToken = default) =>
         await _api.PostFileAsync<RequestPhotoDto>(
-            $"api/requests/{requestId:guid}/photos", content, contentType, fileName, cancellationToken)
+            $"api/requests/{requestId:D}/photos", content, contentType, fileName, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public Task DeletePhotoAsync(
         Guid requestId,
         Guid photoId,
         CancellationToken cancellationToken = default) =>
-        _api.DeleteAsync($"api/requests/{requestId:guid}/photos/{photoId:guid}", cancellationToken);
+        _api.DeleteAsync($"api/requests/{requestId:D}/photos/{photoId:D}", cancellationToken);
 
     public async Task<CancelRequestResponseDto> CancelAsync(
         Guid requestId,
         CancellationToken cancellationToken = default) =>
         await _api.PostAsync<object, CancelRequestResponseDto>(
-            $"api/requests/{requestId:guid}/cancel", new { }, cancellationToken)
+            $"api/requests/{requestId:D}/cancel", new { }, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<AcceptProposalResponseDto> AcceptProposalAsync(
@@ -51,7 +51,7 @@ public sealed class ClientRequestService
         Guid proposalId,
         CancellationToken cancellationToken = default) =>
         await _api.PostAsync<object, AcceptProposalResponseDto>(
-            $"api/requests/{requestId:guid}/proposals/{proposalId:guid}/accept", new { }, cancellationToken)
+            $"api/requests/{requestId:D}/proposals/{proposalId:D}/accept", new { }, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<ReviewDto> CreateReviewAsync(
@@ -59,7 +59,7 @@ public sealed class ClientRequestService
         CreateReviewRequestDto request,
         CancellationToken cancellationToken = default) =>
         await _api.PostAsync<CreateReviewRequestDto, ReviewDto>(
-            $"api/requests/{requestId:guid}/reviews", request, cancellationToken)
+            $"api/requests/{requestId:D}/reviews", request, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<ReviewDto?> GetReviewAsync(
@@ -68,7 +68,7 @@ public sealed class ClientRequestService
     {
         try
         {
-            return await _api.GetAsync<ReviewDto>($"api/requests/{requestId:guid}/reviews", cancellationToken);
+            return await _api.GetAsync<ReviewDto>($"api/requests/{requestId:D}/reviews", cancellationToken);
         }
         catch (ApiException ex) when (ex.StatusCode == 404)
         {

@@ -32,14 +32,14 @@ public sealed class TechnicianRequestService
         SubmitProposalRequestDto request,
         CancellationToken cancellationToken = default) =>
         await _api.PostAsync<SubmitProposalRequestDto, SubmitProposalResponseDto>(
-            $"api/requests/{requestId:guid}/proposals", request, cancellationToken)
+            $"api/requests/{requestId:D}/proposals", request, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<ServiceTrackingDto> GetTrackingAsync(
         Guid requestId,
         CancellationToken cancellationToken = default) =>
         await _api.GetAsync<ServiceTrackingDto>(
-            $"api/requests/{requestId:guid}/tracking", cancellationToken)
+            $"api/requests/{requestId:D}/tracking", cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<ServiceTrackingDto> UpdateStatusAsync(
@@ -47,7 +47,7 @@ public sealed class TechnicianRequestService
         string status,
         CancellationToken cancellationToken = default) =>
         await _api.PatchAsync<UpdateServiceStatusRequestDto, ServiceTrackingDto>(
-            $"api/requests/{requestId:guid}/status",
+            $"api/requests/{requestId:D}/status",
             new UpdateServiceStatusRequestDto(status),
             cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
@@ -58,7 +58,7 @@ public sealed class TechnicianRequestService
         double longitude,
         CancellationToken cancellationToken = default) =>
         await _api.PutAsync<UpdateLocationRequestDto, ServiceTrackingDto>(
-            $"api/requests/{requestId:guid}/tracking/location",
+            $"api/requests/{requestId:D}/tracking/location",
             new UpdateLocationRequestDto(latitude, longitude),
             cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
