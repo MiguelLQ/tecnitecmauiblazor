@@ -3921,3 +3921,7 @@
     color: var(--navy);
     box-shadow: var(--shadow-md);
 }
+
+.client-request-card__actions--single {
+    grid-template-columns: 1fr;
+}

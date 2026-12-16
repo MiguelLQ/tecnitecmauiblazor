@@ -36,7 +36,9 @@
     private bool HideBottomNav =>
         Path is "" or "login" or "registro" or "elegir-rol" or "cliente/publicar" or "cliente/calificar";
 
-    private bool IsTracking => Path is "cliente/seguimiento" or "trabajos";
+    private bool IsTracking =>
+        Path == "cliente/seguimiento" ||
+        (Path == "trabajos" && Navigation.Uri.Contains("requestId=", StringComparison.OrdinalIgnoreCase));
 
     protected override void OnInitialized()
     {

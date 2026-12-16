@@ -101,6 +101,7 @@ public static class RequestFeatureExtensions
         services.AddScoped<CancelRequestHandler>();
         services.AddScoped<RequestPhotoHandlers>();
         services.AddScoped<GetNearbyRequestsHandler>();
+        services.AddScoped<GetAssignedRequestsHandler>();
         services.AddScoped<IValidator<GetNearbyRequestsQuery>, GetNearbyRequestsValidator>();
         return services;
     }
@@ -113,6 +114,7 @@ public static class RequestFeatureExtensions
         endpoints.MapGroup("/api/requests").MapCancelRequest();
         endpoints.MapGroup("/api/requests").MapRequestPhotoEndpoints();
         endpoints.MapGroup("/api/technicians/requests").MapGetNearbyRequests();
+        endpoints.MapGroup("/api/technicians/requests").MapGetAssignedRequests();
         return endpoints;
     }
 }

@@ -23,6 +23,23 @@ public sealed record ClientDashboardResponse(
     RequestSummaryResponse? ActiveRequest,
     IReadOnlyList<RequestSummaryResponse> RecentRequests);
 
+/// <summary>Assigned job shown in the technician's jobs screen.</summary>
+public sealed record AssignedRequestItem(
+    Guid RequestId,
+    string Title,
+    string CategoryName,
+    RequestStatus Status,
+    string Address,
+    DateTimeOffset ScheduledAt,
+    DateTimeOffset CreatedAt,
+    decimal? EstimatedBudget,
+    string? PhotoUrl);
+
+/// <summary>Assigned jobs for the authenticated technician, active services first.</summary>
+public sealed record AssignedRequestsResponse(
+    IReadOnlyList<AssignedRequestItem> Items,
+    int Count);
+
 /// <summary>Dashboard metrics for the authenticated technician.</summary>
 public sealed record TechnicianDashboardResponse(
     bool IsAvailable,

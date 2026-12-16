@@ -31,6 +31,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `GET /api/technician/profile` | Técnico | Perfil editable propio (cuenta, bio, tarifas, cobertura, días/turno y especialidades) |
 | `PUT /api/technician/profile` | Técnico | Actualiza el perfil editable y reemplaza especialidades |
 | `GET /api/technicians/requests/nearby` | Técnico disponible | Solicitudes compatibles por categoría y distancia |
+| `GET /api/technicians/requests/assigned` | Técnico | Trabajos asignados al técnico (`Accepted`/`OnTheWay`/`InProgress` primero, luego historial) con dirección, horario, presupuesto y `photoUrl` |
 | `POST /api/requests/{requestId}/proposals` | Técnico elegible | Envía una propuesta |
 | `POST /api/requests/{requestId}/proposals/{proposalId}/accept` | Cliente propietario | Acepta una propuesta de forma atómica |
 | `GET /api/technicians` | Cualquier usuario autenticado | Directorio de técnicos ordenado por calificación y trabajos (`page`, `pageSize`, `categoryId`, `search`, `availableOnly`); devuelve `TechnicianListResponse` con `items` vacío si no hay técnicos |

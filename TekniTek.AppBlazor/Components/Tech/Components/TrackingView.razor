@@ -1,4 +1,4 @@
-@implements IAsyncDisposable
+﻿@implements IAsyncDisposable
 @inject TechSession Session
 @inject ClientSession Client
 @inject AuthSession Auth
@@ -26,12 +26,12 @@
             <div class="detail__body">
                 <p class="empty-state">
                     @(IsClient
-                        ? "Aún no tienes un servicio activo. Cuando aceptes una propuesta podrás seguir al técnico en el mapa."
+                        ? "AÃºn no tienes un servicio activo. Cuando aceptes una propuesta podrÃ¡s seguir al tÃ©cnico en el mapa."
                         : "Elige un trabajo en curso desde tu panel para ver el seguimiento.")
                 </p>
                 <a class="btn btn--primary btn--block" href="@BackHref">
                     <Icon Name="arrow-left" Size="16" />
-                    <span>@(IsClient ? "Volver a mis solicitudes" : "Volver al panel")</span>
+                    <span>@(IsClient ? "Volver a mis solicitudes" : "Volver a mis trabajos")</span>
                 </a>
                 @if (IsClient)
                 {
@@ -76,7 +76,7 @@
             {
                 <div id="tracking-map" class="map-bg" role="application" aria-label="Mapa de seguimiento del servicio">
                     <p id="tracking-map-status" class="tracking-map__status" role="status" aria-live="polite">
-                        @(_mapInitializationFailed ? "No se pudo iniciar el mapa. Vuelve a abrir el seguimiento." : "Cargando mapa…")
+                        @(_mapInitializationFailed ? "No se pudo iniciar el mapa. Vuelve a abrir el seguimiento." : "Cargando mapaâ€¦")
                     </p>
                 </div>
             }
@@ -138,7 +138,7 @@
                     <div class="job-card__info">
                         @if (IsClient && !string.IsNullOrWhiteSpace(_techProfile?.AvatarUrl))
                         {
-                            <img class="avatar avatar--md" src="@_techProfile!.AvatarUrl" alt="Técnico" />
+                            <img class="avatar avatar--md" src="@_techProfile!.AvatarUrl" alt="TÃ©cnico" />
                         }
                         else
                         {
@@ -192,7 +192,7 @@
                     <div class="note">El servicio fue cancelado.</div>
                     <a class="btn btn--soft btn--block" href="@BackHref">
                         <Icon Name="arrow-left" Size="16" />
-                        <span>@(IsClient ? "Volver a mis solicitudes" : "Volver al panel")</span>
+                        <span>@(IsClient ? "Volver a mis solicitudes" : "Volver a mis trabajos")</span>
                     </a>
                 }
                 else if (IsClient)
@@ -204,7 +204,7 @@
                                 disabled="@_actionBusy"
                                 @onclick="ConfirmServiceCompletionAsync">
                             <Icon Name="check-circle" Size="16" />
-                            <span>@(_actionBusy ? "Procesando..." : "Confirmar finalización del servicio")</span>
+                            <span>@(_actionBusy ? "Procesando..." : "Confirmar finalizaciÃ³n del servicio")</span>
                         </button>
                     }
                     @if (_tracking.Status == "Completed")
@@ -224,11 +224,11 @@
                     @if (_tracking.Status == "Completed")
                     {
                         <div class="note">
-                            <strong>Trabajo finalizado.</strong> El cliente podrá calificar tu servicio.
+                            <strong>Trabajo finalizado.</strong> El cliente podrÃ¡ calificar tu servicio.
                         </div>
                         <a class="btn btn--soft btn--block" href="/panel-tecnico">
                             <Icon Name="arrow-left" Size="16" />
-                            <span>Volver al panel</span>
+                            <span>Volver a mis trabajos</span>
                         </a>
                     }
                     else if (NextStatus is not null)
@@ -244,7 +244,7 @@
                                 disabled="@(_actionBusy || _sharingLocation)"
                                 @onclick="ShareLocationAsync">
                             <Icon Name="navigation" Size="16" />
-                            <span>@(_sharingLocation ? "Obteniendo ubicación..." : "Compartir mi ubicación")</span>
+                            <span>@(_sharingLocation ? "Obteniendo ubicaciÃ³n..." : "Compartir mi ubicaciÃ³n")</span>
                         </button>
                         @if (!string.IsNullOrWhiteSpace(_locationMessage))
                         {
@@ -253,7 +253,7 @@
                     }
                     else
                     {
-                        <div class="note">El servicio aún no está listo para iniciar el seguimiento.</div>
+                        <div class="note">El servicio aÃºn no estÃ¡ listo para iniciar el seguimiento.</div>
                     }
                 }
             </div>
@@ -263,9 +263,9 @@
 else
 {
     <div class="screen tracking">
-        <div id="tracking-map" class="map-bg" role="application" aria-label="Mapa de seguimiento del técnico">
+        <div id="tracking-map" class="map-bg" role="application" aria-label="Mapa de seguimiento del tÃ©cnico">
             <p id="tracking-map-status" class="tracking-map__status" role="status" aria-live="polite">
-                @(_mapInitializationFailed ? "No se pudo iniciar el mapa. Vuelve a abrir el seguimiento." : "Cargando mapa…")
+                @(_mapInitializationFailed ? "No se pudo iniciar el mapa. Vuelve a abrir el seguimiento." : "Cargando mapaâ€¦")
             </p>
         </div>
 
@@ -309,10 +309,10 @@ else
                 <div class="job-card__info">
                     <img class="avatar avatar--md"
                          src="@(isClient ? Session.CurrentTechnician.Avatar : Session.GetRequest(Session.TrackingRequestId).ClientAvatar)"
-                         alt="@(isClient ? "Técnico" : "Cliente")" />
+                         alt="@(isClient ? "TÃ©cnico" : "Cliente")" />
                     <div>
                         <p class="job-card__name">@(isClient ? Session.CurrentTechnician.Name : Session.GetRequest(Session.TrackingRequestId).ClientName)</p>
-                        <p class="job-card__sub">Laptop Dell • Diagnóstico a domicilio</p>
+                        <p class="job-card__sub">Laptop Dell â€¢ DiagnÃ³stico a domicilio</p>
                         @if (isClient)
                         {
                             <span class="job-card__rating">
@@ -324,7 +324,7 @@ else
                         {
                             <span class="job-card__rating job-card__rating--verified">
                                 <Icon Name="badge-check" Size="12" Class="text-blue" />
-                                <span>Cliente verificado • $@Session.GetRequest(Session.TrackingRequestId).Budget</span>
+                                <span>Cliente verificado â€¢ $@Session.GetRequest(Session.TrackingRequestId).Budget</span>
                             </span>
                         }
                     </div>
@@ -341,7 +341,7 @@ else
 
             <button type="button" class="btn btn--success btn--block" @onclick="Finish">
                 <Icon Name="check-circle" Size="16" />
-                <span>@(isClient ? "Confirmar finalización del servicio" : "Marcar trabajo como finalizado")</span>
+                <span>@(isClient ? "Confirmar finalizaciÃ³n del servicio" : "Marcar trabajo como finalizado")</span>
             </button>
         </div>
     </div>
@@ -352,7 +352,7 @@ else
 
     [Parameter] public Guid? RequestId { get; set; }
 
-    private static readonly string[] Steps = ["Solicitado", "Aceptado", "En camino", "En atención", "Finalizado"];
+    private static readonly string[] Steps = ["Solicitado", "Aceptado", "En camino", "En atenciÃ³n", "Finalizado"];
 
     private bool IsClient => Mode == "client";
 
@@ -377,14 +377,14 @@ else
     private RealtimeState _realtimeState = RealtimeState.Disconnected;
     private string? _realtimeError;
 
-    private string BackHref => IsClient ? "/solicitudes" : "/panel-tecnico";
+    private string BackHref => IsClient ? "/solicitudes" : "/trabajos";
 
     private string ChatHref => IsClient
         ? $"/cliente/mensajes?requestId={RequestId}"
         : $"/mensajes?requestId={RequestId}";
 
-    // El domicilio del cliente ya permite pintar el mapa; la ubicación del técnico
-    // agrega su marcador y la ruta cuando está disponible (se comparte automáticamente).
+    // El domicilio del cliente ya permite pintar el mapa; la ubicaciÃ³n del tÃ©cnico
+    // agrega su marcador y la ruta cuando estÃ¡ disponible (se comparte automÃ¡ticamente).
     private bool CanShowMap =>
         IsApiMode &&
         _detail?.Latitude is not null && _detail.Longitude is not null;
@@ -394,10 +394,10 @@ else
         get
         {
             if (!IsClient)
-                return "Comparte tu ubicación para ver el mapa de seguimiento.";
+                return "Comparte tu ubicaciÃ³n para ver el mapa de seguimiento.";
             return _tracking?.Latitude is null || _tracking.Longitude is null
-                ? "El técnico aún no ha compartido su ubicación."
-                : "Aún no hay coordenadas del domicilio para mostrar el mapa.";
+                ? "El tÃ©cnico aÃºn no ha compartido su ubicaciÃ³n."
+                : "AÃºn no hay coordenadas del domicilio para mostrar el mapa.";
         }
     }
 
@@ -435,18 +435,18 @@ else
 
     private string UpdatedLabel => _tracking?.UpdatedAt is { } updated
         ? $"Actualizado {updated.ToLocalTime():dd/MM HH:mm}"
-        : "Sin ubicación compartida";
+        : "Sin ubicaciÃ³n compartida";
 
     private string RealtimeLabel => _realtimeState switch
     {
         RealtimeState.Connected => "Seguimiento en vivo",
         RealtimeState.Reconnecting => "Reconectando seguimiento...",
         RealtimeState.Connecting => "Conectando seguimiento...",
-        _ => string.IsNullOrWhiteSpace(_realtimeError) ? "Sin conexión en vivo" : _realtimeError!
+        _ => string.IsNullOrWhiteSpace(_realtimeError) ? "Sin conexiÃ³n en vivo" : _realtimeError!
     };
 
     private string JobName => IsClient
-        ? (_techProfile?.FullName ?? "Técnico asignado")
+        ? (_techProfile?.FullName ?? "TÃ©cnico asignado")
         : (_detail?.Address ?? "Cliente del servicio");
 
     private string BudgetText => _detail?.EstimatedBudget is { } budget
@@ -487,7 +487,7 @@ else
             _loadedRequestId = null;
             _loadError = IsClient
                 ? "Esta vista de seguimiento es para cuentas de cliente."
-                : "Esta vista de seguimiento es para cuentas de técnico.";
+                : "Esta vista de seguimiento es para cuentas de tÃ©cnico.";
             _canRetry = false;
             _isLoading = false;
             return;
@@ -554,7 +554,7 @@ else
             _loadError = ex.StatusCode switch
             {
                 403 => "Tu cuenta no tiene permiso para ver este seguimiento.",
-                404 => "No se encontró el servicio o no tienes acceso a su seguimiento.",
+                404 => "No se encontrÃ³ el servicio o no tienes acceso a su seguimiento.",
                 _ => MarketplaceReadService.DescribeError(ex, "No se pudo cargar el seguimiento.")
             };
         }
@@ -564,7 +564,7 @@ else
             _tracking = null;
             _loadedRequestId = null;
             _canRetry = true;
-            _loadError = "El servidor devolvió una respuesta inválida.";
+            _loadError = "El servidor devolviÃ³ una respuesta invÃ¡lida.";
         }
         finally
         {
@@ -594,7 +594,7 @@ else
             }
             catch (Exception)
             {
-                // La página ya se cerró.
+                // La pÃ¡gina ya se cerrÃ³.
             }
         }
     }
@@ -660,7 +660,7 @@ else
         }
         catch (System.Text.Json.JsonException)
         {
-            _actionError = "El servidor devolvió una respuesta inválida.";
+            _actionError = "El servidor devolviÃ³ una respuesta invÃ¡lida.";
         }
         finally
         {
@@ -680,22 +680,22 @@ else
             _tracking = await ClientRequests.ConfirmCompletionAsync(requestId);
             if (_detail is not null)
                 _detail = _detail with { Status = "Completed" };
-            Toast.Show("Servicio finalizado. Ya puedes calificar al técnico.");
+            Toast.Show("Servicio finalizado. Ya puedes calificar al tÃ©cnico.");
         }
         catch (ApiException ex)
         {
             _actionError = ex.Code switch
             {
-                "request_not_found" => "No se encontró la solicitud o no tienes acceso a ella.",
-                "service_not_started" => "Aún no hay un técnico asignado a este servicio.",
-                "invalid_status_transition" => "El estado del servicio ya cambió. Actualiza el seguimiento.",
+                "request_not_found" => "No se encontrÃ³ la solicitud o no tienes acceso a ella.",
+                "service_not_started" => "AÃºn no hay un tÃ©cnico asignado a este servicio.",
+                "invalid_status_transition" => "El estado del servicio ya cambiÃ³. Actualiza el seguimiento.",
                 "forbidden" => "No tienes permiso para finalizar este servicio.",
                 _ => MarketplaceReadService.DescribeError(ex, "No se pudo finalizar el servicio.")
             };
         }
         catch (System.Text.Json.JsonException)
         {
-            _actionError = "El servidor devolvió una respuesta inválida.";
+            _actionError = "El servidor devolviÃ³ una respuesta invÃ¡lida.";
         }
         finally
         {
@@ -726,9 +726,9 @@ else
             {
                 Dialogs.Show(new CenterDialogOptions
                 {
-                    Title = "¡Trabajo finalizado!",
-                    Subtitle = "El cliente podrá calificar tu servicio.",
-                    ButtonText = "Volver al panel",
+                    Title = "Â¡Trabajo finalizado!",
+                    Subtitle = "El cliente podrÃ¡ calificar tu servicio.",
+                    ButtonText = "Volver a mis trabajos",
                     AutoCloseMs = 2200,
                     OnDone = () =>
                     {
@@ -742,15 +742,15 @@ else
         {
             _actionError = ex.Code switch
             {
-                "invalid_status_transition" => "El estado del servicio ya cambió. Actualiza el seguimiento.",
-                "request_state_changed" => "El estado cambió por otra actualización. Vuelve a intentarlo.",
-                "request_not_found" => "El servicio ya no está asignado a tu cuenta.",
+                "invalid_status_transition" => "El estado del servicio ya cambiÃ³. Actualiza el seguimiento.",
+                "request_state_changed" => "El estado cambiÃ³ por otra actualizaciÃ³n. Vuelve a intentarlo.",
+                "request_not_found" => "El servicio ya no estÃ¡ asignado a tu cuenta.",
                 _ => MarketplaceReadService.DescribeError(ex, "No se pudo actualizar el estado del servicio.")
             };
         }
         catch (System.Text.Json.JsonException)
         {
-            _actionError = "El servidor devolvió una respuesta inválida.";
+            _actionError = "El servidor devolviÃ³ una respuesta invÃ¡lida.";
         }
         finally
         {
@@ -776,12 +776,12 @@ else
                 return;
 
             _tracking = result;
-            _locationMessage = "Ubicación compartida con el cliente.";
+            _locationMessage = "UbicaciÃ³n compartida con el cliente.";
             updated = true;
         }
         catch (Exception)
         {
-            // Sin alertas: el botón "Compartir mi ubicación" sigue disponible para reintentar.
+            // Sin alertas: el botÃ³n "Compartir mi ubicaciÃ³n" sigue disponible para reintentar.
         }
         finally
         {
@@ -805,26 +805,26 @@ else
             var location = await DeviceLocation.GetCurrentLocationAsync();
             if (!location.Success)
             {
-                _actionError = location.Error ?? "No se pudo obtener tu ubicación.";
+                _actionError = location.Error ?? "No se pudo obtener tu ubicaciÃ³n.";
                 return;
             }
 
             _tracking = await TechnicianRequests.UpdateLocationAsync(requestId, location.Latitude, location.Longitude);
-            _locationMessage = "Ubicación compartida con el cliente.";
-            Toast.Show("Ubicación actualizada.");
+            _locationMessage = "UbicaciÃ³n compartida con el cliente.";
+            Toast.Show("UbicaciÃ³n actualizada.");
         }
         catch (ApiException ex)
         {
             _actionError = ex.Code switch
             {
-                "request_not_found" => "El servicio ya no está asignado a tu cuenta.",
-                "tracking_unavailable" => "No se puede compartir ubicación en el estado actual del servicio.",
-                _ => MarketplaceReadService.DescribeError(ex, "No se pudo compartir tu ubicación.")
+                "request_not_found" => "El servicio ya no estÃ¡ asignado a tu cuenta.",
+                "tracking_unavailable" => "No se puede compartir ubicaciÃ³n en el estado actual del servicio.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo compartir tu ubicaciÃ³n.")
             };
         }
         catch (System.Text.Json.JsonException)
         {
-            _actionError = "El servidor devolvió una respuesta inválida.";
+            _actionError = "El servidor devolviÃ³ una respuesta invÃ¡lida.";
         }
         finally
         {
@@ -837,7 +837,7 @@ else
         "Requested" => "Solicitado",
         "Accepted" => "Aceptado",
         "OnTheWay" => "En camino",
-        "InProgress" => "En atención",
+        "InProgress" => "En atenciÃ³n",
         "Completed" => "Finalizado",
         "Cancelled" => "Cancelado",
         _ => status
@@ -877,7 +877,7 @@ else
                 ClientLocation = new { Latitude = -13.6550, Longitude = -73.3870 },
                 TechnicianLocation = new { Latitude = -13.6495, Longitude = -73.3910 },
                 ClientLabel = IsClient ? "Tu domicilio" : "Domicilio Cliente",
-                TechnicianLabel = IsClient ? "Ing. Marcos" : "Tu ubicación"
+                TechnicianLabel = IsClient ? "Ing. Marcos" : "Tu ubicaciÃ³n"
             });
         }
         catch (JSException exception)
@@ -915,10 +915,10 @@ else
                 ClientLocation = new { Latitude = clientLat, Longitude = clientLon },
                 TechnicianLocation = technicianLocation,
                 ClientLabel = IsClient ? "Tu domicilio" : "Domicilio del cliente",
-                TechnicianLabel = IsClient ? JobName : "Tu ubicación",
+                TechnicianLabel = IsClient ? JobName : "Tu ubicaciÃ³n",
                 MissingTechnicianMessage = IsClient
-                    ? "El técnico aún no ha compartido su ubicación."
-                    : "Comparte tu ubicación para trazar la ruta."
+                    ? "El tÃ©cnico aÃºn no ha compartido su ubicaciÃ³n."
+                    : "Comparte tu ubicaciÃ³n para trazar la ruta."
             });
             _initializedMapKey = key;
         }
@@ -956,7 +956,7 @@ else
         Dialogs.Show(new CenterDialogOptions
         {
             Title = "Llamada segura",
-            Subtitle = "Conectando llamada cifrada a través de TekniTek...",
+            Subtitle = "Conectando llamada cifrada a travÃ©s de TekniTek...",
             Variant = "info",
             ButtonText = "Colgar",
             AutoCloseMs = 2000
@@ -976,9 +976,9 @@ else
         Nav.NavigateTo("/panel-tecnico");
         Dialogs.Show(new CenterDialogOptions
         {
-            Title = "¡Trabajo finalizado!",
-            Subtitle = "El cliente recibió la notificación para calificar tu servicio.",
-            ButtonText = "Volver al panel",
+            Title = "Â¡Trabajo finalizado!",
+            Subtitle = "El cliente recibiÃ³ la notificaciÃ³n para calificar tu servicio.",
+            ButtonText = "Volver a mis trabajos",
             AutoCloseMs = 2200
         });
     }

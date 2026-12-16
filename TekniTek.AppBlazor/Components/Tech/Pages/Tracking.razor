@@ -1,10 +1,148 @@
 @page "/trabajos"
+@using System.Text.Json
+@inject AuthSession Auth
+@inject TechnicianRequestService TechnicianRequests
 
-<PageTitle>TecniGo — Seguimiento del trabajo</PageTitle>
+<PageTitle>TecniGo — Trabajos</PageTitle>
 
-<TrackingView Mode="tech" RequestId="@RequestId" />
+@if (!Auth.IsAuthenticated || RequestId.HasValue)
+{
+    <TrackingView Mode="tech" RequestId="@RequestId" />
+}
+else
+{
+    <div class="screen client-requests">
+        <header class="page-head">
+            <div class="page-head__row">
+                <div class="page-head__titles">
+                    <h1>Mis Trabajos</h1>
+                    <p>Servicios aceptados y en curso</p>
+                </div>
+                @if (!_isLoading && string.IsNullOrWhiteSpace(_error))
+                {
+                    <span class="pill pill--blue">@_items.Count</span>
+                }
+            </div>
+        </header>
+
+        @if (_isLoading && _items.Count == 0)
+        {
+            <div class="inline-state" role="status">Cargando tus trabajos...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(_error) && _items.Count == 0)
+        {
+            <div class="inline-state inline-state--error" role="alert">
+                <span>@_error</span>
+                <button type="button" class="inline-state__retry" @onclick="RetryAsync">Reintentar</button>
+            </div>
+        }
+        else if (_items.Count == 0)
+        {
+            <p class="empty-state">Aún no tienes trabajos aceptados. Cuando un cliente acepte tu propuesta aparecerá aquí para seguir el servicio en el mapa.</p>
+            <a class="btn btn--primary btn--block" href="/oportunidades">
+                <Icon Name="search" Size="16" />
+                <span>Ver oportunidades</span>
+            </a>
+        }
+        else
+        {
+            <div class="client-request-list">
+                @foreach (var item in _items)
+                {
+                    <article class="request-card client-request-card">
+                        <div class="request-card__main">
+                            @if (!string.IsNullOrWhiteSpace(item.PhotoUrl))
+                            {
+                                <img class="request-card__thumb" src="@item.PhotoUrl" alt="Foto del problema reportado" />
+                            }
+
+                            <div class="request-card__body">
+                                <div class="request-card__meta">
+                                    <span class="chip chip--blue">@item.CategoryName</span>
+                                    <span class="client-request-card__status @StatusToneClass(item.Status)">@StatusLabel(item.Status)</span>
+                                </div>
+                                <h3 class="request-card__title">@item.Title</h3>
+                                <p class="request-card__desc">@item.Address</p>
+                                <p class="request-card__desc">@FormatDate(item.ScheduledAt) • @BudgetLabel(item.EstimatedBudget)</p>
+                            </div>
+                        </div>
+
+                        <div class="client-request-card__actions client-request-card__actions--single">
+                            <a class="btn btn--primary btn--sm" href="@($"/trabajos?requestId={item.RequestId}")">
+                                <Icon Name="map-pin" Size="14" />
+                                <span>Ver seguimiento</span>
+                            </a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+}
 
 @code {
     [Microsoft.AspNetCore.Components.SupplyParameterFromQuery]
     public Guid? RequestId { get; set; }
+
+    private readonly List<AssignedRequestDto> _items = [];
+    private bool _isLoading;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Auth.IsAuthenticated && RequestId is null)
+            await LoadAsync();
+    }
+
+    private Task RetryAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _error = null;
+        try
+        {
+            var result = await TechnicianRequests.GetAssignedRequestsAsync();
+            _items.Clear();
+            _items.AddRange(result.Items);
+        }
+        catch (ApiException ex)
+        {
+            _error = MarketplaceReadService.DescribeError(ex, "No se pudieron cargar tus trabajos.");
+        }
+        catch (JsonException)
+        {
+            _error = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "Requested" => "Solicitado",
+        "Accepted" => "Aceptado",
+        "OnTheWay" => "En camino",
+        "InProgress" => "En atención",
+        "Completed" => "Finalizado",
+        "Cancelled" => "Cancelado",
+        _ => status
+    };
+
+    private static string StatusToneClass(string status) => status switch
+    {
+        "Completed" => "client-request-card__status--done",
+        "Cancelled" => "client-request-card__status--cancelled",
+        _ => "client-request-card__status--active"
+    };
+
+    private static string FormatDate(DateTimeOffset value) =>
+        value.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+
+    private static string BudgetLabel(decimal? budget) =>
+        budget is { } value
+            ? $"Presupuesto: ${value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}"
+            : "Presupuesto por definir";
 }

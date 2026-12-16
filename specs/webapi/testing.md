@@ -24,6 +24,7 @@ dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj --filter "FullyQualifie
 | Fotos de solicitud | `RequestPhotoHandlersTests.cs` | Propietario sube foto y recibe URL; rechaza imagen inválida, solicitud ajena/no encontrada, solicitud cerrada y límite de 5; borrado elimina registro y activo cloud y tolera fallo del almacenamiento; rechaza foto ajena, solicitud cerrada y foto inexistente; descarga permitida al cliente propietario, al técnico asignado y al técnico elegible en solicitud abierta (un usuario ajeno recibe `null`). |
 | Detalle de solicitud | `RequestDetailPhotoTests.cs` | Cliente propietario y técnico asignado reciben `photoItems` y `photos`; un técnico elegible no asignado recibe las fotos del problema pero no dirección ni coordenadas; un técnico no disponible no accede al detalle; `hasSubmittedProposal` refleja solo la propuesta del técnico autenticado. |
 | Cancelación de solicitud | `CancelRequestTests.cs` | Al cancelar se eliminan todas las fotos de la base y del almacenamiento aunque falle un borrado, y se notifica a los técnicos; rechaza solicitud inexistente o no cancelable. |
+| Trabajos asignados al técnico | `GetAssignedRequestsTests.cs` | Lista solo solicitudes asignadas al técnico autenticado, con servicios activos primero e historial después, incluyendo dirección y URL de la primera foto; devuelve lista vacía si no tiene trabajos. |
 | Finalización confirmada por el cliente | `ConfirmServiceCompletionTests.cs` | El cliente propietario confirma el servicio en `InProgress` o `OnTheWay`, pasa a `Completed`, registra `CompletedAt` e incrementa una sola vez los trabajos completados del técnico; otro cliente no puede confirmarlo; rechaza solicitudes sin técnico asignado o ya finalizadas. |
 | Avatar de usuario | `UploadAvatarHandlerTests.cs` | Subida actualiza `AvatarUrl` y borra el avatar anterior de Cloudinary; rechaza imagen inválida y usuario inexistente; si el almacenamiento no devuelve URL, limpia el activo nuevo y conserva el avatar actual. |
 | Esquema de persistencia | `PersistenceSchemaTests.cs` | Nombres físicos en español, tipos actualizados de categorías/chat y mapeo del modelo. |
@@ -49,6 +50,6 @@ dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj --filter "FullyQualifie
 
 ## Estado y límites
 
-- Suite actual: 30 casos aprobados (incluye teorías de formatos de imagen).
+- Suite actual: 32 casos aprobados (incluye teorías de formatos de imagen).
 - No hay pruebas de integración contra PostgreSQL/PostGIS ni contra Cloudinary real; esas verificaciones se hicieron manualmente por HTTP y quedan pendientes de automatizar si se incorpora CI.
 - No hay CI configurado en el repositorio.

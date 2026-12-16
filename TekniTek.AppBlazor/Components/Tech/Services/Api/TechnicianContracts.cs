@@ -18,6 +18,21 @@ public sealed record NearbyRequestsDto(
     IReadOnlyList<NearbyRequestDto> Items,
     int Count);
 
+public sealed record AssignedRequestDto(
+    Guid RequestId,
+    string Title,
+    string CategoryName,
+    string Status,
+    string Address,
+    DateTimeOffset ScheduledAt,
+    DateTimeOffset CreatedAt,
+    decimal? EstimatedBudget,
+    string? PhotoUrl);
+
+public sealed record AssignedRequestsDto(
+    IReadOnlyList<AssignedRequestDto> Items,
+    int Count);
+
 public sealed record SubmitProposalRequestDto(
     decimal OfferedPrice,
     string Message,

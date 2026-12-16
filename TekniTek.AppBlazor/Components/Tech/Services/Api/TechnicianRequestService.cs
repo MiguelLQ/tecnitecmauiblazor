@@ -27,6 +27,12 @@ public sealed class TechnicianRequestService
             ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
     }
 
+    public async Task<AssignedRequestsDto> GetAssignedRequestsAsync(
+        CancellationToken cancellationToken = default) =>
+        await _api.GetAsync<AssignedRequestsDto>(
+            "api/technicians/requests/assigned", cancellationToken)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
     public async Task<SubmitProposalResponseDto> SubmitProposalAsync(
         Guid requestId,
         SubmitProposalRequestDto request,
