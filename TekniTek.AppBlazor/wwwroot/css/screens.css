@@ -3646,6 +3646,10 @@
     cursor: pointer;
 }
 
+.inline-state__retry--primary {
+    color: var(--blue-600);
+}
+
 .inline-state__retry:disabled {
     opacity: .55;
     pointer-events: none;

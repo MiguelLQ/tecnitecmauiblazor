@@ -8,7 +8,8 @@ public sealed record DeviceLocationResult(bool Success, double Latitude, double 
 /// </summary>
 public sealed class DeviceLocationService
 {
-    public async Task<DeviceLocationResult> GetCurrentLocationAsync()
+    public async Task<DeviceLocationResult> GetCurrentLocationAsync(
+        string deniedMessage = "Necesitamos permiso de ubicación para buscar servicios cercanos.")
     {
         try
         {
@@ -21,7 +22,7 @@ public sealed class DeviceLocationService
             }
 
             if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
-                return new DeviceLocationResult(false, 0, 0, "Necesitamos permiso de ubicación para buscar servicios cercanos.");
+                return new DeviceLocationResult(false, 0, 0, deniedMessage);
 
             var location = await Microsoft.Maui.Devices.Sensors.Geolocation.Default.GetLocationAsync(
                 new Microsoft.Maui.Devices.Sensors.GeolocationRequest(

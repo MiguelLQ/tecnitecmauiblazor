@@ -5,6 +5,7 @@
 @inject CategoryService Categories
 @inject AuthSession Auth
 @inject ClientRequestService Requests
+@inject DeviceLocationService DeviceLocation
 @inject ToastService Toast
 
 <PageTitle>TecniGo — Publicar un problema</PageTitle>
@@ -133,7 +134,18 @@
                 <span class="gps-pill">
                     @if (IsApiMode)
                     {
-                        <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Se usará tu ubicación actual al publicar</span>
+                        @if (_locationLoading)
+                        {
+                            <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Obteniendo tu ubicación...</span>
+                        }
+                        else if (_hasLocation)
+                        {
+                            <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación actual: @_latitude.ToString("F5", System.Globalization.CultureInfo.InvariantCulture), @_longitude.ToString("F5", System.Globalization.CultureInfo.InvariantCulture)</span>
+                        }
+                        else
+                        {
+                            <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación no disponible</span>
+                        }
                     }
                     else
                     {
@@ -141,6 +153,13 @@
                     }
                 </span>
             </div>
+            @if (IsApiMode && !_locationLoading && !_hasLocation)
+            {
+                <div class="inline-state inline-state--compact" role="status">
+                    <span>@(_locationError ?? "Permite el acceso a tu ubicación para fijar tu solicitud en el mapa.")</span>
+                    <button type="button" class="inline-state__retry inline-state__retry--primary" @onclick="RetryLocationAsync">Permitir ubicación</button>
+                </div>
+            }
             <input class="field" type="text" @bind="Client.Address" placeholder="Dirección del domicilio" />
         </div>
 
@@ -163,7 +182,7 @@
             </div>
         </div>
 
-        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Publish" disabled="@(!CanPublish || _isSubmitting || _isSearching)" style="margin-top:4px">
+        <button type="button" class="btn btn--primary btn--block btn--lg" @onclick="Publish" disabled="@(!CanPublish || _isSubmitting || _isSearching || _locationLoading)" style="margin-top:4px">
             <Icon Name="send" Size="16" />
             <span>@(_isSubmitting ? "Publicando..." : "Publicar solicitud")</span>
         </button>
@@ -191,6 +210,12 @@
     private bool _isSubmitting;
     private string? _error;
     private string? _photoError;
+    private string? _locationError;
+    private bool _locationLoading;
+    private bool _hasLocation;
+    private double _latitude;
+    private double _longitude;
+    private bool _disposed;
     private readonly List<PickedPhoto> _pickedPhotos = [];
     private string _publishedCategory = string.Empty;
 
@@ -210,9 +235,47 @@
             Client.Date = "Hoy, Lo antes posible";
         }
 
-        await Categories.EnsureLoadedAsync();
+        var categoriesTask = Categories.EnsureLoadedAsync();
+        var locationTask = IsApiMode ? LoadCurrentLocationAsync() : Task.CompletedTask;
+        await Task.WhenAll(categoriesTask, locationTask);
         EnsureSelection();
     }
+
+    private async Task LoadCurrentLocationAsync()
+    {
+        if (_locationLoading)
+            return;
+
+        _locationLoading = true;
+        _locationError = null;
+        if (!_disposed)
+            await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var result = await DeviceLocation.GetCurrentLocationAsync(
+                "Necesitamos permiso de ubicación para publicar tu solicitud.");
+            if (result.Success)
+            {
+                _latitude = result.Latitude;
+                _longitude = result.Longitude;
+                _hasLocation = true;
+            }
+            else
+            {
+                _hasLocation = false;
+                _locationError = result.Error ?? "No se pudo obtener tu ubicación. Activa el GPS e inténtalo de nuevo.";
+            }
+        }
+        finally
+        {
+            _locationLoading = false;
+            if (!_disposed)
+                await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private Task RetryLocationAsync() => LoadCurrentLocationAsync();
 
     private void HandleCategoriesChanged() => _ = InvokeAsync(StateHasChanged);
 
@@ -366,19 +429,19 @@
 
         try
         {
-            var (latitude, longitude) = await GetCurrentLocationAsync();
-            if (double.IsNaN(latitude))
-            {
+            if (!_hasLocation)
+                await LoadCurrentLocationAsync();
+
+            if (!_hasLocation)
                 return;
-            }
 
             var created = await Requests.CreateAsync(new CreateServiceRequestRequestDto(
                 category.Id,
                 title,
                 description,
                 address,
-                latitude,
-                longitude,
+                _latitude,
+                _longitude,
                 ResolveScheduledAt(Client.Date),
                 estimatedBudget));
 
@@ -424,44 +487,6 @@
         }
     }
 
-    private async Task<(double Latitude, double Longitude)> GetCurrentLocationAsync()
-    {
-        try
-        {
-            var status = await Microsoft.Maui.ApplicationModel.Permissions
-                .CheckStatusAsync<Microsoft.Maui.ApplicationModel.Permissions.LocationWhenInUse>();
-            if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
-            {
-                status = await Microsoft.Maui.ApplicationModel.Permissions
-                    .RequestAsync<Microsoft.Maui.ApplicationModel.Permissions.LocationWhenInUse>();
-            }
-
-            if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
-            {
-                _error = "Necesitamos permiso de ubicación para publicar tu solicitud.";
-                return (double.NaN, double.NaN);
-            }
-
-            var location = await Microsoft.Maui.Devices.Sensors.Geolocation.Default.GetLocationAsync(
-                new Microsoft.Maui.Devices.Sensors.GeolocationRequest(
-                    Microsoft.Maui.Devices.Sensors.GeolocationAccuracy.Medium,
-                    TimeSpan.FromSeconds(10)));
-
-            if (location is null)
-            {
-                _error = "No se pudo obtener tu ubicación. Activa el GPS e inténtalo de nuevo.";
-                return (double.NaN, double.NaN);
-            }
-
-            return (location.Latitude, location.Longitude);
-        }
-        catch (Exception)
-        {
-            _error = "No se pudo obtener tu ubicación. Activa el GPS e inténtalo de nuevo.";
-            return (double.NaN, double.NaN);
-        }
-    }
-
     private static bool TryParseBudget(string raw, out decimal budget)
     {
         var value = raw.Trim();
@@ -503,6 +528,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         Categories.Changed -= HandleCategoriesChanged;
         _searchCancellation?.Cancel();
         _searchCancellation?.Dispose();

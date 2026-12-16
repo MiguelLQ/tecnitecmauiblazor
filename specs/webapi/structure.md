@@ -48,7 +48,7 @@ TekniTek.Api/
     └── Reviews/
 ```
 
-Los detalles de arquitectura están en [architecture.md](../architecture.md), el contrato inicial de solicitudes en [mvp-foundation.md](features/mvp-foundation.md), y los recorridos completos en [complete-marketplace-api.md](features/complete-marketplace-api.md).
+Los detalles de arquitectura están en [architecture.md](../architecture.md), el contrato inicial de solicitudes en [mvp-foundation.md](features/mvp-foundation.md), los recorridos completos en [complete-marketplace-api.md](features/complete-marketplace-api.md) y la cobertura de pruebas en [testing.md](testing.md).
 
 ## Fuera del alcance actual
 

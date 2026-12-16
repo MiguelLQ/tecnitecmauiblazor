@@ -4,7 +4,7 @@
 Solucion unificada TekniTek en `TekniTek.slnx`:
 - `TekniTek.AppBlazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Login, registro, sesion, categorias, conectividad, lectura de dashboards/perfil publico/directorio de tecnicos, escritura cliente (publicar solicitud, detalle con fotos, aceptar propuesta, cancelar y resena), edicion de cuenta/avatar (`/cliente/perfil`, `/perfil`), escritura tecnico (oportunidades, propuestas, tracking/estado y perfil) y chat ya consumen `TekniTek.Api` (demo local solo sin sesion).
 - `TekniTek.Api/` (ASP.NET Core Minimal API `net11.0`, EF Core + Npgsql/PostGIS, JWT, SignalR, Cloudinary con respaldo local). Cortes verticales en `Features/<Area>/<UseCase>.cs`.
-- `TekniTek.Api.Tests/` (xUnit; pruebas de esquema de persistencia y notificador SignalR).
+- `TekniTek.Api.Tests/` (xUnit; pruebas de esquema de persistencia, notificador SignalR, validación de imágenes, almacenamiento local/Cloudinary, fotos de solicitud, detalle, cancelación y avatar; ver `specs/webapi/testing.md`).
 - `database/init.sql` (esquema inicial PostgreSQL/PostGIS) y `specs/` (fuente de verdad de producto y arquitectura; leer `specs/README.md`).
 - `specs/` manda: si cambia un contrato HTTP, entidad, tabla, ruta o comando, actualizar la spec correspondiente y este archivo si cambia la arquitectura.
 - Integracion front-back en curso segun `specs/frontend/features/api-integration.md` (fases 1-8 implementadas: base HTTP/auth, conectividad, categorias, lecturas, escritura cliente, escritura tecnico con perfil editable, tiempo real SignalR en tracking/chat, limpieza de identidad demo en pantallas autenticadas, edicion de cuenta del cliente, tecnicos destacados (`GET /api/technicians`), fotos de solicitud y avatares en Cloudinary (`/api/requests/{id}/photos`, `DELETE .../photos/{photoId}`, `/api/users/me/avatar`); la demo local de `TechData` queda solo sin sesion).
@@ -32,4 +32,5 @@ Run from repo root.
 - `EnableDefaultCssItems` es `false` en el csproj MAUI; estilos en `wwwroot/css/theme.css`, `components.css`, `screens.css` y `wwwroot/app.css`.
 - Al cambiar rutas/navegacion MAUI, mantener consistente la logica de prefijos en `AppModeState`/`AppNav` (`cliente*` vs rutas de tecnico).
 - `specs/frontend/structure.md` puede mencionar estructura historica; validar contra los archivos reales antes de asumir.
+- Pruebas API: `AppDbContext` no es `sealed`; `TestSupport.CreateDb()` usa SQLite en memoria (`SqliteTestAppDbContext` adapta `Point`/`string[]` a `TEXT`, quita índices espaciales y defaults Postgres) y `TestHttpContextAccessor` evita compartir el `AsyncLocal` estático de `HttpContextAccessor` entre usuarios de prueba. No usar credenciales reales de Cloudinary en tests; usar `FakeStorage`.
 - `bin/` y `obj/` son salida de build (gitignored). No hay CI configurado.

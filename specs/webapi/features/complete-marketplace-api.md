@@ -94,7 +94,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | Perfiles, seguimiento y cancelación | Implementados |
 | Chat persistente y SignalR | Integrados en API y MAUI; prueba unitaria de enrutamiento SignalR aprobada. Validación con PostgreSQL y visual en dispositivo pendiente |
 | Reseñas | Implementadas |
-| Imágenes privadas | Implementadas con almacenamiento local privado |
+| Imágenes privadas | Implementadas con Cloudinary (o respaldo local privado sin credenciales) y cubiertas por pruebas automatizadas de validación, subida, borrado, cancelación, avatar y privacidad del detalle; ver [testing.md](../testing.md) |
 | Migración y verificación integrada | Migración de esquema español creada; ejecución/verificación con PostgreSQL pendiente |
 
 ## Pendientes externos

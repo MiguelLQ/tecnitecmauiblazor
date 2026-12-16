@@ -13,6 +13,7 @@ Este directorio es la fuente de verdad del producto y la arquitectura. El trabaj
 - [Arquitectura](architecture.md): convenciones compartidas de backend y frontend.
 - [Frontend](frontend/structure.md): organización del cliente MAUI y sus funcionalidades.
 - [Web API](webapi/structure.md): estructura de la API y funcionalidades implementadas.
+- [Pruebas de la API](webapi/testing.md): cobertura, infraestructura y convenciones de `TekniTek.Api.Tests`.
 - [Base de datos](database/schema.md): nombres físicos, mapeos y migraciones del esquema.
 - [Plantilla](template.md): formato para especificar nuevas funcionalidades.
 
