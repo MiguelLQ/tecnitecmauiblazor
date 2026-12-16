@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+
 namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
 
 /// <summary>
@@ -22,6 +24,29 @@ public sealed class ClientRequestService
         CancellationToken cancellationToken = default) =>
         await _api.GetAsync<RequestDetailDto>($"api/requests/{requestId:guid}", cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
+    public async Task<RequestPhotoDto> UploadPhotoAsync(
+        Guid requestId,
+        Stream content,
+        string fileName,
+        string contentType,
+        CancellationToken cancellationToken = default)
+    {
+        using var form = new MultipartFormDataContent();
+        using var file = new StreamContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        form.Add(file, "file", fileName);
+
+        return await _api.PostMultipartAsync<RequestPhotoDto>(
+            $"api/requests/{requestId:guid}/photos", form, cancellationToken)
+            ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+    }
+
+    public Task DeletePhotoAsync(
+        Guid requestId,
+        Guid photoId,
+        CancellationToken cancellationToken = default) =>
+        _api.DeleteAsync($"api/requests/{requestId:guid}/photos/{photoId:guid}", cancellationToken);
 
     public async Task<CancelRequestResponseDto> CancelAsync(
         Guid requestId,

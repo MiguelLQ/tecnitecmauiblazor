@@ -31,7 +31,10 @@ TekniTek.Api/
 │   │   └── Migrations/
 │   ├── Realtime/
 │   ├── Security/
-│   └── Storage/FileStorageService.cs
+│   └── Storage/
+│       ├── FileStorageService.cs
+│       ├── CloudinaryStorageService.cs
+│       └── ImageUploadValidator.cs
 └── Features/
     ├── Auth/
     ├── Categories/

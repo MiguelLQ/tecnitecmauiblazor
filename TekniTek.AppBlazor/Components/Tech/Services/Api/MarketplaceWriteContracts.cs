@@ -41,7 +41,10 @@ public sealed record RequestDetailDto(
     Guid? AssignedTechnicianId,
     DateTimeOffset CreatedAt,
     IReadOnlyList<string> Photos,
-    IReadOnlyList<ProposalDetailDto> Proposals);
+    IReadOnlyList<ProposalDetailDto> Proposals,
+    IReadOnlyList<RequestPhotoDto>? PhotoItems = null);
+
+public sealed record RequestPhotoDto(Guid PhotoId, string Url);
 
 public sealed record CancelRequestResponseDto(Guid RequestId, string Status);
 

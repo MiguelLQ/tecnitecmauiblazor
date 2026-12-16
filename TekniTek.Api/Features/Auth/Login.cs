@@ -56,7 +56,7 @@ public sealed class AuthHandler(
             .SingleOrDefaultAsync(x => x.Id == currentUser.Id, ct);
         return user is null
             ? null
-            : new AuthUserResponse(user.Id, user.FullName, user.Email, user.Role.ToString());
+            : new AuthUserResponse(user.Id, user.FullName, user.Email, user.Role.ToString(), user.Phone, user.AvatarUrl);
     }
 
     public async Task<Result<AuthUserResponse>> UpdateCurrentAsync(UpdateAccountRequest request, CancellationToken ct)
@@ -74,7 +74,7 @@ public sealed class AuthHandler(
         user.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
         return Result<AuthUserResponse>.Success(
-            new AuthUserResponse(user.Id, user.FullName, user.Email, user.Role.ToString()));
+            new AuthUserResponse(user.Id, user.FullName, user.Email, user.Role.ToString(), user.Phone, user.AvatarUrl));
     }
 
     public async Task<Result<AuthResponse>> RegisterClientAsync(RegisterClientRequest request, CancellationToken ct)
@@ -161,7 +161,7 @@ public sealed class AuthHandler(
         return new AuthResponse(
             token.AccessToken,
             token.ExpiresAt,
-            new AuthUserResponse(user.Id, user.FullName, user.Email, user.Role.ToString()));
+            new AuthUserResponse(user.Id, user.FullName, user.Email, user.Role.ToString(), user.Phone, user.AvatarUrl));
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();

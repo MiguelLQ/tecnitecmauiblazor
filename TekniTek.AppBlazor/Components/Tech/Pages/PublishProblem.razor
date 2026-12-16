@@ -74,9 +74,31 @@
             </div>
             @if (IsApiMode)
             {
-                <div class="note">
-                    Las fotografías del problema estarán disponibles próximamente. Puedes publicar tu solicitud sin ellas.
+                <div class="photo-row">
+                    <button type="button" class="photo-add" @onclick="AddPhoto"
+                            disabled="@(_pickedPhotos.Count >= 5 || _isSubmitting)">
+                        <Icon Name="camera" Size="20" />
+                        <span>+ Añadir</span>
+                    </button>
+                    @for (var i = 0; i < _pickedPhotos.Count; i++)
+                    {
+                        var index = i;
+                        <span class="photo-thumb">
+                            <img src="@_pickedPhotos[index].DataUrl" alt="Foto del problema" />
+                            <button type="button" class="photo-remove" disabled="@_isSubmitting"
+                                    @onclick="() => RemovePickedPhoto(index)" aria-label="Quitar foto">
+                                <Icon Name="x" Size="12" />
+                            </button>
+                        </span>
+                    }
                 </div>
+                <p class="client-profile__hint">Hasta 5 fotos JPG, PNG o WebP de máximo 5 MB cada una.</p>
+                @if (!string.IsNullOrWhiteSpace(_photoError))
+                {
+                    <div class="inline-state inline-state--error inline-state--compact" role="alert">
+                        <span>@_photoError</span>
+                    </div>
+                }
             }
             else
             {
@@ -168,6 +190,8 @@
     private bool _isSearching;
     private bool _isSubmitting;
     private string? _error;
+    private string? _photoError;
+    private readonly List<PickedPhoto> _pickedPhotos = [];
     private string _publishedCategory = string.Empty;
 
     private bool IsApiMode => Auth.IsAuthenticated;
@@ -207,9 +231,43 @@
             Client.CategoryId = Categories.Categories[0].Id;
     }
 
-    private void AddPhoto()
+    private async Task AddPhoto()
     {
-        Client.AddSamplePhoto();
+        if (!IsApiMode)
+        {
+            Client.AddSamplePhoto();
+            return;
+        }
+
+        if (_pickedPhotos.Count >= 5 || _isSubmitting)
+            return;
+
+        _photoError = null;
+        try
+        {
+            var picked = await PhotoPicker.PickAsync(multiple: true, maxCount: 5 - _pickedPhotos.Count);
+            foreach (var photo in picked)
+            {
+                if (_pickedPhotos.Count >= 5)
+                    break;
+                _pickedPhotos.Add(photo);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            _photoError = ex.Message;
+        }
+    }
+
+    private void RemovePickedPhoto(int index)
+    {
+        if (_isSubmitting || index < 0 || index >= _pickedPhotos.Count)
+            return;
+        _pickedPhotos.RemoveAt(index);
+        _photoError = null;
     }
 
     private async Task Publish()
@@ -324,7 +382,27 @@
                 ResolveScheduledAt(Client.Date),
                 estimatedBudget));
 
-            Toast.Show("Solicitud publicada.");
+            var photos = _pickedPhotos.ToList();
+            var photoFailures = 0;
+            foreach (var photo in photos)
+            {
+                try
+                {
+                    using var stream = new MemoryStream(photo.Bytes);
+                    await Requests.UploadPhotoAsync(created.RequestId, stream, photo.FileName, photo.ContentType);
+                }
+                catch (Exception ex) when (ex is ApiException or System.Text.Json.JsonException or HttpRequestException)
+                {
+                    photoFailures++;
+                }
+            }
+
+            _pickedPhotos.Clear();
+            Toast.Show(photoFailures == 0
+                ? "Solicitud publicada."
+                : photos.Count == photoFailures
+                    ? "Solicitud publicada, pero no se pudieron subir las fotos. Puedes intentarlo desde el detalle."
+                    : "Solicitud publicada con algunas fotos pendientes. Puedes agregarlas desde el detalle.");
             Nav.NavigateTo($"/solicitud/{created.RequestId}");
         }
         catch (ApiException ex)

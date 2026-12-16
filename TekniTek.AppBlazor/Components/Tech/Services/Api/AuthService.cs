@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using Microsoft.Extensions.Logging;
 using TekniTek.AppBlazor.Components.Tech.Services;
 
@@ -60,7 +61,25 @@ public sealed class AuthService
             "api/users/me", request, cancellationToken)
             ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
         await _session.UpdateUserAsync(user, cancellationToken);
-        ApplyLocal(user, request.Phone);
+        ApplyLocal(user);
+        return user;
+    }
+
+    public async Task<AuthUser> UploadAvatarAsync(
+        Stream content,
+        string fileName,
+        string contentType,
+        CancellationToken cancellationToken = default)
+    {
+        using var form = new MultipartFormDataContent();
+        using var file = new StreamContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        form.Add(file, "file", fileName);
+
+        var user = await _api.PostMultipartAsync<AuthUser>("api/users/me/avatar", form, cancellationToken)
+            ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+        await _session.UpdateUserAsync(user, cancellationToken);
+        ApplyLocal(user);
         return user;
     }
 
@@ -126,16 +145,19 @@ public sealed class AuthService
         var isTechnician = IsTechnicianRole(user);
         _tech.SetRole(isTechnician);
 
+        var effectivePhone = string.IsNullOrWhiteSpace(phone) ? user.Phone : phone;
         _client.Name = user.FullName;
         _client.Email = user.Email;
-        if (!string.IsNullOrWhiteSpace(phone))
-            _client.Phone = phone;
+        if (!string.IsNullOrWhiteSpace(effectivePhone))
+            _client.Phone = effectivePhone;
+        if (!string.IsNullOrWhiteSpace(user.AvatarUrl))
+            _client.Avatar = user.AvatarUrl;
 
         var technician = _tech.CurrentTechnician;
         technician.Id = user.Id.ToString();
         technician.Name = user.FullName;
         technician.Email = user.Email;
-        if (!string.IsNullOrWhiteSpace(phone))
-            technician.Phone = phone;
+        if (!string.IsNullOrWhiteSpace(effectivePhone))
+            technician.Phone = effectivePhone;
     }
 }

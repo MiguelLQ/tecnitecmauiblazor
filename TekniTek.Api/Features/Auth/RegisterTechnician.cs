@@ -57,6 +57,7 @@ public static class AuthFeatureExtensions
     public static IServiceCollection AddAuthFeatures(this IServiceCollection services)
     {
         services.AddScoped<AuthHandler>();
+        services.AddScoped<UploadAvatarHandler>();
         services.AddScoped<IValidator<LoginRequest>, LoginValidator>();
         services.AddScoped<IValidator<UpdateAccountRequest>, UpdateAccountValidator>();
         services.AddScoped<IValidator<RegisterClientRequest>, RegisterClientValidator>();
@@ -68,6 +69,7 @@ public static class AuthFeatureExtensions
     {
         endpoints.MapLoginEndpoint();
         endpoints.MapGetCurrentUser();
+        endpoints.MapUploadAvatar();
         endpoints.MapRegisterClientEndpoint();
         endpoints.MapRegisterTechnicianEndpoint();
         return endpoints;

@@ -9,6 +9,7 @@
 @inject AuthSession AuthState
 @inject CategoryService Categories
 @inject TechnicianProfileService Profiles
+@inject ToastService Toast
 
 <PageTitle>TecniGo — Mi perfil técnico</PageTitle>
 
@@ -43,7 +44,8 @@
             <section class="card tech-edit-photo">
                 <div class="tech-edit-avatar">
                     <img src="@_draft.Avatar" alt="Foto de perfil profesional" />
-                    <button type="button" @onclick="CycleAvatar" aria-label="Cambiar foto de perfil">
+                    <button type="button" @onclick="ChangeAvatarAsync" disabled="@_uploadingAvatar"
+                            aria-label="Cambiar foto de perfil">
                         <Icon Name="camera" Size="16" />
                     </button>
                 </div>
@@ -214,6 +216,7 @@
     private TechnicianProfileDraft _draft = default!;
     private bool _isLoading;
     private bool _saving;
+    private bool _uploadingAvatar;
     private bool _canRetry;
     private string? _loadError;
     private string? _saveError;
@@ -273,6 +276,57 @@
     {
         var currentIndex = Array.IndexOf(AvatarPresets, _draft.Avatar);
         _draft.Avatar = AvatarPresets[(currentIndex + 1) % AvatarPresets.Length];
+    }
+
+    private async Task ChangeAvatarAsync()
+    {
+        if (!IsApiMode)
+        {
+            CycleAvatar();
+            return;
+        }
+        if (_uploadingAvatar)
+            return;
+
+        _uploadingAvatar = true;
+        _saveError = null;
+        try
+        {
+            var picked = await PhotoPicker.PickAsync(multiple: false, maxCount: 1);
+            var photo = picked.FirstOrDefault();
+            if (photo is null)
+                return;
+
+            using var stream = new MemoryStream(photo.Bytes);
+            var user = await Auth.UploadAvatarAsync(stream, photo.FileName, photo.ContentType);
+            if (!string.IsNullOrWhiteSpace(user.AvatarUrl))
+                _draft.Avatar = user.AvatarUrl;
+            Toast.Show("Foto de perfil actualizada.");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ApiException ex)
+        {
+            _saveError = ex.Code switch
+            {
+                "validation_failed" => "La imagen debe ser JPG, PNG o WebP de máximo 5 MB.",
+                "storage_unavailable" => "El almacenamiento de imágenes no está disponible.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo actualizar la foto de perfil.")
+            };
+        }
+        catch (InvalidOperationException ex)
+        {
+            _saveError = ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            _saveError = "No se pudo subir la imagen seleccionada.";
+        }
+        finally
+        {
+            _uploadingAvatar = false;
+        }
     }
 
     private void ToggleSpecialty(string specialty)

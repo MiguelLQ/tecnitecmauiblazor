@@ -1,12 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Security;
+using TekniTek.Api.Common.Storage;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Enums;
 
 namespace TekniTek.Api.Features.Requests;
 
-public sealed class GetRequestDetailHandler(AppDbContext db, CurrentUser currentUser)
+public sealed class GetRequestDetailHandler(
+    AppDbContext db,
+    CurrentUser currentUser,
+    IFileStorageService storage)
 {
     public async Task<RequestDetailResponse?> HandleAsync(Guid requestId, CancellationToken ct)
     {
@@ -27,7 +31,7 @@ public sealed class GetRequestDetailHandler(AppDbContext db, CurrentUser current
                 x.Status,
                 x.AssignedTechnicianId,
                 x.CreatedAt,
-                Photos = x.Photos.Select(photo => photo.Id).ToArray(),
+                Photos = x.Photos.Select(photo => new { photo.Id, photo.ImageUrl }).ToArray(),
                 Proposals = x.Proposals.Select(proposal => new
                 {
                     proposal.Id,
@@ -56,6 +60,13 @@ public sealed class GetRequestDetailHandler(AppDbContext db, CurrentUser current
             return null;
 
         var canViewPrivateDetails = isClient || isAssignedTechnician;
+        var photoItems = canViewPrivateDetails
+            ? request.Photos
+                .Select(photo => new RequestPhotoResponse(
+                    photo.Id,
+                    storage.GetPublicUrl(photo.ImageUrl) ?? $"/api/requests/{request.Id}/photos/{photo.Id}"))
+                .ToArray()
+            : [];
         var proposals = isClient
             ? request.Proposals.Select(x => new ProposalDetailResponse(
                 x.Id,
@@ -81,10 +92,9 @@ public sealed class GetRequestDetailHandler(AppDbContext db, CurrentUser current
             request.Status,
             request.AssignedTechnicianId,
             request.CreatedAt,
-            canViewPrivateDetails
-                ? request.Photos.Select(photoId => $"/api/requests/{request.Id}/photos/{photoId}").ToArray()
-                : [],
-            proposals);
+            canViewPrivateDetails ? photoItems.Select(photo => photo.Url).ToArray() : [],
+            proposals,
+            canViewPrivateDetails ? photoItems : []);
     }
 }
 

@@ -26,7 +26,7 @@ public class ClientSession
 
     public string Phone { get; set; } = "+51 987 654 321";
 
-    public string Avatar =>
+    public string Avatar { get; set; } =
         "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80";
 
     public string Location

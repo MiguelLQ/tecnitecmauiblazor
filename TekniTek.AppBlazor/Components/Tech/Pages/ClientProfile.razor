@@ -1,10 +1,12 @@
 @page "/cliente/perfil"
 @using TekniTek.AppBlazor.Components.Tech.Services.Api
+@implements IDisposable
 @inject ClientSession Client
 @inject AuthSession AuthState
 @inject CenterDialogService Dialogs
 @inject NavigationManager Nav
 @inject AuthService Auth
+@inject ToastService Toast
 
 <PageTitle>TecniGo — Mi perfil</PageTitle>
 
@@ -12,22 +14,77 @@
     var isApiMode = AuthState.IsAuthenticated;
     var name = isApiMode ? AuthState.User?.FullName ?? "Mi cuenta" : Client.Name;
     var email = isApiMode ? AuthState.User?.Email ?? string.Empty : Client.Email;
+    var phone = isApiMode ? AuthState.User?.Phone ?? string.Empty : Client.Phone;
+    var avatarUrl = isApiMode ? AuthState.User?.AvatarUrl : Client.Avatar;
 }
 
 <div class="screen settings">
     <div class="card profile-summary client-profile-summary">
-        @if (isApiMode)
+        @if (!string.IsNullOrWhiteSpace(avatarUrl))
         {
-            <span class="avatar avatar--md avatar--fallback" aria-hidden="true">@Initials(name)</span>
+            <img src="@avatarUrl" alt="Foto de perfil" />
         }
         else
         {
-            <img src="@Client.Avatar" alt="Foto de perfil" />
+            <span class="avatar avatar--md avatar--fallback" aria-hidden="true">@Initials(name)</span>
         }
         <h1>@name</h1>
-        <p>@(isApiMode ? email : $"{Client.Email} • {Client.Phone}")</p>
+        <p>@(isApiMode ? FormatContact(email, phone) : $"{Client.Email} • {Client.Phone}")</p>
         <span class="client-profile__verified">Cuenta Cliente Verificada</span>
+        @if (isApiMode)
+        {
+            <div>
+                <button type="button" class="btn btn--soft btn--sm" @onclick="PickAvatarAsync" disabled="@_uploadingAvatar">
+                    <Icon Name="camera" Size="14" />
+                    @(_uploadingAvatar ? "Subiendo..." : "Cambiar foto")
+                </button>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_avatarError))
+            {
+                <div class="inline-state inline-state--error inline-state--compact" role="alert" style="margin-top:8px">
+                    <span>@_avatarError</span>
+                </div>
+            }
+        }
     </div>
+
+    @if (isApiMode)
+    {
+        <form class="card card--pad client-profile__edit" @onsubmit="SaveAsync">
+            <h2>Datos de la cuenta</h2>
+
+            <div>
+                <label class="label" for="client-full-name">Nombre completo</label>
+                <input id="client-full-name" class="field" autocomplete="name"
+                       @bind="_draftFullName" @bind:after="MarkDirty" />
+            </div>
+
+            <div>
+                <label class="label" for="client-phone">Teléfono de contacto</label>
+                <input id="client-phone" class="field" type="tel" autocomplete="tel"
+                       @bind="_draftPhone" @bind:after="MarkDirty" />
+            </div>
+
+            <div>
+                <label class="label" for="client-email">Correo electrónico</label>
+                <input id="client-email" class="field" type="email" value="@email" disabled />
+                <p class="client-profile__hint">El correo de acceso no se puede cambiar desde aquí.</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_saveError))
+            {
+                <div class="inline-state inline-state--error" role="alert">
+                    <span>@_saveError</span>
+                </div>
+            }
+
+            <button type="submit" class="btn btn--primary btn--block"
+                    disabled="@(_saving || !_dirty)">
+                <Icon Name="save" Size="16" />
+                @(_saving ? "Guardando..." : "Guardar cambios")
+            </button>
+        </form>
+    }
 
     <div class="card client-profile__address">
         <h2>Dirección guardada</h2>
@@ -60,6 +117,146 @@
 </div>
 
 @code {
+    private string _draftFullName = string.Empty;
+    private string _draftPhone = string.Empty;
+    private bool _dirty;
+    private bool _saving;
+    private bool _uploadingAvatar;
+    private string? _saveError;
+    private string? _avatarError;
+
+    protected override void OnInitialized()
+    {
+        SyncDraft();
+        AuthState.Changed += OnAuthChanged;
+    }
+
+    public void Dispose() => AuthState.Changed -= OnAuthChanged;
+
+    private void SyncDraft()
+    {
+        _draftFullName = AuthState.User?.FullName ?? string.Empty;
+        _draftPhone = AuthState.User?.Phone ?? string.Empty;
+        _dirty = false;
+    }
+
+    private void OnAuthChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (!_dirty && !_saving)
+                SyncDraft();
+            StateHasChanged();
+        });
+    }
+
+    private void MarkDirty()
+    {
+        _dirty = true;
+        _saveError = null;
+    }
+
+    private async Task PickAvatarAsync()
+    {
+        if (_uploadingAvatar || !AuthState.IsAuthenticated)
+            return;
+
+        _avatarError = null;
+        _uploadingAvatar = true;
+        try
+        {
+            var picked = await PhotoPicker.PickAsync(multiple: false, maxCount: 1);
+            var photo = picked.FirstOrDefault();
+            if (photo is null)
+                return;
+
+            using var stream = new MemoryStream(photo.Bytes);
+            await Auth.UploadAvatarAsync(stream, photo.FileName, photo.ContentType);
+            Toast.Show("Foto de perfil actualizada.");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ApiException ex)
+        {
+            _avatarError = ex.Code switch
+            {
+                "validation_failed" => "La imagen debe ser JPG, PNG o WebP de máximo 5 MB.",
+                "storage_unavailable" => "El almacenamiento de imágenes no está disponible.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo actualizar la foto de perfil.")
+            };
+        }
+        catch (InvalidOperationException ex)
+        {
+            _avatarError = ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            _avatarError = "No se pudo subir la imagen seleccionada.";
+        }
+        finally
+        {
+            _uploadingAvatar = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving)
+            return;
+
+        _saveError = null;
+
+        var fullName = _draftFullName.Trim();
+        var phone = _draftPhone.Trim();
+
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            _saveError = "Ingresa tu nombre completo.";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(phone))
+        {
+            _saveError = "Ingresa un teléfono de contacto.";
+            return;
+        }
+        if (phone.Length > 30)
+        {
+            _saveError = "El teléfono no puede superar los 30 caracteres.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var updated = await Auth.UpdateAccountAsync(new UpdateAccountRequest(fullName, phone));
+            _draftFullName = updated.FullName;
+            _draftPhone = updated.Phone ?? phone;
+            _dirty = false;
+            Toast.Show("Datos de la cuenta actualizados.");
+        }
+        catch (ApiException ex)
+        {
+            _saveError = ex.Code switch
+            {
+                "validation_failed" => "Revisa tu nombre y teléfono: el nombre es obligatorio y el teléfono no puede superar 30 caracteres.",
+                "network_error" => "No se pudo conectar con el servidor.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudieron guardar los cambios.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _saveError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static string FormatContact(string email, string phone) =>
+        string.IsNullOrWhiteSpace(phone) ? email : $"{email} • {phone}";
+
     private static string Initials(string value)
     {
         var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);

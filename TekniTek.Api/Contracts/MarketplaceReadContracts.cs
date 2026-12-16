@@ -48,6 +48,9 @@ public sealed record ProposalDetailResponse(
     ProposalStatus Status,
     DateTimeOffset CreatedAt);
 
+/// <summary>Image attached to a service request.</summary>
+public sealed record RequestPhotoResponse(Guid PhotoId, string Url);
+
 /// <summary>Request details with private fields omitted for eligible technicians viewing open requests.</summary>
 public sealed record RequestDetailResponse(
     Guid RequestId,
@@ -64,7 +67,27 @@ public sealed record RequestDetailResponse(
     Guid? AssignedTechnicianId,
     DateTimeOffset CreatedAt,
     IReadOnlyList<string> Photos,
-    IReadOnlyList<ProposalDetailResponse> Proposals);
+    IReadOnlyList<ProposalDetailResponse> Proposals,
+    IReadOnlyList<RequestPhotoResponse>? PhotoItems = null);
+
+/// <summary>Technician summary shown in the marketplace directory.</summary>
+public sealed record TechnicianSummaryResponse(
+    Guid TechnicianId,
+    string FullName,
+    string? AvatarUrl,
+    string? Headline,
+    int YearsExperience,
+    bool IsAvailable,
+    decimal AverageRating,
+    int CompletedJobsCount,
+    IReadOnlyList<ServiceCategoryResponse> Categories);
+
+/// <summary>Paginated technician directory ordered by rating and completed jobs.</summary>
+public sealed record TechnicianListResponse(
+    IReadOnlyList<TechnicianSummaryResponse> Items,
+    int Page,
+    int PageSize,
+    bool HasMore);
 
 /// <summary>Technician profile and public marketplace metrics.</summary>
 public sealed record TechnicianProfileResponse(

@@ -2,12 +2,12 @@
 
 ## Project snapshot
 Solucion unificada TekniTek en `TekniTek.slnx`:
-- `TekniTek.AppBlazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Login, registro, sesion, categorias, conectividad, lectura de dashboards/perfil publico de tecnico y escritura cliente (publicar solicitud, detalle, aceptar propuesta, cancelar y resena; fotos diferidas a Cloudinary) ya consumen `TekniTek.Api` (demo local solo sin sesion); escritura tecnico (oportunidades, propuestas, tracking/estado y perfil), chat aun usa datos locales.
-- `TekniTek.Api/` (ASP.NET Core Minimal API `net11.0`, EF Core + Npgsql/PostGIS, JWT, SignalR, almacenamiento local). Cortes verticales en `Features/<Area>/<UseCase>.cs`.
+- `TekniTek.AppBlazor/` (.NET MAUI Blazor Hybrid, `net11.0-android` por defecto; iOS/MacCatalyst/Windows por condicion de OS; UI en espanol). Login, registro, sesion, categorias, conectividad, lectura de dashboards/perfil publico/directorio de tecnicos, escritura cliente (publicar solicitud, detalle con fotos, aceptar propuesta, cancelar y resena), edicion de cuenta/avatar (`/cliente/perfil`, `/perfil`), escritura tecnico (oportunidades, propuestas, tracking/estado y perfil) y chat ya consumen `TekniTek.Api` (demo local solo sin sesion).
+- `TekniTek.Api/` (ASP.NET Core Minimal API `net11.0`, EF Core + Npgsql/PostGIS, JWT, SignalR, Cloudinary con respaldo local). Cortes verticales en `Features/<Area>/<UseCase>.cs`.
 - `TekniTek.Api.Tests/` (xUnit; pruebas de esquema de persistencia y notificador SignalR).
 - `database/init.sql` (esquema inicial PostgreSQL/PostGIS) y `specs/` (fuente de verdad de producto y arquitectura; leer `specs/README.md`).
 - `specs/` manda: si cambia un contrato HTTP, entidad, tabla, ruta o comando, actualizar la spec correspondiente y este archivo si cambia la arquitectura.
-- Integracion front-back en curso segun `specs/frontend/features/api-integration.md` (fases 1-8 implementadas: base HTTP/auth, conectividad, categorias, lecturas, escritura cliente, escritura tecnico con perfil editable, tiempo real SignalR en tracking/chat y limpieza de identidad demo en pantallas autenticadas; fotos diferidas a Cloudinary; la demo local de `TechData` queda solo sin sesion).
+- Integracion front-back en curso segun `specs/frontend/features/api-integration.md` (fases 1-8 implementadas: base HTTP/auth, conectividad, categorias, lecturas, escritura cliente, escritura tecnico con perfil editable, tiempo real SignalR en tracking/chat, limpieza de identidad demo en pantallas autenticadas, edicion de cuenta del cliente, tecnicos destacados (`GET /api/technicians`), fotos de solicitud y avatares en Cloudinary (`/api/requests/{id}/photos`, `DELETE .../photos/{photoId}`, `/api/users/me/avatar`); la demo local de `TechData` queda solo sin sesion).
 
 ## Commands
 Run from repo root.
@@ -27,6 +27,7 @@ Run from repo root.
 
 ## Repo-specific conventions/gotchas
 - `appsettings.Local.json` contiene secretos locales de cada desarrollador, esta en `.gitignore`; versionar solo `appsettings.Local.example.json`. No commitear credenciales.
+- Cloudinary: credenciales solo del lado servidor en `Cloudinary:CloudName/ApiKey/ApiSecret` de `appsettings.Local.json` o variables de entorno; `appsettings.Local.example.json` solo lleva placeholders. Sin credenciales `IFileStorageService` usa respaldo local privado; con credenciales usa `CloudinaryStorageService` (se guarda el `public_id` y se devuelven URLs seguras). Las fotos de solicitud se limitan a 5 por solicitud, 5 MiB, JPEG/PNG/WebP validadas por firma de bytes.
 - Roles JWT: el claim `role` usa `UserRole.ToString()` (`Client`, `Technician`, `Admin`); las politicas `RequireAuthorization("Client"/"Technician")` deben usar esos nombres, no los valores en espanol de `AppRoles`/PostgreSQL. Tambien `CurrentUser.IsInRole` compara contra esos nombres.
 - `EnableDefaultCssItems` es `false` en el csproj MAUI; estilos en `wwwroot/css/theme.css`, `components.css`, `screens.css` y `wwwroot/app.css`.
 - Al cambiar rutas/navegacion MAUI, mantener consistente la logica de prefijos en `AppModeState`/`AppNav` (`cliente*` vs rutas de tecnico).

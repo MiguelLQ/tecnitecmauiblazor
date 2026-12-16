@@ -57,7 +57,13 @@ public static class ServiceCollectionExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<CurrentUser>();
         services.AddSingleton<PasswordHasher>();
-        services.AddSingleton<IFileStorageService, FileStorageService>();
+        var hasCloudinary = !string.IsNullOrWhiteSpace(configuration["Cloudinary:CloudName"])
+            && !string.IsNullOrWhiteSpace(configuration["Cloudinary:ApiKey"])
+            && !string.IsNullOrWhiteSpace(configuration["Cloudinary:ApiSecret"]);
+        if (hasCloudinary)
+            services.AddSingleton<IFileStorageService, CloudinaryStorageService>();
+        else
+            services.AddSingleton<IFileStorageService, FileStorageService>();
 
         var jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>()
             ?? throw new InvalidOperationException("Configure the Jwt section.");

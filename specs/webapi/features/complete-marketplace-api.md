@@ -13,15 +13,17 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `POST /api/auth/register/client` | Anónimo | Crea cuenta cliente y devuelve token |
 | `POST /api/auth/register/technician` | Anónimo | Crea cuenta y perfil técnico con categorías, devuelve token |
 | `POST /api/auth/login` | Anónimo | Valida credenciales y devuelve token |
-| `GET /api/users/me` | Usuario autenticado | Perfil de la cuenta del token |
+| `GET /api/users/me` | Usuario autenticado | Perfil de la cuenta del token (`AuthUserResponse` incluye `phone` y `avatarUrl`) |
 | `PATCH /api/users/me` | Usuario autenticado | Actualiza nombre y teléfono de la cuenta |
+| `POST /api/users/me/avatar` | Usuario autenticado | Sube/actualiza la foto de perfil (JPEG/PNG/WebP, máx. 5 MiB) en Cloudinary y devuelve `AuthUserResponse` |
 | `GET /api/categories` | Anónimo | Categorías activas con `id` entero |
 | `GET /api/client/dashboard` | Cliente | Resumen, solicitud activa y solicitudes recientes |
 | `POST /api/requests` | Cliente | Crea solicitud con `categoryId` entero y fecha programada obligatoria |
 | `GET /api/requests/mine` | Cliente | Solicitudes propias, paginadas |
 | `GET /api/requests/{requestId}` | Cliente propietario, técnico asignado o técnico elegible ante solicitud abierta | Detalle; los datos privados se limitan al propietario y técnico asignado |
 | `GET /api/requests/{requestId}/proposals/{proposalId}` | Cliente propietario o técnico autor | Propuesta individual |
-| `POST /api/requests/{requestId}/photos` | Cliente propietario | Adjunta hasta cinco imágenes |
+| `POST /api/requests/{requestId}/photos` | Cliente propietario | Adjunta hasta cinco imágenes mientras la solicitud esté `Requested` (JPEG/PNG/WebP, máx. 5 MiB, validadas por firma de bytes); devuelve `{ photoId, url }` |
+| `DELETE /api/requests/{requestId}/photos/{photoId}` | Cliente propietario | Elimina una foto mientras la solicitud esté `Requested` y la borra de Cloudinary |
 | `GET /api/requests/{requestId}/photos/{photoId}` | Participante | Descarga protegida de una imagen adjunta |
 | `POST /api/requests/{requestId}/cancel` | Cliente propietario | Cancela una solicitud aún cancelable |
 | `GET /api/technician/dashboard` | Técnico | Métricas y oportunidades cercanas |
@@ -31,6 +33,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `GET /api/technicians/requests/nearby` | Técnico disponible | Solicitudes compatibles por categoría y distancia |
 | `POST /api/requests/{requestId}/proposals` | Técnico elegible | Envía una propuesta |
 | `POST /api/requests/{requestId}/proposals/{proposalId}/accept` | Cliente propietario | Acepta una propuesta de forma atómica |
+| `GET /api/technicians` | Cualquier usuario autenticado | Directorio de técnicos ordenado por calificación y trabajos (`page`, `pageSize`, `categoryId`, `search`, `availableOnly`); devuelve `TechnicianListResponse` con `items` vacío si no hay técnicos |
 | `GET /api/technicians/{technicianId}` | Cualquier usuario autenticado | Perfil público, especialidades y reseñas |
 | `PUT /api/requests/{requestId}/tracking/location` | Técnico asignado | Actualiza ubicación del servicio en curso |
 | `GET /api/requests/{requestId}/tracking` | Participante | Estado y última ubicación autorizada |
@@ -47,6 +50,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 ## Identidad, autorización y privacidad
 - El acceso se realiza con JWT Bearer, duración de 60 minutos, claims `sub` (Id) y `role`; no se aceptan IDs de actor como autoridad en el cuerpo o query. Los valores del claim `role` son los nombres del enum C# (`Client`, `Technician`, `Admin`), no los valores en español persistidos en PostgreSQL (`Cliente`, `Tecnico`, `Administrador`); las políticas de autorización se registran con esos mismos nombres.
 - La clave de firma, issuer y audience provienen de configuración externa. La aplicación no inicia si faltan o si la clave es menor a 32 bytes. Nunca se almacenan secretos en el repositorio.
+- Almacenamiento de imágenes: con `Cloudinary:CloudName`, `Cloudinary:ApiKey` y `Cloudinary:ApiSecret` configurados (solo servidor, `appsettings.Local.json` ignorado por Git o variables de entorno), la API usa `CloudinaryStorageService` para subir imágenes firmadas, guardar solo el `public_id` en `fotos_solicitud.url_foto`, devolver URLs seguras transformadas (`q_auto,f_auto`) y borrar assets al eliminar fotos, cancelar solicitudes o reemplazar avatares. Las credenciales de Cloudinary nunca se envían al frontend. Sin credenciales se usa el almacenamiento local privado como respaldo. Las fotos de solicitud se devuelven en `RequestDetailResponse.photoItems` (`{ photoId, url }`) solo al cliente propietario y al técnico asignado; el técnico elegible no asignado no ve fotos. `POST /api/requests/{id}/photos` y el avatar validan tamaño, tipo declarado y firma de bytes (JPEG, PNG, WebP; máximo 5 MiB).
 - El registro público solo crea roles Cliente o Técnico. No existe registro público de administradores.
 - Contraseñas de mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo; almacenadas con PBKDF2-SHA256, sal aleatoria y al menos 600.000 iteraciones. No se registra su contenido.
 - Las coordenadas exactas y direcciones de solicitudes no aparecen en resultados de búsqueda. Un técnico disponible que atiende la categoría puede consultar el detalle de una solicitud abierta para decidir si propone; recibe datos sanitizados, sin dirección, coordenadas, fotos ni propuestas. El detalle privado se limita al cliente propietario y al técnico asignado.

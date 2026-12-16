@@ -27,6 +27,26 @@ public sealed class MarketplaceReadService
             cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
+    public async Task<TechnicianListDto> GetTechniciansAsync(
+        int page = 1,
+        int pageSize = 6,
+        int? categoryId = null,
+        bool availableOnly = false,
+        string? search = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = $"api/technicians?page={page}&pageSize={pageSize}";
+        if (categoryId is { } id)
+            query += $"&categoryId={id}";
+        if (availableOnly)
+            query += "&availableOnly=true";
+        if (!string.IsNullOrWhiteSpace(search))
+            query += $"&search={Uri.EscapeDataString(search.Trim())}";
+
+        return await _api.GetAsync<TechnicianListDto>(query, cancellationToken)
+            ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+    }
+
     public async Task<TechnicianProfileDto> GetTechnicianProfileAsync(
         Guid technicianId,
         CancellationToken cancellationToken = default) =>

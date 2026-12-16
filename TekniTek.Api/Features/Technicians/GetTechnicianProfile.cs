@@ -81,6 +81,7 @@ public static class TechnicianFeatureExtensions
     public static IServiceCollection AddTechnicianFeatures(this IServiceCollection services)
     {
         services.AddScoped<GetTechnicianProfileHandler>();
+        services.AddScoped<ListTechniciansHandler>();
         services.AddScoped<GetMyTechnicianProfileHandler>();
         services.AddScoped<UpdateTechnicianProfileHandler>();
         services.AddScoped<IValidator<UpdateTechnicianProfileRequest>, UpdateTechnicianProfileValidator>();
@@ -90,6 +91,7 @@ public static class TechnicianFeatureExtensions
     public static IEndpointRouteBuilder MapTechnicianEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGetTechnicianProfile();
+        endpoints.MapListTechnicians();
         endpoints.MapGetMyTechnicianProfile();
         endpoints.MapUpdateMyTechnicianProfile();
         return endpoints;

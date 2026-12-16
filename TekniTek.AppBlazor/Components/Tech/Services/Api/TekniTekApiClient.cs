@@ -63,6 +63,68 @@ public sealed class TekniTekApiClient
         CancellationToken cancellationToken = default) =>
         SendAsync<TResponse>(HttpMethod.Put, path, body, cancellationToken);
 
+    public async Task<T?> PostMultipartAsync<T>(
+        string path,
+        MultipartFormDataContent content,
+        CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path.TrimStart('/')) { Content = content };
+        if (!string.IsNullOrWhiteSpace(_session.AccessToken))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _session.AccessToken);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            throw new ApiException(0, "network_error", "No se pudo conectar con el servidor.", ex);
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+                throw await CreateExceptionAsync(response, cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength is 0)
+                return default;
+
+            return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken);
+        }
+    }
+
+    public async Task DeleteAsync(string path, CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, path.TrimStart('/'));
+        if (!string.IsNullOrWhiteSpace(_session.AccessToken))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _session.AccessToken);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            throw new ApiException(0, "network_error", "No se pudo conectar con el servidor.", ex);
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+                throw await CreateExceptionAsync(response, cancellationToken);
+        }
+    }
+
     private async Task<T?> SendAsync<T>(
         HttpMethod method,
         string path,

@@ -12,6 +12,8 @@
     var isAssigned = isTechnician && _detail is not null && Auth.User is { } currentUser
         && _detail.AssignedTechnicianId == currentUser.Id;
     var canTrack = _detail is not null && _detail.Status is "Accepted" or "OnTheWay" or "InProgress" or "Completed";
+    var canEditPhotos = isClient && _detail?.Status == "Requested";
+    var photoItems = _detail?.PhotoItems ?? [];
     var backHref = isTechnician ? "/panel-tecnico" : "/cliente";
     var trackHref = isTechnician
         ? $"/trabajos?requestId={_detail?.RequestId}"
@@ -68,6 +70,53 @@
                     <h1 class="detail__title">@_detail.Title</h1>
                     <p class="detail__desc">@_detail.Description</p>
                 </div>
+
+                @if (photoItems.Count > 0 || canEditPhotos)
+                {
+                    <section>
+                        <div class="section-head">
+                            <h2 class="section-title">Fotografías (@photoItems.Count)</h2>
+                            @if (canEditPhotos && photoItems.Count < 5)
+                            {
+                                <button type="button" class="btn btn--soft btn--sm" @onclick="AddPhotosAsync"
+                                        disabled="@_photoBusy">
+                                    <Icon Name="camera" Size="14" />
+                                    @(_photoBusy ? "Procesando..." : "Añadir fotos")
+                                </button>
+                            }
+                        </div>
+
+                        @if (photoItems.Count == 0)
+                        {
+                            <p class="empty-state">Aún no has agregado fotografías. Puedes añadir hasta 5 imágenes del problema.</p>
+                        }
+                        else
+                        {
+                            <div class="photo-grid @(photoItems.Count == 1 ? "photo-grid--single" : "")">
+                                @foreach (var photo in photoItems)
+                                {
+                                    <span class="photo-grid__item">
+                                        <img src="@photo.Url" alt="Foto del problema" />
+                                        @if (canEditPhotos)
+                                        {
+                                            <button type="button" class="photo-remove" disabled="@_photoBusy"
+                                                    @onclick="() => RemovePhotoAsync(photo)" aria-label="Quitar foto">
+                                                <Icon Name="x" Size="12" />
+                                            </button>
+                                        }
+                                    </span>
+                                }
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(_photoError))
+                        {
+                            <div class="inline-state inline-state--error inline-state--compact" role="alert" style="margin-top:8px">
+                                <span>@_photoError</span>
+                            </div>
+                        }
+                    </section>
+                }
 
                 <div class="info-lines">
                     <div class="info-line">
@@ -318,6 +367,8 @@ else
     private bool _proposalSent;
     private string? _error;
     private string? _actionError;
+    private string? _photoError;
+    private bool _photoBusy;
     private Guid? _loadedRequestId;
 
     private bool IsApiMode => Auth.IsAuthenticated;
@@ -353,6 +404,7 @@ else
         _isLoading = true;
         _error = null;
         _actionError = null;
+        _photoError = null;
         _canRetry = false;
         _showProposal = false;
         _proposalSent = false;
@@ -448,6 +500,96 @@ else
         finally
         {
             _actionBusy = false;
+        }
+    }
+
+    private async Task AddPhotosAsync()
+    {
+        if (_photoBusy || _detail is null || _detail.Status != "Requested")
+            return;
+
+        _photoError = null;
+        _photoBusy = true;
+        var uploaded = 0;
+        var failures = 0;
+        try
+        {
+            var remaining = Math.Max(0, 5 - (_detail.PhotoItems?.Count ?? 0));
+            var picked = await PhotoPicker.PickAsync(multiple: remaining > 1, maxCount: remaining);
+            foreach (var photo in picked)
+            {
+                try
+                {
+                    using var stream = new MemoryStream(photo.Bytes);
+                    await Requests.UploadPhotoAsync(_detail.RequestId, stream, photo.FileName, photo.ContentType);
+                    uploaded++;
+                }
+                catch (ApiException ex)
+                {
+                    failures++;
+                    _photoError = ex.Code switch
+                    {
+                        "photo_limit_reached" => "La solicitud ya alcanzó el máximo de 5 fotos.",
+                        "request_not_editable" => "Ya no puedes modificar las fotos de esta solicitud.",
+                        "validation_failed" => "Una imagen no es válida. Usa JPG, PNG o WebP de máximo 5 MB.",
+                        _ => MarketplaceReadService.DescribeError(ex, "No se pudo subir una de las fotos.")
+                    };
+                }
+            }
+
+            if (uploaded > 0)
+                Toast.Show(uploaded == 1 ? "Foto agregada." : $"{uploaded} fotos agregadas.");
+            if (failures > 0 && string.IsNullOrWhiteSpace(_photoError))
+                _photoError = "No se pudieron subir algunas fotos.";
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (InvalidOperationException ex)
+        {
+            _photoError = ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            _photoError = "No se pudo leer la imagen seleccionada.";
+        }
+        finally
+        {
+            _photoBusy = false;
+            if (uploaded > 0 && _detail is not null)
+                await LoadAsync(_detail.RequestId);
+        }
+    }
+
+    private async Task RemovePhotoAsync(RequestPhotoDto photo)
+    {
+        if (_photoBusy || _detail is null)
+            return;
+
+        _photoError = null;
+        _photoBusy = true;
+        try
+        {
+            await Requests.DeletePhotoAsync(_detail.RequestId, photo.PhotoId);
+            Toast.Show("Foto eliminada.");
+            await LoadAsync(_detail.RequestId);
+        }
+        catch (ApiException ex)
+        {
+            _photoError = ex.Code switch
+            {
+                "photo_not_found" => "La foto ya no existe.",
+                "request_not_editable" => "Ya no puedes modificar las fotos de esta solicitud.",
+                _ => MarketplaceReadService.DescribeError(ex, "No se pudo eliminar la foto.")
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            _photoError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _photoBusy = false;
         }
     }
 

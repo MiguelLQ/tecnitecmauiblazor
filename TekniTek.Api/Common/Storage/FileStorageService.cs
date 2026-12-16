@@ -4,9 +4,11 @@ public sealed record StoredMedia(string Key, Stream Content, string ContentType)
 
 public interface IFileStorageService
 {
-    Task<string> SaveAsync(Stream content, string extension, CancellationToken cancellationToken);
+    Task<string> SaveAsync(Stream content, string extension, string folder, CancellationToken cancellationToken);
     Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken);
     Task DeleteAsync(string key, CancellationToken cancellationToken);
+    string? GetPublicUrl(string key, int maxWidth = 1200, int? squareSize = null);
+    string? TryGetPublicIdFromUrl(string? url);
 }
 
 public sealed class FileStorageService : IFileStorageService
@@ -24,7 +26,7 @@ public sealed class FileStorageService : IFileStorageService
         Directory.CreateDirectory(_rootPath);
     }
 
-    public async Task<string> SaveAsync(Stream content, string extension, CancellationToken cancellationToken)
+    public async Task<string> SaveAsync(Stream content, string extension, string folder, CancellationToken cancellationToken)
     {
         var key = $"{Guid.NewGuid():N}{extension}";
         var path = GetPath(key);
@@ -66,6 +68,10 @@ public sealed class FileStorageService : IFileStorageService
             File.Delete(path);
         return Task.CompletedTask;
     }
+
+    public string? GetPublicUrl(string key, int maxWidth = 1200, int? squareSize = null) => null;
+
+    public string? TryGetPublicIdFromUrl(string? url) => null;
 
     private string GetPath(string key)
     {

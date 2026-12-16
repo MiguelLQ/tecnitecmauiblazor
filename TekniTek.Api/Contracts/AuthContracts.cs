@@ -37,7 +37,7 @@ public sealed record UpdateAccountRequest
 }
 
 /// <summary>Public account information returned after authentication.</summary>
-public sealed record AuthUserResponse(Guid Id, string FullName, string Email, string Role);
+public sealed record AuthUserResponse(Guid Id, string FullName, string Email, string Role, string? Phone, string? AvatarUrl);
 
 /// <summary>Bearer token and authenticated account information.</summary>
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, AuthUserResponse User);

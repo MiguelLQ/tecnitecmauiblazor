@@ -38,6 +38,23 @@ public sealed record TechnicianReviewDto(
     string? Comment,
     DateTimeOffset CreatedAt);
 
+public sealed record TechnicianSummaryDto(
+    Guid TechnicianId,
+    string FullName,
+    string? AvatarUrl,
+    string? Headline,
+    int YearsExperience,
+    bool IsAvailable,
+    decimal AverageRating,
+    int CompletedJobsCount,
+    IReadOnlyList<ServiceCategoryDto> Categories);
+
+public sealed record TechnicianListDto(
+    IReadOnlyList<TechnicianSummaryDto> Items,
+    int Page,
+    int PageSize,
+    bool HasMore);
+
 public sealed record TechnicianProfileDto(
     Guid TechnicianId,
     string FullName,

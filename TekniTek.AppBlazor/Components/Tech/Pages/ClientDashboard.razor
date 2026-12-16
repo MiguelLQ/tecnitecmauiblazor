@@ -21,7 +21,11 @@
     <header class="client-hero">
         <div class="client-hero__top">
             <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
-                @if (IsApiMode)
+                @if (IsApiMode && !string.IsNullOrWhiteSpace(Auth.User?.AvatarUrl))
+                {
+                    <img class="avatar" src="@Auth.User!.AvatarUrl" alt="@DisplayName" />
+                }
+                else if (IsApiMode)
                 {
                     <span class="avatar avatar--fallback" aria-hidden="true">@Initials(DisplayName)</span>
                 }
@@ -230,7 +234,65 @@
 
             @if (IsApiMode)
             {
-                <p class="empty-state">Aún no hay un listado de técnicos destacados disponible. Publica tu solicitud para recibir propuestas de técnicos.</p>
+                @if (_techniciansLoading && _technicians.Count == 0)
+                {
+                    <div class="inline-state" role="status">Cargando técnicos...</div>
+                }
+                else if (!string.IsNullOrWhiteSpace(_techniciansError) && _technicians.Count == 0)
+                {
+                    <div class="inline-state inline-state--error" role="alert">
+                        <span>@_techniciansError</span>
+                        <button type="button" class="inline-state__retry" @onclick="RetryTechnicians">Reintentar</button>
+                    </div>
+                }
+                else if (_technicians.Count == 0)
+                {
+                    <p class="empty-state">Aún no hay técnicos con calificación para mostrar. Publica tu solicitud y los técnicos disponibles te enviarán propuestas.</p>
+                }
+                else
+                {
+                    <div class="tech-list">
+                        @foreach (var tech in _technicians)
+                        {
+                            <a class="tech-row" href="@($"/tecnico/{tech.TechnicianId}")">
+                                <span class="tech-row__avatar">
+                                    @if (!string.IsNullOrWhiteSpace(tech.AvatarUrl))
+                                    {
+                                        <img src="@tech.AvatarUrl" alt="@tech.FullName" />
+                                    }
+                                    else
+                                    {
+                                        <span class="avatar avatar--fallback tech-row__avatar-fallback" aria-hidden="true">@Initials(tech.FullName)</span>
+                                    }
+                                    @if (tech.IsAvailable)
+                                    {
+                                        <span class="tech-row__badge" title="Disponible"><Icon Name="badge-check" Size="12" /></span>
+                                    }
+                                </span>
+                                <span class="tech-row__body">
+                                    <span class="tech-row__top">
+                                        <span class="tech-row__name">@tech.FullName</span>
+                                        <span class="tech-row__rating">
+                                            @if (tech.AverageRating > 0)
+                                            {
+                                                <Icon Name="star" Size="12" Fill="true" /> @tech.AverageRating.ToString("0.0")
+                                            }
+                                            else
+                                            {
+                                                <span class="tech-row__no-rating">Sin reseñas aún</span>
+                                            }
+                                        </span>
+                                    </span>
+                                    <span class="tech-row__role">@TechRole(tech)</span>
+                                    <span class="tech-row__meta">
+                                        <span class="tech-row__jobs">@JobsLabel(tech.CompletedJobsCount)</span>
+                                        <span class="tech-row__dist">• @tech.YearsExperience @(tech.YearsExperience == 1 ? "año" : "años") de exp.</span>
+                                    </span>
+                                </span>
+                            </a>
+                        }
+                    </div>
+                }
             }
             else
             {
@@ -265,6 +327,9 @@
     private bool _isLoading;
     private string? _error;
     private ClientDashboardDto? _dashboard;
+    private IReadOnlyList<TechnicianSummaryDto> _technicians = [];
+    private bool _techniciansLoading;
+    private string? _techniciansError;
 
     private bool IsApiMode => Auth.IsAuthenticated;
 
@@ -279,7 +344,7 @@
     {
         Categories.Changed += HandleCategoriesChanged;
         if (IsApiMode)
-            await Task.WhenAll(Categories.EnsureLoadedAsync(), LoadDashboardAsync());
+            await Task.WhenAll(Categories.EnsureLoadedAsync(), LoadDashboardAsync(), LoadTechniciansAsync());
         else
             await Categories.EnsureLoadedAsync();
     }
@@ -313,6 +378,45 @@
     }
 
     private Task RetryDashboard() => LoadDashboardAsync();
+
+    private async Task LoadTechniciansAsync()
+    {
+        _techniciansLoading = true;
+        _techniciansError = null;
+        try
+        {
+            var result = await Marketplace.GetTechniciansAsync(page: 1, pageSize: 6);
+            _technicians = result.Items ?? [];
+        }
+        catch (ApiException ex)
+        {
+            _technicians = [];
+            _techniciansError = MarketplaceReadService.DescribeError(ex, "No se pudo cargar el listado de técnicos.");
+        }
+        catch (JsonException)
+        {
+            _technicians = [];
+            _techniciansError = "El servidor devolvió una respuesta inválida.";
+        }
+        finally
+        {
+            _techniciansLoading = false;
+        }
+    }
+
+    private Task RetryTechnicians() => LoadTechniciansAsync();
+
+    private static string TechRole(TechnicianSummaryDto tech)
+    {
+        if (!string.IsNullOrWhiteSpace(tech.Headline))
+            return tech.Headline!;
+        if (tech.Categories.Count > 0)
+            return string.Join(" • ", tech.Categories.Take(2).Select(category => category.Name));
+        return "Técnico de servicios";
+    }
+
+    private static string JobsLabel(int count) =>
+        count == 1 ? "1 trabajo" : $"{count} trabajos";
 
     private void StartProblem(int categoryId)
     {
