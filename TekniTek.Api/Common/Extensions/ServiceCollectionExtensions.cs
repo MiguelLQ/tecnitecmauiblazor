@@ -18,6 +18,7 @@ using TekniTek.Api.Features.ClientDashboard;
 using TekniTek.Api.Features.Proposals;
 using TekniTek.Api.Features.Requests;
 using TekniTek.Api.Features.Auth;
+using TekniTek.Api.Features.Admin;
 using TekniTek.Api.Features.Reviews;
 using TekniTek.Api.Features.Technicians;
 using TekniTek.Api.Features.TechnicianDashboard;
@@ -108,13 +109,15 @@ public static class ServiceCollectionExtensions
         // AppRoles persistidos en PostgreSQL.
         services.AddAuthorizationBuilder()
             .AddPolicy("Client", policy => policy.RequireRole(nameof(UserRole.Client)))
-            .AddPolicy("Technician", policy => policy.RequireRole(nameof(UserRole.Technician)));
+            .AddPolicy("Technician", policy => policy.RequireRole(nameof(UserRole.Technician)))
+            .AddPolicy("Admin", policy => policy.RequireRole(nameof(UserRole.Admin)));
         services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.Configure<FormOptions>(options =>
             options.MultipartBodyLengthLimit = 5 * 1024 * 1024 + 64 * 1024);
         services.AddScoped<IMarketplaceNotifier, SignalRMarketplaceNotifier>();
         services.AddAuthFeatures();
+        services.AddAdminFeatures();
         services.AddCategoryFeatures();
         services.AddClientDashboardFeatures();
         services.AddTechnicianDashboardFeatures();

@@ -4,7 +4,7 @@
 Implementación de rutas completada; compilación y smoke test HTTP/OpenAPI aprobados. La persistencia integrada aún requiere ejecutar la migración y validar contra PostgreSQL/PostGIS. Esta especificación amplía el corte inicial de solicitudes para cubrir las operaciones requeridas por los recorridos cliente/técnico del prototipo. No sustituye las reglas geoespaciales y transaccionales de [mvp-foundation.md](mvp-foundation.md).
 
 ## Alcance
-La API implementa autenticación, categorías, paneles, solicitudes, propuestas, perfiles técnicos, seguimiento, chat y reseñas para los roles Cliente y Técnico. Los datos se persisten en PostgreSQL/PostGIS. No se incluyen pagos, cálculo de rutas, notificaciones push, administración de categorías ni panel administrativo.
+La API implementa autenticación, categorías, paneles, solicitudes, propuestas, perfiles técnicos, seguimiento, chat, reseñas y administración de técnicos para los roles Cliente, Técnico y Administrador. Los datos se persisten en PostgreSQL/PostGIS. No se incluyen pagos, cálculo de rutas, notificaciones push ni administración de categorías.
 
 ## Contratos de API
 
@@ -46,6 +46,11 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `POST /api/requests/{requestId}/messages` | Participante asignado | Persiste y publica un mensaje |
 | `POST /api/requests/{requestId}/reviews` | Cliente propietario | Califica una solicitud completada |
 | `GET /api/requests/{requestId}/reviews` | Participante | Reseña de una solicitud |
+| `GET /api/admin/technicians` | Administrador | Lista paginada de cuentas técnicas con filtros de búsqueda, actividad, verificación y disponibilidad |
+| `GET /api/admin/technicians/{technicianId}` | Administrador | Detalle administrativo de una cuenta técnica y su perfil |
+| `PATCH /api/admin/technicians/{technicianId}/status` | Administrador | Activa o desactiva una cuenta técnica; al desactivar, también deja de estar disponible |
+| `PATCH /api/admin/technicians/{technicianId}/verification` | Administrador | Marca o revoca la verificación del perfil técnico |
+| `GET /api/admin/reports/technicians` | Administrador | Métricas agregadas, distribución por categoría y top de técnicos por calificación/trabajos |
 
 `/hubs/chat` y `/hubs/tracking` requieren JWT. Un cliente solo se une a grupos de conversaciones de solicitudes aceptadas o en curso en que participa; el técnico debe ser el asignado. Los eventos de chat se publican en el hub de chat después de confirmar los cambios persistidos.
 
@@ -54,6 +59,8 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 - La clave de firma, issuer y audience provienen de configuración externa. La aplicación no inicia si faltan o si la clave es menor a 32 bytes. Nunca se almacenan secretos en el repositorio.
 - Almacenamiento de imágenes: con `Cloudinary:CloudName`, `Cloudinary:ApiKey` y `Cloudinary:ApiSecret` configurados (solo servidor, `appsettings.Local.json` ignorado por Git o variables de entorno), la API usa `CloudinaryStorageService` para subir imágenes firmadas, guardar solo el `public_id` en `fotos_solicitud.url_foto`, devolver URLs seguras transformadas (`q_auto,f_auto`) y borrar assets al eliminar fotos, cancelar solicitudes o reemplazar avatares. Las credenciales de Cloudinary nunca se envían al frontend. Sin credenciales se usa el almacenamiento local privado como respaldo. Las fotos de solicitud se devuelven en `RequestDetailResponse.photoItems` (`{ photoId, url }`) al cliente propietario, al técnico asignado y al técnico elegible disponible que atiende la categoría en una solicitud `Requested` (para que pueda valorar el problema antes de postular); la dirección y coordenadas siguen siendo privadas del cliente propietario y del técnico asignado. `POST /api/requests/{id}/photos` y el avatar validan tamaño, tipo declarado y firma de bytes (JPEG, PNG, WebP; máximo 5 MiB).
 - El registro público solo crea roles Cliente o Técnico. No existe registro público de administradores.
+- El rol `Admin` no se puede obtener desde un endpoint público. Las cuentas administradoras deben provisionarse fuera del registro público; sus JWT usan el claim `role=Admin`.
+- Las rutas `/api/admin/*` requieren la política `Admin` y solo exponen información de técnicos. Desactivar una cuenta impide el login posterior y retira su disponibilidad.
 - Contraseñas de mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo; almacenadas con PBKDF2-SHA256, sal aleatoria y al menos 600.000 iteraciones. No se registra su contenido.
 - Las coordenadas exactas y direcciones de solicitudes no aparecen en resultados de búsqueda. Cada oportunidad cercana incluye `photoUrl` con la primera foto del problema (URL segura transformada de Cloudinary o proxy autenticado) para mostrarla como miniatura en la tarjeta; si no hay fotos, `photoUrl` es `null`. Un técnico disponible que atiende la categoría puede consultar el detalle de una solicitud abierta para decidir si propone; recibe datos sanitizados, sin dirección, coordenadas ni propuestas, pero sí las fotos del problema. El detalle privado (dirección, coordenadas y propuestas) se limita al cliente propietario y al técnico asignado.
 - La cuenta autenticada puede actualizar su nombre y teléfono; email y rol no se modifican mediante este endpoint.

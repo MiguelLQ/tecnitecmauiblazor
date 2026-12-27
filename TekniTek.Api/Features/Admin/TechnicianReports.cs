@@ -1,0 +1,90 @@
+using Microsoft.EntityFrameworkCore;
+using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Contracts;
+using TekniTek.Api.Domain.Enums;
+
+namespace TekniTek.Api.Features.Admin;
+
+public sealed class TechnicianReportsHandler(AppDbContext db)
+{
+    public async Task<TechnicianAdminReport> GetAsync(CancellationToken ct)
+    {
+        var profiles = db.TechnicianProfiles.AsNoTracking()
+            .Where(x => x.User.Role == UserRole.Technician);
+
+        var total = await profiles.CountAsync(ct);
+        var active = await profiles.CountAsync(x => x.User.IsActive, ct);
+        var verified = await profiles.CountAsync(x => x.IsVerified, ct);
+        var available = await profiles.CountAsync(x => x.IsAvailable && x.User.IsActive, ct);
+        var averageRating = await profiles.Select(x => (decimal?)x.AverageRating).AverageAsync(ct) ?? 0;
+        var completedJobs = await profiles.Select(x => (int?)x.CompletedJobsCount).SumAsync(ct) ?? 0;
+        var totalProposals = await db.Proposals.CountAsync(ct);
+        var acceptedProposals = await db.Proposals.CountAsync(x => x.Status == ProposalStatus.Accepted, ct);
+
+        var categoryRows = await profiles
+            .SelectMany(x => x.Categories.Select(c => new { c.Category.Name }))
+            .GroupBy(x => x.Name)
+            .Select(x => new TechnicianCategoryReport(x.Key, x.Count()))
+            .OrderByDescending(x => x.TechnicianCount)
+            .ThenBy(x => x.Category)
+            .ToListAsync(ct);
+
+        var topTechnicians = await profiles
+            .OrderByDescending(x => x.AverageRating)
+            .ThenByDescending(x => x.CompletedJobsCount)
+            .ThenBy(x => x.User.FullName)
+            .Take(10)
+            .Select(x => new TechnicianPerformanceReport(
+                x.UserId,
+                x.User.FullName,
+                x.AverageRating,
+                x.CompletedJobsCount,
+                x.IsVerified,
+                x.User.IsActive))
+            .ToListAsync(ct);
+
+        return new TechnicianAdminReport(
+            total,
+            active,
+            verified,
+            available,
+            averageRating,
+            completedJobs,
+            totalProposals,
+            acceptedProposals,
+            categoryRows,
+            topTechnicians);
+    }
+}
+
+public static class TechnicianReportsEndpoints
+{
+    public static IEndpointRouteBuilder MapTechnicianReports(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/api/admin/reports/technicians", async (
+            TechnicianReportsHandler handler, CancellationToken ct) =>
+            TypedResults.Ok(await handler.GetAsync(ct)))
+            .RequireAuthorization("Admin")
+            .WithName("AdminTechnicianReport")
+            .WithSummary("Get technician performance and account metrics")
+            .Produces<TechnicianAdminReport>();
+        return endpoints;
+    }
+}
+
+public static class AdminFeatureExtensions
+{
+    public static IServiceCollection AddAdminFeatures(this IServiceCollection services)
+    {
+        services.AddScoped<AdminTechnicianHandler>();
+        services.AddScoped<TechnicianReportsHandler>();
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapAdminTechnicianEndpoints();
+        endpoints.MapTechnicianReports();
+        return endpoints;
+    }
+}

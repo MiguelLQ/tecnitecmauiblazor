@@ -1,5 +1,6 @@
 using TekniTek.Api.Common.Realtime;
 using TekniTek.Api.Features.Auth;
+using TekniTek.Api.Features.Admin;
 using TekniTek.Api.Features.Categories;
 using TekniTek.Api.Features.Chat;
 using TekniTek.Api.Features.ClientDashboard;
@@ -18,6 +19,7 @@ public static class EndpointExtensions
     {
         app.MapGet("/health", () => Results.Ok(new { status = "ok" })).WithName("Health");
         app.MapAuthEndpoints();
+        app.MapAdminEndpoints();
         app.MapCategoryEndpoints();
         app.MapClientDashboardEndpoints();
         app.MapTechnicianDashboardEndpoints();
