@@ -40,6 +40,7 @@ public sealed class GetNearbyRequestsHandler(AppDbContext db, NpgsqlDataSource d
         FROM solicitudes_servicio AS sr
         INNER JOIN categorias_servicio AS c ON c.id = sr.categoria_id
         WHERE sr.estado = 'Solicitado'
+          AND c.activo = TRUE
           AND sr.categoria_id = ANY(@CategoryIds)
           AND ST_DWithin(sr.ubicacion, ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography, @RadiusMeters)
         ORDER BY ST_Distance(sr.ubicacion, ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography)
@@ -62,7 +63,7 @@ public sealed class GetNearbyRequestsHandler(AppDbContext db, NpgsqlDataSource d
             return Result<NearbyRequestsResponse>.Failure("technician_unavailable", "The technician is not available.");
 
         var categories = await db.TechnicianCategories.AsNoTracking()
-            .Where(x => x.TechnicianId == currentUser.Id)
+            .Where(x => x.TechnicianId == currentUser.Id && x.Category.IsActive)
             .Select(x => x.CategoryId).ToArrayAsync(ct);
         if (categories.Length == 0)
             return Result<NearbyRequestsResponse>.Failure("technician_not_found", "The technician profile or its service categories were not found.");

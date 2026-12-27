@@ -104,7 +104,7 @@ public sealed class AuthHandler(
             return Invalid<AuthResponse>(validation.Errors.Select(x => x.ErrorMessage));
 
         var categories = await db.ServiceCategories
-            .Where(x => request.CategoryIds.Contains(x.Id))
+            .Where(x => x.IsActive && request.CategoryIds.Contains(x.Id))
             .Select(x => x.Id)
             .ToArrayAsync(ct);
         if (categories.Length != request.CategoryIds.Distinct().Count())

@@ -244,6 +244,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(0)
                     .HasColumnName("orden_visualizacion");
 
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("activo");
+
                 b.Property<string>("IconName")
                     .IsRequired()
                     .HasMaxLength(60)
@@ -275,6 +281,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 1,
                         DisplayOrder = 1,
+                        IsActive = true,
                         IconName = "zap",
                         Name = "Electricidad domiciliaria",
                         Slug = "electricidad-domiciliaria"
@@ -283,6 +290,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 2,
                         DisplayOrder = 2,
+                        IsActive = true,
                         IconName = "monitor",
                         Name = "Mantenimiento de computadoras",
                         Slug = "mantenimiento-computadoras"
@@ -291,6 +299,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 3,
                         DisplayOrder = 3,
+                        IsActive = true,
                         IconName = "hard-drive",
                         Name = "Formateo e instalación de Windows",
                         Slug = "formateo-windows"
@@ -299,6 +308,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 4,
                         DisplayOrder = 4,
+                        IsActive = true,
                         IconName = "download-cloud",
                         Name = "Instalación de programas y software",
                         Slug = "instalacion-software"
@@ -307,6 +317,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 5,
                         DisplayOrder = 5,
+                        IsActive = true,
                         IconName = "cpu",
                         Name = "Reparación de laptops y PC",
                         Slug = "reparacion-laptops-pc"
@@ -315,6 +326,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 6,
                         DisplayOrder = 6,
+                        IsActive = true,
                         IconName = "printer",
                         Name = "Instalación de impresoras",
                         Slug = "instalacion-impresoras"
@@ -323,6 +335,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 7,
                         DisplayOrder = 7,
+                        IsActive = true,
                         IconName = "wifi",
                         Name = "Instalación de redes y WiFi",
                         Slug = "instalacion-redes-wifi"
@@ -331,6 +344,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 8,
                         DisplayOrder = 8,
+                        IsActive = true,
                         IconName = "router",
                         Name = "Configuración de routers",
                         Slug = "configuracion-routers"
@@ -339,6 +353,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 9,
                         DisplayOrder = 9,
+                        IsActive = true,
                         IconName = "settings",
                         Name = "Mantenimiento de equipos electrónicos",
                         Slug = "mantenimiento-electronico"
@@ -347,6 +362,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 10,
                         DisplayOrder = 10,
+                        IsActive = true,
                         IconName = "video",
                         Name = "Instalación de cámaras de seguridad",
                         Slug = "camaras-seguridad"
@@ -355,6 +371,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 11,
                         DisplayOrder = 11,
+                        IsActive = true,
                         IconName = "wrench",
                         Name = "Soporte técnico general",
                         Slug = "soporte-tecnico-general"
@@ -363,6 +380,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 12,
                         DisplayOrder = 12,
+                        IsActive = true,
                         IconName = "tool",
                         Name = "Otros servicios técnicos",
                         Slug = "otros-servicios"

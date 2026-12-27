@@ -28,7 +28,9 @@ public sealed class SubmitProposalHandler(AppDbContext db, CurrentUser currentUs
         if (!validation.IsValid)
             return Result<SubmitProposalResponse>.Failure("validation_failed", string.Join(" ", validation.Errors.Select(x => x.ErrorMessage)));
 
-        var request = await db.ServiceRequests.AsNoTracking().SingleOrDefaultAsync(x => x.Id == requestId, ct);
+        var request = await db.ServiceRequests.AsNoTracking()
+            .Include(x => x.Category)
+            .SingleOrDefaultAsync(x => x.Id == requestId, ct);
         if (request is null)
             return Result<SubmitProposalResponse>.Failure("request_not_found", "The service request was not found.");
         if (request.Status != RequestStatus.Requested)
@@ -36,6 +38,7 @@ public sealed class SubmitProposalHandler(AppDbContext db, CurrentUser currentUs
 
         var eligible = await db.TechnicianProfiles.AsNoTracking()
             .AnyAsync(x => x.UserId == currentUser.Id && x.IsAvailable
+                && request.Category.IsActive
                 && x.Categories.Any(c => c.CategoryId == request.CategoryId), ct);
         if (!eligible)
             return Result<SubmitProposalResponse>.Failure("technician_not_eligible", "The technician is unavailable or does not serve this category.");

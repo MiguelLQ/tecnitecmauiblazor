@@ -24,7 +24,7 @@ public sealed class ListTechniciansHandler(AppDbContext db)
             .Where(x => x.User.IsActive && x.User.Role == UserRole.Technician);
 
         if (query.CategoryId is { } categoryId)
-            technicians = technicians.Where(x => x.Categories.Any(c => c.CategoryId == categoryId));
+            technicians = technicians.Where(x => x.Categories.Any(c => c.CategoryId == categoryId && c.Category.IsActive));
 
         if (query.AvailableOnly)
             technicians = technicians.Where(x => x.IsAvailable);
@@ -35,7 +35,7 @@ public sealed class ListTechniciansHandler(AppDbContext db)
             technicians = technicians.Where(x =>
                 x.User.FullName.ToLower().Contains(term) ||
                 (x.Headline != null && x.Headline.ToLower().Contains(term)) ||
-                x.Categories.Any(c => c.Category.Name.ToLower().Contains(term)));
+                x.Categories.Any(c => c.Category.IsActive && c.Category.Name.ToLower().Contains(term)));
         }
 
         var rows = await technicians
@@ -54,7 +54,7 @@ public sealed class ListTechniciansHandler(AppDbContext db)
                 x.IsAvailable,
                 x.AverageRating,
                 x.CompletedJobsCount,
-                x.Categories
+                x.Categories.Where(category => category.Category.IsActive)
                     .OrderBy(category => category.Category.Name)
                     .Select(category => new ServiceCategoryResponse(
                         category.Category.Id,

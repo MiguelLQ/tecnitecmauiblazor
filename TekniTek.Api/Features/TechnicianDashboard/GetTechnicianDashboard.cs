@@ -16,7 +16,7 @@ public sealed class GetTechnicianDashboardHandler(AppDbContext db, CurrentUser c
                 x.AverageRating,
                 x.CompletedJobsCount,
                 x.CoverageRadiusKm,
-                x.Categories
+                    x.Categories.Where(category => category.Category.IsActive)
                     .OrderBy(c => c.Category.Name)
                     .Select(c => new ServiceCategoryResponse(
                         c.Category.Id, c.Category.Name, c.Category.IconName, c.Category.Slug))

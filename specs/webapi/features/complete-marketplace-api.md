@@ -17,6 +17,11 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `PATCH /api/users/me` | Usuario autenticado | Actualiza nombre y teléfono de la cuenta |
 | `POST /api/users/me/avatar` | Usuario autenticado | Sube/actualiza la foto de perfil (JPEG/PNG/WebP, máx. 5 MiB) en Cloudinary y devuelve `AuthUserResponse` |
 | `GET /api/categories` | Anónimo | Categorías activas con `id` entero |
+| `GET /api/admin/categories` | Administrador | Lista todas las especialidades, incluyendo ocultas, con cantidad de técnicos |
+| `GET /api/admin/categories/{categoryId}` | Administrador | Obtiene una especialidad incluyendo su visibilidad |
+| `POST /api/admin/categories` | Administrador | Crea una especialidad visible |
+| `PUT /api/admin/categories/{categoryId}` | Administrador | Edita nombre, icono, slug, orden y visibilidad |
+| `DELETE /api/admin/categories/{categoryId}` | Administrador | Oculta una especialidad mediante borrado lógico; conserva el historial |
 | `GET /api/client/dashboard` | Cliente | Resumen, solicitud activa y solicitudes recientes |
 | `POST /api/requests` | Cliente | Crea solicitud con `categoryId` entero y fecha programada obligatoria |
 | `GET /api/requests/mine` | Cliente | Solicitudes propias, paginadas; cada resumen incluye `latitude`, `longitude` y `photoUrl` (primera foto) del cliente propietario |
@@ -61,6 +66,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 - El registro público solo crea roles Cliente o Técnico. No existe registro público de administradores.
 - El rol `Admin` no se puede obtener desde un endpoint público. Las cuentas administradoras deben provisionarse fuera del registro público; sus JWT usan el claim `role=Admin`.
 - Las rutas `/api/admin/*` requieren la política `Admin` y solo exponen información de técnicos. Desactivar una cuenta impide el login posterior y retira su disponibilidad.
+- Las especialidades se ocultan con `activo=false`; no se eliminan físicamente porque pueden estar referenciadas por técnicos y solicitudes históricas. Una especialidad oculta no se ofrece en el catálogo público, creación de solicitudes, edición de perfiles, oportunidades ni nuevas propuestas.
 - Contraseñas de mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo; almacenadas con PBKDF2-SHA256, sal aleatoria y al menos 600.000 iteraciones. No se registra su contenido.
 - Las coordenadas exactas y direcciones de solicitudes no aparecen en resultados de búsqueda. Cada oportunidad cercana incluye `photoUrl` con la primera foto del problema (URL segura transformada de Cloudinary o proxy autenticado) para mostrarla como miniatura en la tarjeta; si no hay fotos, `photoUrl` es `null`. Un técnico disponible que atiende la categoría puede consultar el detalle de una solicitud abierta para decidir si propone; recibe datos sanitizados, sin dirección, coordenadas ni propuestas, pero sí las fotos del problema. El detalle privado (dirección, coordenadas y propuestas) se limita al cliente propietario y al técnico asignado.
 - La cuenta autenticada puede actualizar su nombre y teléfono; email y rol no se modifican mediante este endpoint.
@@ -75,6 +81,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 - Solo una propuesta por técnico y solicitud; una sola propuesta aceptada. El cliente propietario acepta únicamente propuestas pendientes. `RequestDetailResponse.hasSubmittedProposal` y `NearbyRequestItem.hasSubmittedProposal` indican al técnico autenticado si ya envió su propuesta a esa solicitud (el estado se conserva entre pantallas y reinicios); el reintento devuelve `proposal_already_submitted`.
 - Chat disponible desde la aceptación y mientras la solicitud esté `Accepted`, `OnTheWay`, `InProgress` o `Completed`; cada mensaje tiene hasta 2.000 caracteres y se conserva en base de datos.
 - Solo el cliente propietario puede registrar una reseña por solicitud `Completed`; las tres puntuaciones son de 1 a 5 y el promedio del técnico se recalcula en la misma operación lógica.
+- El comentario de una reseña es opcional, se recorta en los extremos y admite hasta 2.000 caracteres; un texto compuesto solo por espacios se rechaza. Los comentarios se devuelven como texto plano en el perfil público y no incluyen identidad del cliente.
 - Cada solicitud admite hasta cinco imágenes JPEG, PNG o WebP de máximo 5 MiB. Se almacenan fuera del directorio público y se sirven mediante autorización. El adaptador local es para desarrollo; producción debe configurar almacenamiento privado compatible.
 - Los importes conservan el contrato decimal existente. La moneda continúa pendiente y no se devuelve un código de moneda inventado.
 - La búsqueda de cercanía incluye únicamente títulos, descripciones, categoría, presupuesto y distancia; no devuelve coordenadas ni dirección exacta.

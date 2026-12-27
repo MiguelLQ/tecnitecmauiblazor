@@ -17,7 +17,9 @@ public sealed class CreateReviewValidator : AbstractValidator<CreateReviewReques
         RuleFor(x => x.Rating).InclusiveBetween((short)1, (short)5);
         RuleFor(x => x.PunctualityScore).InclusiveBetween((short)1, (short)5);
         RuleFor(x => x.QualityScore).InclusiveBetween((short)1, (short)5);
-        RuleFor(x => x.Comment).MaximumLength(2000);
+        RuleFor(x => x.Comment).MaximumLength(2000)
+            .Must(x => string.IsNullOrWhiteSpace(x) || !string.IsNullOrWhiteSpace(x.Trim()))
+            .WithMessage("Comment cannot be empty.");
     }
 }
 
@@ -45,6 +47,9 @@ public sealed class CreateReviewHandler(
         if (existing)
             return Result<ReviewResponse>.Failure("review_already_submitted", "This service request already has a review.");
 
+        var normalizedComment = string.IsNullOrWhiteSpace(command.Comment)
+            ? null
+            : command.Comment.Trim();
         var review = new Review
         {
             Id = Guid.NewGuid(),
@@ -54,7 +59,7 @@ public sealed class CreateReviewHandler(
             Rating = command.Rating,
             PunctualityScore = command.PunctualityScore,
             QualityScore = command.QualityScore,
-            Comment = string.IsNullOrWhiteSpace(command.Comment) ? null : command.Comment.Trim(),
+            Comment = normalizedComment,
             CreatedAt = DateTimeOffset.UtcNow
         };
         db.Reviews.Add(review);

@@ -22,6 +22,7 @@ public sealed class GetRequestDetailHandler(
                 x.ClientId,
                 x.CategoryId,
                 CategoryName = x.Category.Name,
+                CategoryIsActive = x.Category.IsActive,
                 x.Title,
                 x.Description,
                 x.Address,
@@ -50,7 +51,7 @@ public sealed class GetRequestDetailHandler(
 
         var isClient = request.ClientId == currentUser.Id;
         var isAssignedTechnician = request.AssignedTechnicianId == currentUser.Id;
-        var isEligibleTechnician = currentUser.IsInRole("Technician")
+        var isEligibleTechnician = request.CategoryIsActive && currentUser.IsInRole("Technician")
             && request.Status == RequestStatus.Requested
             && await db.TechnicianProfiles.AsNoTracking().AnyAsync(x =>
                 x.UserId == currentUser.Id

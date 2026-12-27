@@ -33,7 +33,7 @@ public sealed class CreateServiceRequestHandler(AppDbContext db, CurrentUser cur
         if (!validation.IsValid)
             return Result<CreateServiceRequestResponse>.Failure("validation_failed", string.Join(" ", validation.Errors.Select(x => x.ErrorMessage)));
 
-        var categoryExists = await db.ServiceCategories.AnyAsync(x => x.Id == command.CategoryId, ct);
+        var categoryExists = await db.ServiceCategories.AnyAsync(x => x.Id == command.CategoryId && x.IsActive, ct);
         if (!categoryExists)
             return Result<CreateServiceRequestResponse>.Failure("category_not_found", "The service category was not found.");
 

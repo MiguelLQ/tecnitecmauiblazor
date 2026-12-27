@@ -21,7 +21,7 @@ public sealed class GetTechnicianProfileHandler(AppDbContext db)
                 x.IsAvailable,
                 x.AverageRating,
                 x.CompletedJobsCount,
-                Categories = x.Categories
+                Categories = x.Categories.Where(category => category.Category.IsActive)
                     .OrderBy(category => category.Category.Name)
                     .Select(category => new ServiceCategoryResponse(
                         category.Category.Id,

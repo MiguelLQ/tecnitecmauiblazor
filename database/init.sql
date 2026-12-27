@@ -42,7 +42,8 @@ CREATE TABLE categorias_servicio (
     nombre VARCHAR(100) NOT NULL,
     slug VARCHAR(100) UNIQUE NOT NULL,
     nombre_icono VARCHAR(60) NOT NULL,
-    orden_visualizacion INT NOT NULL DEFAULT 0
+    orden_visualizacion INT NOT NULL DEFAULT 0,
+    activo BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 -- 4. Perfiles profesionales de tecnicos

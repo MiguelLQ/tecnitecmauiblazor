@@ -22,7 +22,7 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
         entity.Property(x => x.Rating).HasColumnName("puntuacion");
         entity.Property(x => x.PunctualityScore).HasColumnName("puntualidad");
         entity.Property(x => x.QualityScore).HasColumnName("calidad");
-        entity.Property(x => x.Comment).HasColumnName("comentario").HasColumnType("text");
+        entity.Property(x => x.Comment).HasColumnName("comentario").HasColumnType("text").HasMaxLength(2000);
         entity.Property(x => x.CreatedAt).HasColumnName("fecha_creacion").HasDefaultValueSql("now()");
         entity.HasIndex(x => x.RequestId).IsUnique();
         entity.HasOne<ServiceRequest>().WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);

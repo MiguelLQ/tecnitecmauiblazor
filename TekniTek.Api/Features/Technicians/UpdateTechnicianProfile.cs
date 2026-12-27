@@ -114,7 +114,7 @@ public sealed class UpdateTechnicianProfileHandler(
 
         var categoryIds = request.CategoryIds.Distinct().ToArray();
         var existingCategoryIds = await db.ServiceCategories
-            .Where(x => categoryIds.Contains(x.Id))
+            .Where(x => x.IsActive && categoryIds.Contains(x.Id))
             .Select(x => x.Id)
             .ToArrayAsync(ct);
         if (existingCategoryIds.Length != categoryIds.Length)
