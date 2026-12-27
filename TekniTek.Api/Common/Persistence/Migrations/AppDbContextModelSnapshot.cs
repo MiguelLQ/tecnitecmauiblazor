@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215201754_AlinearCalificacionPorDefecto";
+    public override string LastMigrationId => "20261227035000_AgregarAuditoriaAdministradores";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -79,6 +79,49 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("idx_mensajes_chat_solicitud");
 
                 b.ToTable("mensajes_chat");
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.AdminAuditLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("uuid_generate_v4()");
+
+                b.Property<Guid>("AdminId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("administrador_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fecha_creacion")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("accion");
+
+                b.Property<string>("EntityType")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("tipo_entidad");
+
+                b.Property<string>("EntityId")
+                    .HasColumnType("text")
+                    .HasColumnName("entidad_id");
+
+                b.Property<string>("DetailsJson")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("detalles_json");
+
+                b.HasKey("Id");
+                b.HasIndex("CreatedAt").HasDatabaseName("idx_auditoria_administradores_fecha");
+                b.ToTable("auditoria_administradores");
             });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.Proposal", b =>
@@ -181,6 +224,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("cliente_id");
 
                 b.Property<string>("Comment")
+                    .HasMaxLength(2000)
                     .HasColumnType("text")
                     .HasColumnName("comentario");
 
@@ -244,17 +288,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(0)
                     .HasColumnName("orden_visualizacion");
 
-                b.Property<bool>("IsActive")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("boolean")
-                    .HasDefaultValue(true)
-                    .HasColumnName("activo");
-
                 b.Property<string>("IconName")
                     .IsRequired()
                     .HasMaxLength(60)
                     .HasColumnType("character varying(60)")
                     .HasColumnName("nombre_icono");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("activo");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -281,8 +325,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 1,
                         DisplayOrder = 1,
-                        IsActive = true,
                         IconName = "zap",
+                        IsActive = true,
                         Name = "Electricidad domiciliaria",
                         Slug = "electricidad-domiciliaria"
                     },
@@ -290,8 +334,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 2,
                         DisplayOrder = 2,
-                        IsActive = true,
                         IconName = "monitor",
+                        IsActive = true,
                         Name = "Mantenimiento de computadoras",
                         Slug = "mantenimiento-computadoras"
                     },
@@ -299,8 +343,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 3,
                         DisplayOrder = 3,
-                        IsActive = true,
                         IconName = "hard-drive",
+                        IsActive = true,
                         Name = "Formateo e instalación de Windows",
                         Slug = "formateo-windows"
                     },
@@ -308,8 +352,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 4,
                         DisplayOrder = 4,
-                        IsActive = true,
                         IconName = "download-cloud",
+                        IsActive = true,
                         Name = "Instalación de programas y software",
                         Slug = "instalacion-software"
                     },
@@ -317,8 +361,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 5,
                         DisplayOrder = 5,
-                        IsActive = true,
                         IconName = "cpu",
+                        IsActive = true,
                         Name = "Reparación de laptops y PC",
                         Slug = "reparacion-laptops-pc"
                     },
@@ -326,8 +370,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 6,
                         DisplayOrder = 6,
-                        IsActive = true,
                         IconName = "printer",
+                        IsActive = true,
                         Name = "Instalación de impresoras",
                         Slug = "instalacion-impresoras"
                     },
@@ -335,8 +379,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 7,
                         DisplayOrder = 7,
-                        IsActive = true,
                         IconName = "wifi",
+                        IsActive = true,
                         Name = "Instalación de redes y WiFi",
                         Slug = "instalacion-redes-wifi"
                     },
@@ -344,8 +388,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 8,
                         DisplayOrder = 8,
-                        IsActive = true,
                         IconName = "router",
+                        IsActive = true,
                         Name = "Configuración de routers",
                         Slug = "configuracion-routers"
                     },
@@ -353,8 +397,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 9,
                         DisplayOrder = 9,
-                        IsActive = true,
                         IconName = "settings",
+                        IsActive = true,
                         Name = "Mantenimiento de equipos electrónicos",
                         Slug = "mantenimiento-electronico"
                     },
@@ -362,8 +406,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 10,
                         DisplayOrder = 10,
-                        IsActive = true,
                         IconName = "video",
+                        IsActive = true,
                         Name = "Instalación de cámaras de seguridad",
                         Slug = "camaras-seguridad"
                     },
@@ -371,8 +415,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 11,
                         DisplayOrder = 11,
-                        IsActive = true,
                         IconName = "wrench",
+                        IsActive = true,
                         Name = "Soporte técnico general",
                         Slug = "soporte-tecnico-general"
                     },
@@ -380,8 +424,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 12,
                         DisplayOrder = 12,
-                        IsActive = true,
                         IconName = "tool",
+                        IsActive = true,
                         Name = "Otros servicios técnicos",
                         Slug = "otros-servicios"
                     });
@@ -841,6 +885,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.AdminAuditLog", b =>
+            {
+                b.HasOne("TekniTek.Api.Domain.Entities.User", "Admin")
+                    .WithMany()
+                    .HasForeignKey("AdminId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Admin");
             });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.ServiceCategory", b =>

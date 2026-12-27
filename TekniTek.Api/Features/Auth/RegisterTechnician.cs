@@ -41,10 +41,10 @@ public static class RegisterTechnicianEndpoint
                 : StatusCodes.Status422UnprocessableEntity;
             return Results.Problem(title: result.Error.Code, detail: result.Error.Message, statusCode: status);
         })
-        .AllowAnonymous()
+        .RequireAuthorization("Admin")
         .WithName("RegisterTechnician")
         .WithSummary("Register a technician account")
-        .WithDescription("Creates a technician account, profile and service categories, then returns a JWT.")
+        .WithDescription("Legacy technician registration route. Only administrators may use it; prefer POST /api/admin/technicians.")
         .Produces<AuthResponse>(StatusCodes.Status201Created)
         .ProducesProblem(StatusCodes.Status409Conflict)
         .ProducesProblem(StatusCodes.Status422UnprocessableEntity);

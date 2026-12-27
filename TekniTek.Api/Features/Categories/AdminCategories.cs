@@ -4,8 +4,10 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Common.Security;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Entities;
+using TekniTek.Api.Features.Admin;
 
 namespace TekniTek.Api.Features.Categories;
 
@@ -36,7 +38,8 @@ public sealed class UpdateServiceCategoryValidator : AbstractValidator<UpdateSer
 public sealed class AdminCategoriesHandler(
     AppDbContext db,
     IValidator<CreateServiceCategoryRequest> createValidator,
-    IValidator<UpdateServiceCategoryRequest> updateValidator)
+    IValidator<UpdateServiceCategoryRequest> updateValidator,
+    AdminAuditService audit)
 {
     public async Task<IReadOnlyList<AdminCategoryResponse>> ListAsync(CancellationToken ct) =>
         await db.ServiceCategories.AsNoTracking()
@@ -82,6 +85,9 @@ public sealed class AdminCategoriesHandler(
             return Result<AdminCategoryResponse>.Failure("slug_already_exists", "Another category already uses this slug.");
         }
 
+        audit.Add("create", "category", category.Id.ToString(), new { category.Name, category.Slug });
+        await db.SaveChangesAsync(ct);
+
         return Result<AdminCategoryResponse>.Success(ToResponse(category, 0));
     }
 
@@ -106,6 +112,7 @@ public sealed class AdminCategoriesHandler(
         category.Slug = slug;
         category.DisplayOrder = request.DisplayOrder;
         category.IsActive = request.IsActive;
+        audit.Add("update", "category", category.Id.ToString(), new { category.Name, category.Slug, category.IsActive });
         try
         {
             await db.SaveChangesAsync(ct);
@@ -124,6 +131,7 @@ public sealed class AdminCategoriesHandler(
         if (category is null)
             return false;
         category.IsActive = false;
+        audit.Add("hide", "category", category.Id.ToString());
         await db.SaveChangesAsync(ct);
         return true;
     }

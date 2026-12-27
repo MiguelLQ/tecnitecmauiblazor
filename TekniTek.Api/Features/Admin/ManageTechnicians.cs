@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Common.Security;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Enums;
 
@@ -13,7 +14,7 @@ public sealed record AdminTechniciansQuery(
     bool? Verified = null,
     bool? Available = null);
 
-public sealed class AdminTechnicianHandler(AppDbContext db)
+public sealed class AdminTechnicianHandler(AppDbContext db, AdminAuditService audit)
 {
     public async Task<AdminTechnicianListResponse> ListAsync(AdminTechniciansQuery query, CancellationToken ct)
     {
@@ -101,6 +102,7 @@ public sealed class AdminTechnicianHandler(AppDbContext db)
         profile.User.UpdatedAt = DateTimeOffset.UtcNow;
         if (!request.IsActive)
             profile.IsAvailable = false;
+        audit.Add("set_status", "technician", technicianId.ToString(), new { request.IsActive });
         await db.SaveChangesAsync(ct);
         return await GetAsync(technicianId, ct);
     }
@@ -116,6 +118,7 @@ public sealed class AdminTechnicianHandler(AppDbContext db)
 
         profile.IsVerified = request.IsVerified;
         profile.UpdatedAt = DateTimeOffset.UtcNow;
+        audit.Add("set_verification", "technician", technicianId.ToString(), new { request.IsVerified });
         await db.SaveChangesAsync(ct);
         return await GetAsync(technicianId, ct);
     }

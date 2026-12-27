@@ -46,6 +46,17 @@ CREATE TABLE categorias_servicio (
     activo BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+CREATE TABLE auditoria_administradores (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    administrador_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
+    accion VARCHAR(80) NOT NULL,
+    tipo_entidad VARCHAR(80) NOT NULL,
+    entidad_id TEXT,
+    detalles_json JSONB,
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_auditoria_administradores_fecha ON auditoria_administradores(fecha_creacion);
+
 -- 4. Perfiles profesionales de tecnicos
 CREATE TABLE perfiles_tecnicos (
     usuario_id UUID PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,

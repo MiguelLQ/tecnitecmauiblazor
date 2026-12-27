@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using FluentValidation;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Enums;
@@ -76,7 +77,12 @@ public static class AdminFeatureExtensions
 {
     public static IServiceCollection AddAdminFeatures(this IServiceCollection services)
     {
+        services.AddScoped<AdminAuditService>();
+        services.AddScoped<AdminAuditHandler>();
         services.AddScoped<AdminTechnicianHandler>();
+        services.AddScoped<AdminTechnicianAccountHandler>();
+        services.AddScoped<IValidator<AdminCreateTechnicianRequest>, AdminCreateTechnicianValidator>();
+        services.AddScoped<IValidator<AdminUpdateTechnicianRequest>, AdminUpdateTechnicianValidator>();
         services.AddScoped<TechnicianReportsHandler>();
         return services;
     }
@@ -84,6 +90,8 @@ public static class AdminFeatureExtensions
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapAdminTechnicianEndpoints();
+        endpoints.MapAdminCreateTechnicianEndpoint();
+        endpoints.MapAdminAuditEndpoints();
         endpoints.MapTechnicianReports();
         return endpoints;
     }

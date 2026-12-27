@@ -44,6 +44,47 @@ public sealed record SetTechnicianActiveRequest(bool IsActive);
 
 public sealed record SetTechnicianVerifiedRequest(bool IsVerified);
 
+public sealed record AdminCreateTechnicianRequest
+{
+    public required string FullName { get; init; }
+    public required string Email { get; init; }
+    public required string Password { get; init; }
+    public required string Phone { get; init; }
+    public required string Bio { get; init; }
+    public int YearsExperience { get; init; }
+    public double CoverageRadiusKm { get; init; } = 15;
+    public required IReadOnlyList<int> CategoryIds { get; init; }
+    public bool IsActive { get; init; }
+    public bool IsVerified { get; init; }
+}
+
+public sealed record AdminUpdateTechnicianRequest
+{
+    public required string FullName { get; init; }
+    public required string Email { get; init; }
+    public required string Phone { get; init; }
+    public required string Bio { get; init; }
+    public int YearsExperience { get; init; }
+    public double CoverageRadiusKm { get; init; } = 15;
+    public required IReadOnlyList<int> CategoryIds { get; init; }
+}
+
+public sealed record AdminAuditLogResponse(
+    Guid Id,
+    Guid AdminId,
+    string AdminName,
+    string Action,
+    string EntityType,
+    string? EntityId,
+    string? DetailsJson,
+    DateTimeOffset CreatedAt);
+
+public sealed record AdminAuditLogListResponse(
+    IReadOnlyList<AdminAuditLogResponse> Items,
+    int Page,
+    int PageSize,
+    bool HasMore);
+
 public sealed record TechnicianAdminReport(
     int TotalTechnicians,
     int ActiveTechnicians,
