@@ -66,6 +66,7 @@ public sealed class AuthHandler(
         user.FailedLoginAttempts = 0;
         user.LockoutUntil = null;
         await db.SaveChangesAsync(ct);
+        authTokens.CacheUserSessionState(user.Id, user.IsActive, user.SessionsRevokedAt);
 
         return Result<AuthResponse>.Success(CreateResponse(user));
     }

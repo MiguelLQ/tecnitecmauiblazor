@@ -1,4 +1,3 @@
-using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TekniTek.Api.Common.Persistence;
@@ -23,30 +22,54 @@ public sealed class UpdateServiceStatusHandler(
         if (targetStatus is not (RequestStatus.OnTheWay or RequestStatus.InProgress or RequestStatus.Completed))
             return Result<ServiceTrackingResponse>.Failure("invalid_status_transition", "Only service progress states can be set by the assigned technician.");
 
+        var expectedStatus = targetStatus switch
+        {
+            RequestStatus.OnTheWay => RequestStatus.Accepted,
+            RequestStatus.InProgress => RequestStatus.OnTheWay,
+            RequestStatus.Completed => RequestStatus.InProgress,
+            _ => (RequestStatus?)null
+        };
+        if (expectedStatus is null)
+            return Result<ServiceTrackingResponse>.Failure("invalid_status_transition", "The requested service state transition is not allowed.");
+
         try
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-            var request = await db.ServiceRequests.SingleOrDefaultAsync(
-                x => x.Id == requestId && x.AssignedTechnicianId == currentUser.Id, ct);
-            if (request is null)
-                return Result<ServiceTrackingResponse>.Failure("request_not_found", "The assigned service request was not found.");
-
-            var validTransition = (request.Status, targetStatus) switch
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var now = DateTimeOffset.UtcNow;
+            var query = db.ServiceRequests.Where(x => x.Id == requestId
+                && x.AssignedTechnicianId == currentUser.Id
+                && x.Status == expectedStatus.Value);
+            var updated = targetStatus == RequestStatus.Completed
+                ? await query.ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.Status, targetStatus)
+                    .SetProperty(x => x.CompletedAt, now), ct)
+                : await query.ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.Status, targetStatus), ct);
+            if (updated == 0)
             {
-                (RequestStatus.Accepted, RequestStatus.OnTheWay) => true,
-                (RequestStatus.OnTheWay, RequestStatus.InProgress) => true,
-                (RequestStatus.InProgress, RequestStatus.Completed) => true,
-                _ => false
-            };
-            if (!validTransition)
+                var current = await db.ServiceRequests.AsNoTracking()
+                    .Where(x => x.Id == requestId && x.AssignedTechnicianId == currentUser.Id)
+                    .Select(x => new { x.Status })
+                    .SingleOrDefaultAsync(ct);
+                if (current is null)
+                    return Result<ServiceTrackingResponse>.Failure("request_not_found", "The assigned service request was not found.");
                 return Result<ServiceTrackingResponse>.Failure("invalid_status_transition", "The requested service state transition is not allowed.");
+            }
 
-            request.Status = targetStatus;
-            var profile = await db.TechnicianProfiles.SingleAsync(x => x.UserId == currentUser.Id, ct);
+            var clientId = await db.ServiceRequests.AsNoTracking()
+                .Where(x => x.Id == requestId)
+                .Select(x => x.ClientId)
+                .SingleAsync(ct);
+            var profile = await db.TechnicianProfiles.AsNoTracking()
+                .Where(x => x.UserId == currentUser.Id)
+                .Select(x => new { x.CurrentLocation })
+                .SingleAsync(ct);
             if (targetStatus == RequestStatus.Completed)
             {
-                request.CompletedAt = DateTimeOffset.UtcNow;
-                profile.CompletedJobsCount++;
+                await db.TechnicianProfiles
+                    .Where(x => x.UserId == currentUser.Id)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(
+                        x => x.CompletedJobsCount, x => x.CompletedJobsCount + 1), ct);
             }
             db.ServiceStatusHistory.Add(new()
             {
@@ -54,12 +77,12 @@ public sealed class UpdateServiceStatusHandler(
                 Status = targetStatus,
                 Latitude = profile.CurrentLocation?.Y,
                 Longitude = profile.CurrentLocation?.X,
-                ChangedAt = DateTimeOffset.UtcNow
+                ChangedAt = now
             });
 
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
-            return await NotifyAndGetTrackingResponseAsync(request, targetStatus, requestId, ct);
+            return await NotifyAndGetTrackingResponseAsync(clientId, targetStatus, requestId, ct);
         }
         catch (Exception ex) when (IsSerializationConflict(ex))
         {
@@ -69,7 +92,7 @@ public sealed class UpdateServiceStatusHandler(
     }
 
     private async Task<Result<ServiceTrackingResponse>> NotifyAndGetTrackingResponseAsync(
-        ServiceRequest request,
+        Guid clientId,
         RequestStatus targetStatus,
         Guid requestId,
         CancellationToken ct)
@@ -79,7 +102,7 @@ public sealed class UpdateServiceStatusHandler(
             .Where(x => x.UserId == currentUser.Id)
             .Select(x => new { x.CurrentLocation, x.UpdatedAt })
             .SingleAsync(ct);
-        await notifier.ServiceStatusUpdatedAsync(request.ClientId, currentUser.Id, requestId, targetStatus, ct);
+        await notifier.ServiceStatusUpdatedAsync(clientId, currentUser.Id, requestId, targetStatus, ct);
         return Result<ServiceTrackingResponse>.Success(new(
             requestId,
             targetStatus,
@@ -96,7 +119,7 @@ public sealed class UpdateServiceStatusHandler(
             DbUpdateException { InnerException: PostgresException inner } => inner,
             _ => null
         };
-        return postgres?.SqlState == "40001";
+        return postgres?.SqlState is "40001" or "40P01";
     }
 }
 

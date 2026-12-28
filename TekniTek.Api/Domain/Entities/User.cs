@@ -19,6 +19,7 @@ public sealed class User
     public DateTimeOffset? EmailVerifiedAt { get; set; }
     public int FailedLoginAttempts { get; set; }
     public DateTimeOffset? LockoutUntil { get; set; }
+    public DateTimeOffset? SessionsRevokedAt { get; set; }
     public TechnicianProfile? TechnicianProfile { get; set; }
 }
 

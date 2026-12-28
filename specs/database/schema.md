@@ -17,7 +17,7 @@ El esquema objetivo usa PostgreSQL/PostGIS y nombres físicos en español con `s
 
 | Entidad C# | Tabla PostgreSQL | Columnas |
 | --- | --- | --- |
-| `User` | `usuarios` | `id`, `nombre_completo`, `correo`, `contrasena_hash`, `telefono`, `rol`, `foto_url`, `direccion_predeterminada`, `ubicacion_predeterminada`, `activo`, `fecha_creacion`, `fecha_actualizacion` |
+| `User` | `usuarios` | `id`, `nombre_completo`, `correo`, `contrasena_hash`, `telefono`, `rol`, `foto_url`, `direccion_predeterminada`, `ubicacion_predeterminada`, `activo`, `sesiones_revocadas_en`, `fecha_creacion`, `fecha_actualizacion` |
 | `ServiceCategory` | `categorias_servicio` | `id`, `nombre`, `slug`, `nombre_icono`, `orden_visualizacion` |
 | `TechnicianProfile` | `perfiles_tecnicos` | `usuario_id`, `titular`, `biografia`, `anios_experiencia`, `tarifa_base`, `esta_disponible`, `esta_verificado`, `radio_cobertura_km`, `dias_disponibles`, `turno_disponible`, `ubicacion_actual`, `calificacion_promedio`, `trabajos_completados`, `fecha_actualizacion` |
 | `TechnicianCategory` | `tecnico_categorias` | `tecnico_id`, `categoria_id` |

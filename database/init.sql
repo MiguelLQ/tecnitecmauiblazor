@@ -34,6 +34,7 @@ CREATE TABLE usuarios (
     correo_verificado_en TIMESTAMPTZ,
     intentos_fallidos INT NOT NULL DEFAULT 0,
     bloqueado_hasta TIMESTAMPTZ,
+    sesiones_revocadas_en TIMESTAMPTZ,
     fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     fecha_actualizacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

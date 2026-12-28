@@ -891,6 +891,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("correo_verificado_en");
 
+                b.Property<DateTimeOffset?>("SessionsRevokedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sesiones_revocadas_en");
+
                 b.Property<int>("FailedLoginAttempts")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")

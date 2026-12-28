@@ -1,4 +1,3 @@
-using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TekniTek.Api.Common.Persistence;
@@ -15,11 +14,14 @@ public sealed class AcceptProposalHandler(AppDbContext db, CurrentUser currentUs
     {
         var clientId = currentUser.Id;
         Guid technicianId;
-        await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             try
             {
-                var request = await db.ServiceRequests.SingleOrDefaultAsync(x => x.Id == requestId, ct);
+                var request = await db.ServiceRequests.AsNoTracking()
+                    .Where(x => x.Id == requestId)
+                    .Select(x => new { x.ClientId, x.Status })
+                    .SingleOrDefaultAsync(ct);
                 if (request is null)
                     return Result<AcceptProposalResponse>.Failure("request_not_found", "The service request was not found.");
                 if (request.ClientId != clientId)
@@ -27,29 +29,44 @@ public sealed class AcceptProposalHandler(AppDbContext db, CurrentUser currentUs
                 if (request.Status != RequestStatus.Requested)
                     return Result<AcceptProposalResponse>.Failure("request_already_assigned", "The request is no longer open.");
 
-                var proposal = await db.Proposals.SingleOrDefaultAsync(x => x.Id == proposalId && x.RequestId == requestId, ct);
+                var proposal = await db.Proposals.AsNoTracking()
+                    .Where(x => x.Id == proposalId && x.RequestId == requestId)
+                    .Select(x => new { x.TechnicianId, x.Status, x.OfferedPrice })
+                    .SingleOrDefaultAsync(ct);
                 if (proposal is null)
                     return Result<AcceptProposalResponse>.Failure("proposal_not_found", "The proposal was not found for this request.");
                 if (proposal.Status != ProposalStatus.Pending)
                     return Result<AcceptProposalResponse>.Failure("proposal_not_pending", "Only a pending proposal can be accepted.");
 
                 technicianId = proposal.TechnicianId;
-                proposal.Status = ProposalStatus.Accepted;
-                request.AssignedTechnicianId = technicianId;
-                request.Status = RequestStatus.Accepted;
-                request.AgreedPrice = proposal.OfferedPrice;
+
+                // Actualización condicional como única barrera atómica: solo una aceptación
+                // puede pasar de Solicitud abierta a asignada aunque compitan en paralelo.
+                var accepted = await db.ServiceRequests
+                    .Where(x => x.Id == requestId && x.ClientId == clientId && x.Status == RequestStatus.Requested)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(x => x.AssignedTechnicianId, technicianId)
+                        .SetProperty(x => x.Status, RequestStatus.Accepted)
+                        .SetProperty(x => x.AgreedPrice, proposal.OfferedPrice), ct);
+                if (accepted == 0)
+                    return Result<AcceptProposalResponse>.Failure("request_already_assigned", "Another proposal was accepted first. Refresh the request and try again.");
+
+                var proposalAccepted = await db.Proposals
+                    .Where(x => x.Id == proposalId && x.RequestId == requestId && x.Status == ProposalStatus.Pending)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Status, ProposalStatus.Accepted), ct);
+                if (proposalAccepted == 0)
+                    return Result<AcceptProposalResponse>.Failure("proposal_not_pending", "Only a pending proposal can be accepted.");
+
+                await db.Proposals
+                    .Where(x => x.RequestId == requestId && x.Id != proposalId && x.Status == ProposalStatus.Pending)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Status, ProposalStatus.Rejected), ct);
+
                 db.ServiceStatusHistory.Add(new()
                 {
                     RequestId = requestId,
                     Status = RequestStatus.Accepted,
                     ChangedAt = DateTimeOffset.UtcNow
                 });
-
-                var otherPending = await db.Proposals
-                    .Where(x => x.RequestId == requestId && x.Id != proposalId && x.Status == ProposalStatus.Pending)
-                    .ToListAsync(ct);
-                foreach (var other in otherPending) other.Status = ProposalStatus.Rejected;
-
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
             }

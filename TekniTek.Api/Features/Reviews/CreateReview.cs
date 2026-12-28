@@ -1,4 +1,3 @@
-using System.Data;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -35,9 +34,11 @@ public sealed class CreateReviewHandler(
             return Result<ReviewResponse>.Failure(
                 "validation_failed", string.Join(" ", validation.Errors.Select(x => x.ErrorMessage)));
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var request = await db.ServiceRequests.SingleOrDefaultAsync(
-            x => x.Id == requestId && x.ClientId == currentUser.Id, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var request = await db.ServiceRequests.AsNoTracking()
+            .Where(x => x.Id == requestId && x.ClientId == currentUser.Id)
+            .Select(x => new { x.Status, x.AssignedTechnicianId })
+            .SingleOrDefaultAsync(ct);
         if (request is null)
             return Result<ReviewResponse>.Failure("request_not_found", "The service request was not found.");
         if (request.Status != RequestStatus.Completed || request.AssignedTechnicianId is null)
@@ -63,6 +64,14 @@ public sealed class CreateReviewHandler(
             CreatedAt = DateTimeOffset.UtcNow
         };
         db.Reviews.Add(review);
+
+        // Serializa por técnico para recalcular promedios sin aislamiento Serializable;
+        // en SQLite la propia escritura ya es serializable.
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM perfiles_tecnicos WHERE usuario_id = {review.TechnicianId} FOR UPDATE", ct);
+        }
         var profile = await db.TechnicianProfiles.SingleAsync(x => x.UserId == review.TechnicianId, ct);
         var stats = await db.Reviews
             .Where(x => x.TechnicianId == review.TechnicianId && x.ModerationStatus == "Published")
@@ -110,7 +119,7 @@ public sealed class CreateReviewHandler(
             DbUpdateException { InnerException: PostgresException inner } => inner,
             _ => null
         };
-        return postgres?.SqlState is "23505" or "40001";
+        return postgres?.SqlState is "23505" or "40001" or "40P01";
     }
 }
 

@@ -59,10 +59,13 @@ public sealed class AuthTokenService(AppDbContext db, IMemoryCache? cache = null
         return raw;
     }
 
-    public Task<Domain.Entities.AuthToken?> FindAsync(string purpose, string raw, CancellationToken ct) =>
-        db.AuthTokens.Include(x => x.User)
-            .SingleOrDefaultAsync(x => x.Purpose == purpose && x.TokenHash == Hash(raw)
-                && x.UsedAt == null && x.ExpiresAt > DateTimeOffset.UtcNow, ct);
+    public async Task<Domain.Entities.AuthToken?> FindAsync(string purpose, string raw, CancellationToken ct)
+    {
+        var token = await db.AuthTokens.Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.Purpose == purpose && x.TokenHash == Hash(raw)
+                && x.UsedAt == null, ct);
+        return token is not null && token.ExpiresAt > DateTimeOffset.UtcNow ? token : null;
+    }
 
     public async Task RevokeJwtAsync(Guid userId, string jti, DateTimeOffset expiresAt, CancellationToken ct)
     {
@@ -85,11 +88,57 @@ public sealed class AuthTokenService(AppDbContext db, IMemoryCache? cache = null
         var key = CacheKey(hash);
         if (cache is not null && cache.TryGetValue(key, out bool cached))
             return cached;
-        var revoked = await db.AuthTokens.AnyAsync(x => x.Purpose == "revoked_jwt" && x.TokenHash == hash
-            && x.ExpiresAt > DateTimeOffset.UtcNow, ct);
+        var revoked = await IsRevokedAsync(hash, ct);
         cache?.Set(key, revoked, RevocationCacheTtl);
         return revoked;
     }
 
+    private async Task<bool> IsRevokedAsync(string hash, CancellationToken ct)
+    {
+        var expiresAt = await db.AuthTokens.AsNoTracking()
+            .Where(x => x.Purpose == "revoked_jwt" && x.TokenHash == hash)
+            .Select(x => (DateTimeOffset?)x.ExpiresAt)
+            .FirstOrDefaultAsync(ct);
+        return expiresAt is { } expires && expires > DateTimeOffset.UtcNow;
+    }
+
+    public async Task<bool> IsSessionValidAsync(Guid userId, string jti, DateTimeOffset? issuedAt, CancellationToken ct)
+    {
+        var hash = Hash(jti);
+        var revokedKey = CacheKey(hash);
+        bool revoked;
+        if (cache is not null && cache.TryGetValue(revokedKey, out bool cachedRevoked))
+            revoked = cachedRevoked;
+        else
+        {
+            revoked = await IsRevokedAsync(hash, ct);
+            cache?.Set(revokedKey, revoked, RevocationCacheTtl);
+        }
+        if (revoked)
+            return false;
+
+        var stateKey = UserCacheKey(userId);
+        UserSessionState? state = null;
+        if (cache is null || !cache.TryGetValue(stateKey, out state))
+        {
+            state = await db.Users.AsNoTracking()
+                .Where(x => x.Id == userId)
+                .Select(x => new UserSessionState(x.IsActive, x.SessionsRevokedAt))
+                .SingleOrDefaultAsync(ct);
+            if (state is not null)
+                cache?.Set(stateKey, state, RevocationCacheTtl);
+        }
+        if (state is null || !state.IsActive)
+            return false;
+        return state.SessionsRevokedAt is not { } revokedAt
+            || (issuedAt is { } issued && issued >= revokedAt);
+    }
+
+    public void CacheUserSessionState(Guid userId, bool isActive, DateTimeOffset? sessionsRevokedAt) =>
+        cache?.Set(UserCacheKey(userId), new UserSessionState(isActive, sessionsRevokedAt), RevocationCacheTtl);
+
     private static string CacheKey(string hash) => $"jwt-revoked:{hash}";
+    private static string UserCacheKey(Guid userId) => $"user-session:{userId:N}";
+
+    private sealed record UserSessionState(bool IsActive, DateTimeOffset? SessionsRevokedAt);
 }

@@ -103,14 +103,30 @@ public static class ServiceCollectionExtensions
                 {
                     OnTokenValidated = async context =>
                     {
+                        var userIdRaw = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier)
+                            ?? context.Principal?.FindFirstValue(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub);
                         var jti = context.Principal?.FindFirstValue(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)
                             ?? context.Principal?.FindFirstValue("jti");
-                        if (!string.IsNullOrWhiteSpace(jti))
+                        if (!Guid.TryParse(userIdRaw, out var userId) || string.IsNullOrWhiteSpace(jti))
                         {
-                            var tokenService = context.HttpContext.RequestServices.GetRequiredService<AuthTokenService>();
-                            if (await tokenService.IsJwtRevokedAsync(jti, context.HttpContext.RequestAborted))
-                                context.Fail("Token revoked.");
+                            context.Fail("Invalid token.");
+                            return;
                         }
+
+                        DateTimeOffset? issuedAt = null;
+                        var issuedMsRaw = context.Principal?.FindFirstValue(JwtProvider.IssuedAtMsClaim);
+                        if (long.TryParse(issuedMsRaw, out var issuedMs))
+                            issuedAt = DateTimeOffset.FromUnixTimeMilliseconds(issuedMs);
+                        else
+                        {
+                            var issuedSecondsRaw = context.Principal?.FindFirstValue(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Iat);
+                            if (long.TryParse(issuedSecondsRaw, out var issuedSeconds))
+                                issuedAt = DateTimeOffset.FromUnixTimeSeconds(issuedSeconds);
+                        }
+
+                        var tokenService = context.HttpContext.RequestServices.GetRequiredService<AuthTokenService>();
+                        if (!await tokenService.IsSessionValidAsync(userId, jti, issuedAt, context.HttpContext.RequestAborted))
+                            context.Fail("Token revoked or account inactive.");
                     },
                     OnMessageReceived = context =>
                     {

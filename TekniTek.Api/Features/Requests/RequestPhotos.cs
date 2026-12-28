@@ -1,4 +1,3 @@
-using System.Data;
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Security;
@@ -26,7 +25,13 @@ public sealed class RequestPhotoHandlers(
         if (image.Error is not null)
             return Result<RequestPhotoResponse>.Failure("validation_failed", image.Error);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Bloquea la solicitud para serializar subidas concurrentes y respetar el límite de 5 fotos.
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM solicitudes_servicio WHERE id = {requestId} FOR UPDATE", ct);
+        }
         var request = await db.ServiceRequests.AsNoTracking()
             .Where(x => x.Id == requestId && x.ClientId == currentUser.Id)
             .Select(x => new { x.Status })

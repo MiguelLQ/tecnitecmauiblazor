@@ -29,5 +29,6 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         entity.Property(x => x.EmailVerifiedAt).HasColumnName("correo_verificado_en");
         entity.Property(x => x.FailedLoginAttempts).HasColumnName("intentos_fallidos").HasDefaultValue(0);
         entity.Property(x => x.LockoutUntil).HasColumnName("bloqueado_hasta");
+        entity.Property(x => x.SessionsRevokedAt).HasColumnName("sesiones_revocadas_en");
     }
 }

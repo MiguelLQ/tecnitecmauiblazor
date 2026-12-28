@@ -43,11 +43,14 @@ public sealed class ProductionAuthHandler(
         if (token is null || !string.Equals(token.User.Email, Normalize(request.Email), StringComparison.OrdinalIgnoreCase))
             return Result<bool>.Failure("invalid_reset_token", "The password reset token is invalid or expired.");
 
+        var now = DateTimeOffset.UtcNow;
         token.User.PasswordHash = passwordHasher.Hash(request.NewPassword);
         token.User.FailedLoginAttempts = 0;
         token.User.LockoutUntil = null;
-        token.UsedAt = DateTimeOffset.UtcNow;
+        token.User.SessionsRevokedAt = now;
+        token.UsedAt = now;
         await db.SaveChangesAsync(ct);
+        tokens.CacheUserSessionState(token.UserId, token.User.IsActive, now);
         return Result<bool>.Success(true);
     }
 

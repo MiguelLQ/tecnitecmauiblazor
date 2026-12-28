@@ -1,4 +1,3 @@
-using System.Data;
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Realtime;
@@ -20,35 +19,52 @@ public sealed class CancelRequestHandler(
     {
         Guid[] affectedTechnicianIds;
         List<string> photoKeys;
-        await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct))
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
-            var request = await db.ServiceRequests.SingleOrDefaultAsync(
-                x => x.Id == requestId && x.ClientId == currentUser.Id, ct);
-            if (request is null)
-                return Result<RequestStatus>.Failure("request_not_found", "The service request was not found.");
-            if (request.Status is not (RequestStatus.Requested or RequestStatus.Accepted))
-                return Result<RequestStatus>.Failure("request_not_cancellable", "The service can no longer be cancelled.");
+            // Actualización condicional: evita cancelar una solicitud que otro flujo
+            // ya movió a un estado terminal (por ejemplo, completada en paralelo).
+            var cancelled = await db.ServiceRequests
+                .Where(x => x.Id == requestId && x.ClientId == currentUser.Id
+                    && (x.Status == RequestStatus.Requested || x.Status == RequestStatus.Accepted))
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.Status, RequestStatus.Cancelled)
+                    .SetProperty(x => x.AssignedTechnicianId, (Guid?)null), ct);
+            if (cancelled == 0)
+            {
+                var exists = await db.ServiceRequests.AsNoTracking()
+                    .AnyAsync(x => x.Id == requestId && x.ClientId == currentUser.Id, ct);
+                return exists
+                    ? Result<RequestStatus>.Failure("request_not_cancellable", "The service can no longer be cancelled.")
+                    : Result<RequestStatus>.Failure("request_not_found", "The service request was not found.");
+            }
 
-            request.Status = RequestStatus.Cancelled;
-            request.AssignedTechnicianId = null;
+            affectedTechnicianIds = await db.Proposals.AsNoTracking()
+                .Where(x => x.RequestId == requestId
+                    && (x.Status == ProposalStatus.Pending || x.Status == ProposalStatus.Accepted))
+                .Select(x => x.TechnicianId)
+                .Distinct()
+                .ToArrayAsync(ct);
+            await db.Proposals
+                .Where(x => x.RequestId == requestId
+                    && (x.Status == ProposalStatus.Pending || x.Status == ProposalStatus.Accepted))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Status, ProposalStatus.Rejected), ct);
+
+            photoKeys = (await db.RequestPhotos.AsNoTracking()
+                .Where(x => x.RequestId == requestId)
+                .Select(x => x.ImageUrl)
+                .ToListAsync(ct))
+                .Where(key => !string.IsNullOrWhiteSpace(key))
+                .ToList();
+            await db.RequestPhotos
+                .Where(x => x.RequestId == requestId)
+                .ExecuteDeleteAsync(ct);
+
             db.ServiceStatusHistory.Add(new()
             {
                 RequestId = requestId,
                 Status = RequestStatus.Cancelled,
                 ChangedAt = DateTimeOffset.UtcNow
             });
-            var proposals = await db.Proposals
-                .Where(x => x.RequestId == requestId
-                    && (x.Status == ProposalStatus.Pending || x.Status == ProposalStatus.Accepted))
-                .ToListAsync(ct);
-            affectedTechnicianIds = proposals.Select(x => x.TechnicianId).Distinct().ToArray();
-            foreach (var proposal in proposals)
-                proposal.Status = ProposalStatus.Rejected;
-
-            var photos = await db.RequestPhotos.Where(x => x.RequestId == requestId).ToListAsync(ct);
-            photoKeys = photos.Select(x => x.ImageUrl).Where(key => !string.IsNullOrWhiteSpace(key)).ToList();
-            db.RequestPhotos.RemoveRange(photos);
-
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
         }

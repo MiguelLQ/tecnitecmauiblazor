@@ -1,4 +1,3 @@
-using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TekniTek.Api.Common.Persistence;
@@ -23,31 +22,53 @@ public sealed class ConfirmServiceCompletionHandler(
     {
         try
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-            var request = await db.ServiceRequests.SingleOrDefaultAsync(
-                x => x.Id == requestId && x.ClientId == currentUser.Id, ct);
-            if (request is null)
-                return Result<ServiceTrackingResponse>.Failure("request_not_found", "The client service request was not found.");
-            if (request.AssignedTechnicianId is not { } technicianId)
-                return Result<ServiceTrackingResponse>.Failure("service_not_started", "The service has no assigned technician yet.");
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var now = DateTimeOffset.UtcNow;
+            var completed = await db.ServiceRequests
+                .Where(x => x.Id == requestId && x.ClientId == currentUser.Id
+                    && x.AssignedTechnicianId != null
+                    && (x.Status == RequestStatus.Accepted
+                        || x.Status == RequestStatus.OnTheWay
+                        || x.Status == RequestStatus.InProgress))
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.Status, RequestStatus.Completed)
+                    .SetProperty(x => x.CompletedAt, now), ct);
+            if (completed == 0)
+            {
+                var current = await db.ServiceRequests.AsNoTracking()
+                    .Where(x => x.Id == requestId && x.ClientId == currentUser.Id)
+                    .Select(x => new { x.AssignedTechnicianId })
+                    .SingleOrDefaultAsync(ct);
+                if (current is null)
+                    return Result<ServiceTrackingResponse>.Failure("request_not_found", "The client service request was not found.");
+                return current.AssignedTechnicianId is null
+                    ? Result<ServiceTrackingResponse>.Failure("service_not_started", "The service has no assigned technician yet.")
+                    : Result<ServiceTrackingResponse>.Failure(
+                        "invalid_status_transition",
+                        "The service can only be completed after a technician is accepted and before it is completed or cancelled.");
+            }
 
-            var validTransition = request.Status is RequestStatus.Accepted or RequestStatus.OnTheWay or RequestStatus.InProgress;
-            if (!validTransition)
-                return Result<ServiceTrackingResponse>.Failure(
-                    "invalid_status_transition",
-                    "The service can only be completed after a technician is accepted and before it is completed or cancelled.");
+            var assigned = await db.ServiceRequests.AsNoTracking()
+                .Where(x => x.Id == requestId)
+                .Select(x => new { x.ClientId, x.AssignedTechnicianId })
+                .SingleAsync(ct);
+            var technicianId = assigned.AssignedTechnicianId!.Value;
 
-            request.Status = RequestStatus.Completed;
-            request.CompletedAt = DateTimeOffset.UtcNow;
-            var profile = await db.TechnicianProfiles.SingleAsync(x => x.UserId == technicianId, ct);
-            profile.CompletedJobsCount++;
+            await db.TechnicianProfiles
+                .Where(x => x.UserId == technicianId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    profile => profile.CompletedJobsCount, profile => profile.CompletedJobsCount + 1), ct);
+            var profile = await db.TechnicianProfiles.AsNoTracking()
+                .Where(x => x.UserId == technicianId)
+                .Select(x => new { x.CurrentLocation })
+                .SingleAsync(ct);
             db.ServiceStatusHistory.Add(new()
             {
                 RequestId = requestId,
                 Status = RequestStatus.Completed,
                 Latitude = profile.CurrentLocation?.Y,
                 Longitude = profile.CurrentLocation?.X,
-                ChangedAt = DateTimeOffset.UtcNow
+                ChangedAt = now
             });
 
             await db.SaveChangesAsync(ct);
@@ -58,7 +79,7 @@ public sealed class ConfirmServiceCompletionHandler(
                 .Select(x => new { x.CurrentLocation, x.UpdatedAt })
                 .SingleAsync(ct);
             await notifier.ServiceStatusUpdatedAsync(
-                request.ClientId, technicianId, requestId, RequestStatus.Completed, ct);
+                assigned.ClientId, technicianId, requestId, RequestStatus.Completed, ct);
             return Result<ServiceTrackingResponse>.Success(new(
                 requestId,
                 RequestStatus.Completed,

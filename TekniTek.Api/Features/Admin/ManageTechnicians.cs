@@ -14,7 +14,7 @@ public sealed record AdminTechniciansQuery(
     bool? Verified = null,
     bool? Available = null);
 
-public sealed class AdminTechnicianHandler(AppDbContext db, AdminAuditService audit)
+public sealed class AdminTechnicianHandler(AppDbContext db, AdminAuditService audit, AuthTokenService? authTokens = null)
 {
     public async Task<AdminTechnicianListResponse> ListAsync(AdminTechniciansQuery query, CancellationToken ct)
     {
@@ -98,12 +98,17 @@ public sealed class AdminTechnicianHandler(AppDbContext db, AdminAuditService au
         if (profile is null)
             return null;
 
+        var now = DateTimeOffset.UtcNow;
         profile.User.IsActive = request.IsActive;
-        profile.User.UpdatedAt = DateTimeOffset.UtcNow;
+        profile.User.UpdatedAt = now;
         if (!request.IsActive)
+        {
+            profile.User.SessionsRevokedAt = now;
             profile.IsAvailable = false;
+        }
         audit.Add("set_status", "technician", technicianId.ToString(), new { request.IsActive });
         await db.SaveChangesAsync(ct);
+        authTokens?.CacheUserSessionState(technicianId, profile.User.IsActive, profile.User.SessionsRevokedAt);
         return await GetAsync(technicianId, ct);
     }
 

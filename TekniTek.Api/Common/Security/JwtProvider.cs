@@ -20,6 +20,8 @@ public sealed record IssuedToken(string AccessToken, DateTimeOffset ExpiresAt);
 
 public sealed class JwtProvider(JwtOptions options)
 {
+    public const string IssuedAtMsClaim = "iat_ms";
+
     private readonly SigningCredentials _credentials = new(
         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.SigningKey)),
         SecurityAlgorithms.HmacSha256);
@@ -28,9 +30,12 @@ public sealed class JwtProvider(JwtOptions options)
     {
         var expiresAt = DateTimeOffset.UtcNow.AddMinutes(options.ExpiresMinutes > 0 ? options.ExpiresMinutes : 30 * 24 * 60);
         var jti = Guid.NewGuid().ToString("N");
+        var now = DateTimeOffset.UtcNow;
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Jti, jti),
+            new Claim(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+            new Claim(IssuedAtMsClaim, now.ToUnixTimeMilliseconds().ToString(), ClaimValueTypes.Integer64),
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.FullName),
