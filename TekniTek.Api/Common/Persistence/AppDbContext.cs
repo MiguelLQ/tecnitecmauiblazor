@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     internal static void ConfigureModel(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("postgis");
+        modelBuilder.HasPostgresExtension("pg_trgm");
         modelBuilder.HasPostgresEnum("rol_usuario", ["Cliente", "Tecnico", "Administrador"]);
         modelBuilder.HasPostgresEnum("turno_trabajo", ["Manana", "Tarde", "Noche", "DiaCompleto"]);
         modelBuilder.HasPostgresEnum("estado_solicitud", ["Solicitado", "Aceptado", "EnCamino", "EnAtencion", "Completado", "Cancelado"]);

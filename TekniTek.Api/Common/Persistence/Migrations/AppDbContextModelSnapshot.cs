@@ -32,6 +32,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "estado_solicitud", new[] { "Solicitado", "Aceptado", "EnCamino", "EnAtencion", "Completado", "Cancelado" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "rol_usuario", new[] { "Cliente", "Tecnico", "Administrador" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "turno_trabajo", new[] { "Manana", "Tarde", "Noche", "DiaCompleto" });
+        NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 

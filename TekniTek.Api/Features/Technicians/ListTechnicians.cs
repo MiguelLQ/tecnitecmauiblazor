@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Common.Search;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Enums;
 
@@ -31,11 +32,24 @@ public sealed class ListTechniciansHandler(AppDbContext db)
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var term = query.Search.Trim().ToLowerInvariant();
-            technicians = technicians.Where(x =>
-                x.User.FullName.ToLower().Contains(term) ||
-                (x.Headline != null && x.Headline.ToLower().Contains(term)) ||
-                x.Categories.Any(c => c.Category.IsActive && c.Category.Name.ToLower().Contains(term)));
+            var term = query.Search.Trim();
+            if (db.Database.IsNpgsql())
+            {
+                // ILIKE con comodines escapados es cubierto por los índices GIN pg_trgm.
+                var pattern = LikePattern.Contains(term);
+                technicians = technicians.Where(x =>
+                    EF.Functions.ILike(x.User.FullName, pattern) ||
+                    (x.Headline != null && EF.Functions.ILike(x.Headline, pattern)) ||
+                    x.Categories.Any(c => c.Category.IsActive && EF.Functions.ILike(c.Category.Name, pattern)));
+            }
+            else
+            {
+                var lower = term.ToLowerInvariant();
+                technicians = technicians.Where(x =>
+                    x.User.FullName.ToLower().Contains(lower) ||
+                    (x.Headline != null && x.Headline.ToLower().Contains(lower)) ||
+                    x.Categories.Any(c => c.Category.IsActive && c.Category.Name.ToLower().Contains(lower)));
+            }
         }
 
         var rows = await technicians

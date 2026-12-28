@@ -4,6 +4,7 @@
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "postgis";
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
 -- 1. Tipos enumerados
 CREATE TYPE rol_usuario AS ENUM ('Cliente', 'Tecnico', 'Administrador');
@@ -40,6 +41,8 @@ CREATE TABLE usuarios (
 );
 
 CREATE INDEX idx_usuarios_correo ON usuarios (correo);
+CREATE INDEX idx_usuarios_nombre_trgm ON usuarios USING GIN (nombre_completo gin_trgm_ops);
+CREATE INDEX idx_usuarios_correo_trgm ON usuarios USING GIN (correo gin_trgm_ops);
 
 CREATE TABLE tokens_autenticacion (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -62,6 +65,8 @@ CREATE TABLE categorias_servicio (
     orden_visualizacion INT NOT NULL DEFAULT 0,
     activo BOOLEAN NOT NULL DEFAULT TRUE
 );
+CREATE INDEX idx_categorias_servicio_nombre_trgm
+    ON categorias_servicio USING GIN (nombre gin_trgm_ops);
 
 CREATE TABLE auditoria_administradores (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -101,6 +106,8 @@ CREATE INDEX idx_perfiles_tecnicos_disponible
     ON perfiles_tecnicos (esta_disponible) WHERE esta_disponible = TRUE;
 CREATE INDEX idx_perfiles_tecnicos_ranking
     ON perfiles_tecnicos (calificacion_promedio DESC, trabajos_completados DESC);
+CREATE INDEX idx_perfiles_tecnicos_titular_trgm
+    ON perfiles_tecnicos USING GIN (titular gin_trgm_ops);
 
 -- 5. Especialidades por tecnico
 CREATE TABLE tecnico_categorias (

@@ -46,6 +46,8 @@ Nunca uses producción en `TEKNITEK_TEST_POSTGRES_CONNECTION`. Las credenciales 
 | Esquema de persistencia | `PersistenceSchemaTests.cs` | Nombres físicos en español, tipos actualizados de categorías/chat y mapeo del modelo. |
 | Notificador SignalR | `SignalRMarketplaceNotifierTests.cs` | Publicación de mensajes de chat al grupo de la solicitud en el hub. |
 | Especialidades y reseñas | `CategoriesAndReviewsTests.cs` | Ocultamiento de categorías, slug duplicado y bloqueo de uso de categorías inactivas; verifica el índice único que evita reseñas duplicadas concurrentes. |
+| Directorio de técnicos | `ListTechniciansTests.cs` | Búsqueda por nombre, titular y categoría activa, filtro por categoría/disponibilidad, exclusión de cuentas inactivas, paginación con `hasMore` y escape de comodines para patrones `ILIKE`. |
+| Geocodificación de direcciones | `GeocodingTests.cs` | Solicitud sin GPS de cliente sin ubicación previa usa el punto geocodificado; no se consulta al proveedor si existe ubicación predeterminada; fallos o proveedor deshabilitado dejan `ubicacion = NULL` sin impedir la creación; parseo, caché y escape de URL del cliente Nominatim con HTTP simulado. |
 
 ## Infraestructura de pruebas
 

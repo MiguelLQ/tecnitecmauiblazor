@@ -148,7 +148,7 @@ internal sealed class SqliteTestAppDbContext(DbContextOptions<AppDbContext> opti
         base.OnModelCreating(modelBuilder);
         var pointConverter = new ValueConverter<Point, string>(
             point => $"{point.X}|{point.Y}",
-            value => new Point(double.Parse(value.Split('|')[1]), double.Parse(value.Split('|')[0])) { SRID = 4326 });
+            value => new Point(double.Parse(value.Split('|')[0]), double.Parse(value.Split('|')[1])) { SRID = 4326 });
         var daysConverter = new ValueConverter<string[], string>(
             days => string.Join('|', days),
             value => value.Split('|'));

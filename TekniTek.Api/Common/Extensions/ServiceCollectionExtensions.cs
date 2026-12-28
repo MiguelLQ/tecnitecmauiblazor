@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TekniTek.Api.Common.Exceptions;
+using TekniTek.Api.Common.Geocoding;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Realtime;
 using TekniTek.Api.Common.Security;
@@ -73,6 +74,27 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IFileStorageService, CloudinaryStorageService>();
         else
             services.AddSingleton<IFileStorageService, FileStorageService>();
+
+        var geocodingOptions = configuration.GetSection("Geocoding").Get<GeocodingOptions>() ?? new GeocodingOptions();
+        services.AddSingleton(geocodingOptions);
+        if (geocodingOptions.Enabled)
+        {
+            services.AddHttpClient<IGeocodingService, NominatimGeocodingService>(client =>
+            {
+                var baseUrl = string.IsNullOrWhiteSpace(geocodingOptions.BaseUrl)
+                    ? "https://nominatim.openstreetmap.org"
+                    : geocodingOptions.BaseUrl;
+                client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+                client.Timeout = TimeSpan.FromSeconds(Math.Clamp(geocodingOptions.TimeoutSeconds, 1, 30));
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                    string.IsNullOrWhiteSpace(geocodingOptions.UserAgent) ? "TekniTek/1.0" : geocodingOptions.UserAgent);
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            });
+        }
+        else
+        {
+            services.AddSingleton<IGeocodingService, NullGeocodingService>();
+        }
 
         var jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>()
             ?? throw new InvalidOperationException("Configure the Jwt section.");

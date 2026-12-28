@@ -4,6 +4,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using NetTopologySuite;
 using Npgsql;
+using TekniTek.Api.Common.Geocoding;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Security;
 using TekniTek.Api.Contracts;
@@ -38,7 +39,8 @@ public sealed class CreateServiceRequestHandler(
     AppDbContext db,
     CurrentUser currentUser,
     IValidator<CreateServiceRequestRequest> validator,
-    NpgsqlDataSource? dataSource = null)
+    NpgsqlDataSource? dataSource = null,
+    IGeocodingService? geocoder = null)
 {
     // Valida categoría activa e inserta solicitud + historial en una sola sentencia/ida a la BD.
     private const string CreateSql = """
@@ -106,6 +108,15 @@ public sealed class CreateServiceRequestHandler(
                 .Select(x => x.Location)
                 .FirstOrDefault();
         }
+        if (location is null)
+        {
+            var geocoded = await TryGeocodeAsync(command.Address, ct);
+            if (geocoded is not null)
+            {
+                location = geometryFactory.CreatePoint(
+                    new NetTopologySuite.Geometries.Coordinate(geocoded.Longitude, geocoded.Latitude));
+            }
+        }
         var entity = new ServiceRequest
         {
             Id = Guid.NewGuid(),
@@ -138,6 +149,18 @@ public sealed class CreateServiceRequestHandler(
     {
         var requestId = Guid.NewGuid();
         var createdAt = DateTimeOffset.UtcNow;
+        double? latitude = command.Latitude;
+        double? longitude = command.Longitude;
+        if (latitude is null && longitude is null)
+        {
+            var geocoded = await TryGeocodeMissingFallbackAsync(command.Address, ct);
+            if (geocoded is not null)
+            {
+                latitude = geocoded.Latitude;
+                longitude = geocoded.Longitude;
+            }
+        }
+
         var parameters = new DynamicParameters();
         parameters.Add("RequestId", requestId, DbType.Guid);
         parameters.Add("HistoryId", Guid.NewGuid(), DbType.Guid);
@@ -146,8 +169,8 @@ public sealed class CreateServiceRequestHandler(
         parameters.Add("Title", command.Title.Trim(), DbType.String);
         parameters.Add("Description", command.Description.Trim(), DbType.String);
         parameters.Add("Address", command.Address.Trim(), DbType.String);
-        parameters.Add("Latitude", command.Latitude, DbType.Double);
-        parameters.Add("Longitude", command.Longitude, DbType.Double);
+        parameters.Add("Latitude", latitude, DbType.Double);
+        parameters.Add("Longitude", longitude, DbType.Double);
         parameters.Add("Currency", command.Currency.ToUpperInvariant(), DbType.String);
         parameters.Add("PaymentMethod", command.PaymentMethod, DbType.String);
         parameters.Add("ScheduledAt", command.ScheduledAt.ToUniversalTime(), DbType.DateTimeOffset);
@@ -160,6 +183,42 @@ public sealed class CreateServiceRequestHandler(
         if (row is null)
             return Result<CreateServiceRequestResponse>.Failure("category_not_found", "The service category was not found.");
         return Result<CreateServiceRequestResponse>.Success(new(row.RequestId, row.Status, row.CreatedAt));
+    }
+
+    private async Task<GeoPoint?> TryGeocodeMissingFallbackAsync(string address, CancellationToken ct)
+    {
+        if (geocoder is null || !geocoder.IsEnabled)
+            return null;
+
+        await using (var connection = await dataSource!.OpenConnectionAsync(ct))
+        {
+            var hasFallback = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
+                SELECT EXISTS(SELECT 1 FROM usuarios u WHERE u.id = @ClientId AND u.ubicacion_predeterminada IS NOT NULL)
+                    OR EXISTS(SELECT 1 FROM solicitudes_servicio s WHERE s.cliente_id = @ClientId AND s.ubicacion IS NOT NULL)
+                """, new { ClientId = currentUser.Id }, cancellationToken: ct));
+            if (hasFallback)
+                return null;
+        }
+
+        return await TryGeocodeAsync(address, ct);
+    }
+
+    private async Task<GeoPoint?> TryGeocodeAsync(string address, CancellationToken ct)
+    {
+        if (geocoder is null || !geocoder.IsEnabled)
+            return null;
+        try
+        {
+            return await geocoder.GeocodeAsync(address.Trim(), ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private sealed class CreatedRow

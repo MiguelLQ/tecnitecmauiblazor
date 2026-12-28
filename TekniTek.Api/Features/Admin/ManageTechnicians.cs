@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Common.Search;
 using TekniTek.Api.Common.Security;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Enums;
@@ -31,10 +32,21 @@ public sealed class AdminTechnicianHandler(AppDbContext db, AdminAuditService au
             technicians = technicians.Where(x => x.IsAvailable == available);
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var term = query.Search.Trim().ToLowerInvariant();
-            technicians = technicians.Where(x =>
-                x.User.FullName.ToLower().Contains(term) ||
-                x.User.Email.ToLower().Contains(term));
+            var term = query.Search.Trim();
+            if (db.Database.IsNpgsql())
+            {
+                var pattern = LikePattern.Contains(term);
+                technicians = technicians.Where(x =>
+                    EF.Functions.ILike(x.User.FullName, pattern) ||
+                    EF.Functions.ILike(x.User.Email, pattern));
+            }
+            else
+            {
+                var lower = term.ToLowerInvariant();
+                technicians = technicians.Where(x =>
+                    x.User.FullName.ToLower().Contains(lower) ||
+                    x.User.Email.ToLower().Contains(lower));
+            }
         }
 
         var rows = await technicians
