@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228192755_PermitirDireccionManualYMoneda";
+    public override string LastMigrationId => "20261228200738_AgregarPagoReferencial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("ProductVersion", "11.0.0")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "estado_pago", new[] { "Pending", "ConfirmedByClient", "ConfirmedByTechnician", "Disputed" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "estado_propuesta", new[] { "Pendiente", "Aceptada", "Rechazada", "Retirada" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "estado_solicitud", new[] { "Solicitado", "Aceptado", "EnCamino", "EnAtencion", "Completado", "Cancelado" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "rol_usuario", new[] { "Cliente", "Tecnico", "Administrador" });
@@ -606,6 +607,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Point>("Location")
                     .HasColumnType("geography(Point,4326)")
                     .HasColumnName("ubicacion");
+
+                b.Property<DateTimeOffset?>("PaymentConfirmedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("pago_confirmado_en");
+
+                b.Property<Guid?>("PaymentConfirmedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("pago_confirmado_por");
+
+                b.Property<string>("PaymentMethod")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasDefaultValue("Cash")
+                    .HasColumnName("metodo_pago");
+
+                b.Property<PaymentStatus>("PaymentStatus")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("estado_pago")
+                    .HasDefaultValue(PaymentStatus.Pending)
+                    .HasColumnName("estado_pago");
 
                 b.Property<DateTimeOffset>("ScheduledAt")
                     .HasColumnType("timestamp with time zone")

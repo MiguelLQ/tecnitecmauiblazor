@@ -43,6 +43,7 @@ public static class ServiceCollectionExtensions
         dataSourceBuilder.MapEnum<WorkShift>("turno_trabajo");
         dataSourceBuilder.MapEnum<RequestStatus>("estado_solicitud");
         dataSourceBuilder.MapEnum<ProposalStatus>("estado_propuesta");
+        dataSourceBuilder.MapEnum<PaymentStatus>("estado_pago");
         var dataSource = dataSourceBuilder.Build();
         services.AddSingleton(dataSource);
         services.AddDbContext<AppDbContext>(options =>
@@ -53,6 +54,7 @@ public static class ServiceCollectionExtensions
                 postgres.MapEnum<WorkShift>("turno_trabajo");
                 postgres.MapEnum<RequestStatus>("estado_solicitud");
                 postgres.MapEnum<ProposalStatus>("estado_propuesta");
+                postgres.MapEnum<PaymentStatus>("estado_pago");
             }));
         services.AddSignalR();
         services.AddProblemDetails();

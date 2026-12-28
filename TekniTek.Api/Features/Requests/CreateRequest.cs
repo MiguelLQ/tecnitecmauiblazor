@@ -23,6 +23,8 @@ public sealed class CreateServiceRequestValidator : AbstractValidator<CreateServ
             .WithMessage("Latitude and Longitude must be supplied together.");
         RuleFor(x => x.Currency).Must(x => x is "PEN" or "USD" or "EUR")
             .WithMessage("Currency must be PEN, USD or EUR.");
+        RuleFor(x => x.PaymentMethod).Must(x => x is "Cash" or "Transfer" or "YapePlin" or "Other")
+            .WithMessage("PaymentMethod must be Cash, Transfer, YapePlin or Other.");
         RuleFor(x => x.EstimatedBudget).GreaterThan(0).LessThanOrEqualTo(9999999999.99m).When(x => x.EstimatedBudget.HasValue);
         RuleFor(x => x.ScheduledAt).Must(x => x > DateTimeOffset.UtcNow)
             .WithMessage("ScheduledAt must be in the future.");
@@ -56,6 +58,7 @@ public sealed class CreateServiceRequestHandler(AppDbContext db, CurrentUser cur
             ScheduledAt = command.ScheduledAt.ToUniversalTime(),
             EstimatedBudget = command.EstimatedBudget,
             Currency = command.Currency.ToUpperInvariant(),
+            PaymentMethod = command.PaymentMethod,
             Status = RequestStatus.Requested,
             CreatedAt = DateTimeOffset.UtcNow
         };

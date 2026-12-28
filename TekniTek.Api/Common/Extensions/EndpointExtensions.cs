@@ -42,6 +42,7 @@ public static class EndpointExtensions
         app.MapTechnicianDashboardEndpoints();
         app.MapRequestEndpoints();
         app.MapGetRequestRoute();
+        app.MapRequestPaymentEndpoints();
         app.MapProposalEndpoints();
         app.MapTechnicianEndpoints();
         app.MapReviewEndpoints();

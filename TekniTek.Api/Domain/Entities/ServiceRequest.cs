@@ -17,6 +17,10 @@ public sealed class ServiceRequest
     public DateTimeOffset ScheduledAt { get; set; }
     public decimal? EstimatedBudget { get; set; }
     public decimal? AgreedPrice { get; set; }
+    public string PaymentMethod { get; set; } = "Cash";
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
+    public DateTimeOffset? PaymentConfirmedAt { get; set; }
+    public Guid? PaymentConfirmedBy { get; set; }
     public RequestStatus Status { get; set; }
     public Guid? AssignedTechnicianId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

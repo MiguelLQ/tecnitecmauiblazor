@@ -22,6 +22,10 @@ public sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Servi
         entity.Property(x => x.ScheduledAt).HasColumnName("fecha_programada").IsRequired();
         entity.Property(x => x.EstimatedBudget).HasColumnName("presupuesto_estimado").HasPrecision(10, 2);
         entity.Property(x => x.AgreedPrice).HasColumnName("precio_acordado").HasPrecision(10, 2);
+        entity.Property(x => x.PaymentMethod).HasColumnName("metodo_pago").HasMaxLength(30).IsRequired().HasDefaultValue("Cash");
+        entity.Property(x => x.PaymentStatus).HasColumnName("estado_pago").HasColumnType("estado_pago").HasDefaultValue(PaymentStatus.Pending);
+        entity.Property(x => x.PaymentConfirmedAt).HasColumnName("pago_confirmado_en");
+        entity.Property(x => x.PaymentConfirmedBy).HasColumnName("pago_confirmado_por");
         entity.Property(x => x.Status).HasColumnName("estado").HasColumnType("estado_solicitud")
             .HasDefaultValue(RequestStatus.Requested);
         entity.Property(x => x.AssignedTechnicianId).HasColumnName("tecnico_asignado_id");

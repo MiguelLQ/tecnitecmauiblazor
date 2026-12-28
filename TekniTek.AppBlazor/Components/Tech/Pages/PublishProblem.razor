@@ -184,6 +184,13 @@
                     </select>
                     <input id="publish-budget" class="field" type="number" @bind="Client.Budget" />
                 </div>
+                <label class="label" for="publish-payment-method">Método de pago acordado</label>
+                <select id="publish-payment-method" class="field" @bind="_paymentMethod">
+                    <option value="Cash">Efectivo</option>
+                    <option value="Transfer">Transferencia</option>
+                    <option value="YapePlin">Yape / Plin</option>
+                    <option value="Other">Otro</option>
+                </select>
             </div>
         </div>
 
@@ -224,6 +231,7 @@
     private readonly List<PickedPhoto> _pickedPhotos = [];
     private string _publishedCategory = string.Empty;
     private string _currency = "PEN";
+    private string _paymentMethod = "Cash";
 
     private bool IsApiMode => Auth.IsAuthenticated;
 
@@ -443,7 +451,8 @@
                 _hasLocation ? _longitude : null,
                 ResolveScheduledAt(Client.Date),
                 estimatedBudget,
-                _currency));
+                _currency,
+                _paymentMethod));
 
             var photos = _pickedPhotos.ToList();
             var photoFailures = 0;

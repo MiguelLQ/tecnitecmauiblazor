@@ -29,6 +29,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.HasPostgresEnum("turno_trabajo", ["Manana", "Tarde", "Noche", "DiaCompleto"]);
         modelBuilder.HasPostgresEnum("estado_solicitud", ["Solicitado", "Aceptado", "EnCamino", "EnAtencion", "Completado", "Cancelado"]);
         modelBuilder.HasPostgresEnum("estado_propuesta", ["Pendiente", "Aceptada", "Rechazada", "Retirada"]);
+        modelBuilder.HasPostgresEnum("estado_pago", ["Pending", "ConfirmedByClient", "ConfirmedByTechnician", "Disputed"]);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

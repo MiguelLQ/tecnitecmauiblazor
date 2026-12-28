@@ -17,6 +17,7 @@ CREATE TYPE estado_solicitud AS ENUM (
     'Cancelado'
 );
 CREATE TYPE estado_propuesta AS ENUM ('Pendiente', 'Aceptada', 'Rechazada', 'Retirada');
+CREATE TYPE estado_pago AS ENUM ('Pending', 'ConfirmedByClient', 'ConfirmedByTechnician', 'Disputed');
 
 -- 2. Usuarios
 CREATE TABLE usuarios (
@@ -116,6 +117,10 @@ CREATE TABLE solicitudes_servicio (
     direccion VARCHAR(250) NOT NULL,
       ubicacion GEOGRAPHY(Point, 4326),
       moneda CHAR(3) NOT NULL DEFAULT 'PEN',
+      metodo_pago VARCHAR(30) NOT NULL DEFAULT 'Cash',
+      estado_pago estado_pago NOT NULL DEFAULT 'Pending',
+      pago_confirmado_en TIMESTAMPTZ,
+      pago_confirmado_por UUID REFERENCES usuarios(id),
     fecha_programada TIMESTAMPTZ NOT NULL,
     presupuesto_estimado NUMERIC(10,2),
     precio_acordado NUMERIC(10,2),

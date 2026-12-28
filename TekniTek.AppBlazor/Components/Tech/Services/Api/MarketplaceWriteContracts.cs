@@ -10,7 +10,8 @@ public sealed record CreateServiceRequestRequestDto(
     double? Longitude,
     DateTimeOffset ScheduledAt,
     decimal? EstimatedBudget,
-    string Currency = "PEN");
+    string Currency = "PEN",
+    string PaymentMethod = "Cash");
 
 public sealed record CreateServiceRequestResponseDto(
     Guid RequestId,
@@ -38,7 +39,11 @@ public sealed record RequestDetailDto(
     double? Longitude,
     DateTimeOffset ScheduledAt,
     decimal? EstimatedBudget,
+    decimal? AgreedPrice,
     string Currency,
+    string PaymentMethod,
+    string PaymentStatus,
+    DateTimeOffset? PaymentConfirmedAt,
     string Status,
     Guid? AssignedTechnicianId,
     DateTimeOffset CreatedAt,
@@ -51,6 +56,7 @@ public sealed record RequestPhotoDto(Guid PhotoId, string Url);
 
 public sealed record CancelRequestResponseDto(Guid RequestId, string Status);
 public sealed record RequestRouteDto(double DistanceKm, int EstimatedMinutes, bool IsApproximate, string Provider);
+public sealed record RequestPaymentDto(string Method, string Status, DateTimeOffset? ConfirmedAt);
 
 public sealed record AcceptProposalResponseDto(Guid RequestId, Guid ProposalId, Guid TechnicianId, string Status);
 
