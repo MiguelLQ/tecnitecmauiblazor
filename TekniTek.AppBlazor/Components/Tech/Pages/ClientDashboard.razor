@@ -60,6 +60,7 @@
             <input type="text"
                    @bind="Client.SearchQuery"
                    @bind:event="oninput"
+                   @bind:after="OnSearchChanged"
                    placeholder="¿Qué equipo o servicio necesitas reparar?" />
         </div>
 
@@ -225,7 +226,7 @@
 
         <section>
             <div class="section-head">
-                <h2 class="section-title">Técnicos Mejor Calificados</h2>
+                <h2 class="section-title">@(string.IsNullOrWhiteSpace(Client.SearchQuery) ? "Técnicos Mejor Calificados" : "Técnicos")</h2>
                 @if (!IsApiMode)
                 {
                     <a class="section-link" href="/tecnico/tech-1">Ver detalle</a>
@@ -247,7 +248,11 @@
                 }
                 else if (_technicians.Count == 0)
                 {
-                    <p class="empty-state">Aún no hay técnicos con calificación para mostrar. Publica tu solicitud y los técnicos disponibles te enviarán propuestas.</p>
+                    <p class="empty-state">
+                        @(string.IsNullOrWhiteSpace(Client.SearchQuery)
+                            ? "Aún no hay técnicos con calificación para mostrar. Publica tu solicitud y los técnicos disponibles te enviarán propuestas."
+                            : "No hay técnicos que coincidan con tu búsqueda.")
+                    </p>
                 }
                 else
                 {
@@ -330,6 +335,8 @@
     private IReadOnlyList<TechnicianSummaryDto> _technicians = [];
     private bool _techniciansLoading;
     private string? _techniciansError;
+    private CancellationTokenSource? _searchDebounce;
+    private int _techniciansRequestVersion;
 
     private bool IsApiMode => Auth.IsAuthenticated;
 
@@ -379,29 +386,69 @@
 
     private Task RetryDashboard() => LoadDashboardAsync();
 
-    private async Task LoadTechniciansAsync()
+    private async Task LoadTechniciansAsync(CancellationToken cancellationToken = default)
     {
+        var requestVersion = ++_techniciansRequestVersion;
         _techniciansLoading = true;
         _techniciansError = null;
         try
         {
-            var result = await Marketplace.GetTechniciansAsync(page: 1, pageSize: 6);
+            var search = Client.SearchQuery.Trim();
+            var result = await Marketplace.GetTechniciansAsync(
+                page: 1,
+                pageSize: 6,
+                search: search.Length == 0 ? null : search,
+                cancellationToken: cancellationToken);
+            if (requestVersion != _techniciansRequestVersion)
+                return;
+
             _technicians = result.Items ?? [];
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
         }
         catch (ApiException ex)
         {
+            if (requestVersion != _techniciansRequestVersion)
+                return;
             _technicians = [];
             _techniciansError = MarketplaceReadService.DescribeError(ex, "No se pudo cargar el listado de técnicos.");
         }
         catch (JsonException)
         {
+            if (requestVersion != _techniciansRequestVersion)
+                return;
             _technicians = [];
             _techniciansError = "El servidor devolvió una respuesta inválida.";
         }
         finally
         {
-            _techniciansLoading = false;
+            if (requestVersion == _techniciansRequestVersion)
+                _techniciansLoading = false;
         }
+    }
+
+    private async Task OnSearchChanged()
+    {
+        _searchDebounce?.Cancel();
+        _searchDebounce?.Dispose();
+        var debounce = _searchDebounce = new CancellationTokenSource();
+        _techniciansRequestVersion++;
+        try
+        {
+            await Task.Delay(300, debounce.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (debounce.IsCancellationRequested)
+            return;
+
+        await LoadTechniciansAsync(debounce.Token);
+        if (!debounce.IsCancellationRequested)
+            await InvokeAsync(StateHasChanged);
     }
 
     private Task RetryTechnicians() => LoadTechniciansAsync();
@@ -451,5 +498,10 @@
     private static string ProposalCountLabel(int count) =>
         count == 1 ? "1 propuesta" : $"{count} propuestas";
 
-    public void Dispose() => Categories.Changed -= HandleCategoriesChanged;
+    public void Dispose()
+    {
+        Categories.Changed -= HandleCategoriesChanged;
+        _searchDebounce?.Cancel();
+        _searchDebounce?.Dispose();
+    }
 }

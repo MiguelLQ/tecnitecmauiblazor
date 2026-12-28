@@ -3,6 +3,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject ConnectivityService Connectivity
+@inject AuthSession AuthSession
 
 <div class="app-shell">
     <div class="app-viewport @(HideBottomNav ? "app-viewport--no-nav" : "") @(IsTracking ? "app-viewport--tracking" : "") @(Connectivity.IsOffline ? "app-viewport--offline" : "")">
@@ -34,7 +35,9 @@
             .ToLowerInvariant();
 
     private bool HideBottomNav =>
-        Path is "" or "login" or "registro" or "elegir-rol" or "cliente/publicar" or "cliente/calificar";
+        Path is "" or "login" or "registro" or "cliente/publicar" or "cliente/calificar";
+
+    private static bool IsPublicPath(string path) => path is "" or "login" or "registro";
 
     private bool IsTracking =>
         Path == "cliente/seguimiento" ||
@@ -45,12 +48,27 @@
         Navigation.LocationChanged += HandleLocationChanged;
         Microsoft.Maui.Devices.DeviceDisplay.MainDisplayInfoChanged += HandleDisplayInfoChanged;
         Connectivity.Changed += HandleConnectivityChanged;
+        AuthSession.Changed += HandleAuthChanged;
         Connectivity.StartMonitoring();
+        EnforceAuth();
     }
 
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
     {
+        EnforceAuth();
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleAuthChanged() => _ = InvokeAsync(() =>
+    {
+        EnforceAuth();
+        StateHasChanged();
+    });
+
+    private void EnforceAuth()
+    {
+        if (!AuthSession.IsAuthenticated && !IsPublicPath(Path))
+            Navigation.NavigateTo("/", replace: true);
     }
 
     private void HandleConnectivityChanged() => _ = InvokeAsync(StateHasChanged);
@@ -151,5 +169,6 @@
         Navigation.LocationChanged -= HandleLocationChanged;
         Microsoft.Maui.Devices.DeviceDisplay.MainDisplayInfoChanged -= HandleDisplayInfoChanged;
         Connectivity.Changed -= HandleConnectivityChanged;
+        AuthSession.Changed -= HandleAuthChanged;
     }
 }

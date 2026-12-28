@@ -133,7 +133,10 @@ public sealed class TekniTekApiClient
         using (response)
         {
             if (!response.IsSuccessStatusCode)
+            {
+                await ClearSessionIfUnauthorizedAsync(response);
                 throw await CreateExceptionAsync(response, cancellationToken);
+            }
 
             if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength is 0)
                 return default;
@@ -165,7 +168,10 @@ public sealed class TekniTekApiClient
         using (response)
         {
             if (!response.IsSuccessStatusCode)
+            {
+                await ClearSessionIfUnauthorizedAsync(response);
                 throw await CreateExceptionAsync(response, cancellationToken);
+            }
         }
     }
 
@@ -199,12 +205,28 @@ public sealed class TekniTekApiClient
         using (response)
         {
             if (!response.IsSuccessStatusCode)
+            {
+                await ClearSessionIfUnauthorizedAsync(response);
                 throw await CreateExceptionAsync(response, cancellationToken);
+            }
 
             if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength is 0)
                 return default;
 
             return await ReadJsonAsync<T>(response, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Si el servidor revocó la sesión (401 con token enviado), limpia la sesión local;
+    /// AppLayout escucha el cambio y devuelve al usuario a la pantalla pública.
+    /// </summary>
+    private async Task ClearSessionIfUnauthorizedAsync(HttpResponseMessage response)
+    {
+        if (response.StatusCode == HttpStatusCode.Unauthorized
+            && !string.IsNullOrWhiteSpace(_session.AccessToken))
+        {
+            await _session.SignOutAsync();
         }
     }
 

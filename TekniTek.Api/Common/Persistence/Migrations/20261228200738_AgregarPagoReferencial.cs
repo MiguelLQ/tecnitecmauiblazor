@@ -30,7 +30,7 @@ public partial class _20261228200738_AgregarPagoReferencial : Migration
             table: "solicitudes_servicio",
             type: "estado_pago",
             nullable: false,
-            defaultValue: PaymentStatus.Pending);
+            defaultValueSql: "'Pending'::estado_pago");
 
         migrationBuilder.AddColumn<string>(
             name: "metodo_pago",

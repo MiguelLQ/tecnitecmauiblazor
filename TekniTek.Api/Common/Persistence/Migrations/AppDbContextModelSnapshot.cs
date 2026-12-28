@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228200738_AgregarPagoReferencial";
+    public override string LastMigrationId => "20261229160000_EliminarIndicesRedundantes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -260,8 +260,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValueSql("now()");
 
                 b.HasKey("Id");
-
-                b.HasIndex("RequestId");
 
                 b.HasIndex("RequestId", "UploadedAt")
                     .HasDatabaseName("idx_fotos_solicitud_solicitud_fecha");
@@ -652,14 +650,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("AssignedTechnicianId");
-
-                b.HasIndex("CategoryId");
-
                 var index = b.HasIndex("Location")
                     .HasDatabaseName("idx_solicitudes_ubicacion");
 
                 NpgsqlIndexBuilderExtensions.HasMethod(index, "gist");
+
+                b.HasIndex("CategoryId", "CreatedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("idx_solicitudes_abiertas_categoria_fecha")
+                    .HasFilter("estado = 'Solicitado' AND ubicacion IS NOT NULL");
 
                 b.HasIndex("ClientId", "CreatedAt")
                     .IsDescending(false, true)
@@ -667,11 +666,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Status", "CategoryId")
                     .HasDatabaseName("idx_solicitudes_estado_categoria");
-
-                b.HasIndex("CategoryId", "CreatedAt")
-                    .IsDescending(false, true)
-                    .HasDatabaseName("idx_solicitudes_abiertas_categoria_fecha")
-                    .HasFilter("estado = 'Solicitado' AND ubicacion IS NOT NULL");
 
                 b.HasIndex("AssignedTechnicianId", "Status", "CreatedAt")
                     .IsDescending(false, false, true)
@@ -849,7 +843,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("esta_disponible = TRUE");
 
                 b.HasIndex("AverageRating", "CompletedJobsCount")
-                    .IsDescending(true, true)
+                    .IsDescending()
                     .HasDatabaseName("idx_perfiles_tecnicos_ranking");
 
                 b.ToTable("perfiles_tecnicos");
@@ -892,10 +886,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("correo_verificado_en");
 
-                b.Property<DateTimeOffset?>("SessionsRevokedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("sesiones_revocadas_en");
-
                 b.Property<int>("FailedLoginAttempts")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
@@ -934,6 +924,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("rol_usuario")
                     .HasDefaultValue(UserRole.Client)
                     .HasColumnName("rol");
+
+                b.Property<DateTimeOffset?>("SessionsRevokedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sesiones_revocadas_en");
 
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .ValueGeneratedOnAdd()

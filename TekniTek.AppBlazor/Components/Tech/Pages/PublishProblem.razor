@@ -156,12 +156,12 @@
             @if (IsApiMode && !_locationLoading && !_hasLocation)
             {
                 <div class="inline-state inline-state--compact" role="status">
-                    <span>@(_locationError ?? "Puedes publicar con la dirección manual. La ubicación del dispositivo es opcional.")</span>
+                    <span>@(_locationError ?? "Puedes publicar con la dirección manual. La ubicación del dispositivo es opcional y la dirección se usará para ubicar tu solicitud.")</span>
                     <button type="button" class="inline-state__retry inline-state__retry--primary" @onclick="RetryLocationAsync">Permitir ubicación</button>
                 </div>
             }
             <input class="field" type="text" @bind="Client.Address" placeholder="Dirección del domicilio" />
-            <p class="client-profile__hint">La dirección es obligatoria. El GPS solo mejora la precisión y no es necesario para publicar.</p>
+            <p class="client-profile__hint">La dirección es obligatoria. El GPS solo mejora la precisión; si no lo compartes, ubicaremos tu solicitud a partir de la dirección (o de tu última ubicación guardada).</p>
         </div>
 
         <div class="form-row">

@@ -20,7 +20,7 @@
 @code {
     private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
 
-    private bool HideNav => Path is "" or "login" or "registro" or "elegir-rol" or "cliente/publicar" or "cliente/calificar";
+    private bool HideNav => Path is "" or "login" or "registro" or "cliente/publicar" or "cliente/calificar";
 
     protected override void OnInitialized()
     {
@@ -56,7 +56,7 @@
         {
             return;
         }
-        else if (Path is "" or "login" or "registro" or "elegir-rol")
+        else if (Path is "" or "login" or "registro")
         {
             Mode.SetClient(false);
             Session.SetRole(false);

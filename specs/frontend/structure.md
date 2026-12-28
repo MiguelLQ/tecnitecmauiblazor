@@ -64,7 +64,6 @@ TekniTek.AppBlazor/
 │       │   ├── Rating.razor
 │       │   ├── Register.razor
 │       │   ├── RequestDetail.razor
-│       │   ├── RoleSelection.razor
 │       │   ├── TechProfile.razor
 │       │   ├── Tracking.razor
 │       │   └── Welcome.razor
@@ -120,8 +119,8 @@ TekniTek.AppBlazor/
 
 - `App.xaml`, `MauiProgram.cs` y `Platforms/`: host MAUI, DI y arranque por plataforma.
 - `MainPage.xaml` + `wwwroot/index.html` + `Components/Routes.razor`: host `BlazorWebView`, documento base y ruteo Blazor.
-- `Components/Tech/Layout/AppLayout.razor`: layout por defecto (safe-area vía interop JS).
-- `Components/Tech/Pages/*.razor`: pantallas enrutables. Rutas actuales: `/` (Welcome), `/elegir-rol`, `/registro`, `/login`, `/cliente`, `/cliente/publicar`, `/cliente/seguimiento`, `/cliente/mensajes`, `/cliente/perfil`, `/cliente/calificar`, `/tecnico/{Id}`, `/panel-tecnico`, `/perfil`, `/oportunidades`, `/trabajos`, `/mensajes`, `/solicitud/{Id}`.
+- `Components/Tech/Layout/AppLayout.razor`: layout por defecto (safe-area vía interop JS y redirección a `/` de rutas privadas sin sesión).
+- `Components/Tech/Pages/*.razor`: pantallas enrutables. Rutas actuales: `/` (Welcome), `/registro`, `/login`, `/cliente`, `/cliente/publicar`, `/cliente/seguimiento`, `/cliente/mensajes`, `/cliente/perfil`, `/cliente/calificar`, `/tecnico/{Id}`, `/panel-tecnico`, `/perfil`, `/oportunidades`, `/trabajos`, `/mensajes`, `/solicitud/{Id}`.
 - `Components/Tech/Components/`: UI reutilizable (navegación, diálogos, toasts, tarjetas, chat, tracking).
 - `Components/Tech/Models/` y `Data/TechData.cs`: modelos locales y seed de demostración.
 - `Components/Tech/Services/`: estado y sesión en memoria (`TechSession`, `ClientSession`, `AppModeState`, `ToastService`, `CenterDialogService`, `NotificationCenterService`), registrados por DI en `MauiProgram.cs`.
