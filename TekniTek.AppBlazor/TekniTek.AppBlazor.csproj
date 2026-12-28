@@ -34,6 +34,30 @@
         <!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
         <WindowsPackageType>None</WindowsPackageType>
 
+        <!-- URL HTTPS pública de TekniTek.Api: obligatoria en compilaciones Release. -->
+        <TekniTekApiBaseUrl Condition="'$(TekniTekApiBaseUrl)' == ''"></TekniTekApiBaseUrl>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(TekniTekApiBaseUrl)' != ''">
+        <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+            <_Parameter1>TekniTekApiBaseUrl</_Parameter1>
+            <_Parameter2>$(TekniTekApiBaseUrl)</_Parameter2>
+        </AssemblyAttribute>
+    </ItemGroup>
+
+    <!-- HTTP solo en Debug; en Release el manifiesto Android bloquea cleartext. -->
+    <PropertyGroup>
+        <TekniTekUsesCleartextTraffic>false</TekniTekUsesCleartextTraffic>
+        <TekniTekUsesCleartextTraffic Condition="'$(Configuration)' == 'Debug'">true</TekniTekUsesCleartextTraffic>
+        <AndroidManifestPlaceholders>usesCleartextTraffic=$(TekniTekUsesCleartextTraffic)</AndroidManifestPlaceholders>
+    </PropertyGroup>
+
+    <Target Name="ValidateTekniTekApiBaseUrl" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release' And '$(TekniTekApiBaseUrl)' == ''">
+        <Error Text="Falta TekniTekApiBaseUrl. Compile o publique en Release con -p:TekniTekApiBaseUrl=https://api.tudominio.com" />
+    </Target>
+
+    <PropertyGroup>
+
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>

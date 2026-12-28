@@ -15,6 +15,7 @@ Run from repo root.
 - API: `dotnet run --project TekniTek.Api/TekniTek.Api.csproj` (HTTP en `http://localhost:5283`; perfil `https` en `http://localhost:5283;https://localhost:7079`).
 - Tests API: `dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj`.
 - Run Android (requiere dispositivo/emulador): `dotnet build TekniTek.AppBlazor/TekniTek.AppBlazor.csproj -t:Run -f net11.0-android`.
+- Release frontend: requiere `-p:TekniTekApiBaseUrl=https://api.tudominio.com` (HTTPS obligatorio; Android Release sin cleartext). Debug usa `localhost`/`10.0.2.2` y `ApiOptions.Local.cs` (ignorado).
 - Run Windows (solo Windows): `dotnet run --project TekniTek.AppBlazor/TekniTek.AppBlazor.csproj -f net11.0-windows10.0.19041.0`.
 
 ## Architecture (what to read first)

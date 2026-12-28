@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
 
 /// <summary>
@@ -18,14 +20,49 @@ public sealed partial class ApiOptions
 
     public static ApiOptions CreateDefault()
     {
+#if DEBUG
 #if ANDROID
         var baseUrl = "http://10.0.2.2:5283";
 #else
         var baseUrl = "http://localhost:5283";
 #endif
         ConfigureLocal(ref baseUrl);
+#else
+        // En Release la URL se inyecta al compilar/publicar con:
+        // dotnet publish ... -p:TekniTekApiBaseUrl=https://api.tudominio.com
+        var baseUrl = ReadProductionBaseUrl();
+#endif
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new InvalidOperationException($"La URL base de TekniTek.Api no es válida: '{baseUrl}'.");
+        }
+
+#if !DEBUG
+        if (uri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("La URL de producción de TekniTek.Api debe usar HTTPS.");
+#endif
+
         return new ApiOptions(baseUrl);
     }
+
+#if !DEBUG
+    private static string ReadProductionBaseUrl()
+    {
+        var configured = typeof(ApiOptions).Assembly
+            .GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>()
+            .FirstOrDefault(x => x.Key == "TekniTekApiBaseUrl")?.Value;
+
+        if (string.IsNullOrWhiteSpace(configured))
+        {
+            throw new InvalidOperationException(
+                "Falta la URL de producción de TekniTek.Api. Compile en Release con " +
+                "-p:TekniTekApiBaseUrl=https://api.tudominio.com");
+        }
+
+        return configured.Trim();
+    }
+#endif
 
     static partial void ConfigureLocal(ref string baseUrl);
 }

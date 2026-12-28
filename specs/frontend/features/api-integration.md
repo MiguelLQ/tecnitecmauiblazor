@@ -15,7 +15,8 @@ Conectar el cliente único MAUI Blazor Hybrid con `TekniTek.Api` mediante HTTP (
 - Persistencia de sesión: token JWT y usuario autenticado en almacenamiento seguro de MAUI (`SecureStorage`), nunca en memoria plana ni en logs.
 - SignalR (`Microsoft.AspNetCore.SignalR.Client`): `ChatHub` en `/hubs/chat` y `TrackingHub` en `/hubs/tracking`, ambos con JWT.
 - URL base sugerida para desarrollo local:
-  - API: `http://localhost:5283` (Android emulador suele requerir `http://10.0.2.2:5283`; dispositivo físico usa la IP de la LAN). Debe ser configurable.
+  - API: `http://localhost:5283` (Android emulador suele requerir `http://10.0.2.2:5283`; dispositivo físico usa la IP de la LAN). Debe ser configurable mediante `ApiOptions.Local.cs` (ignorado por Git).
+- Producción (Release): la URL se inyecta al compilar/publicar con `-p:TekniTekApiBaseUrl=https://api.tudominio.com`; `ApiOptions` la lee de `AssemblyMetadataAttribute`, exige HTTPS y falla si falta. Android usa el placeholder `usesCleartextTraffic`: `true` en Debug y `false` en Release.
 
 ## Mapa de endpoints actuales
 
