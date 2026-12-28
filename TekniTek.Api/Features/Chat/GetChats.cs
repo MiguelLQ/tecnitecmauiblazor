@@ -24,13 +24,9 @@ public sealed class GetChatsHandler(AppDbContext db, CurrentUser currentUser)
                 RequestTitle = x.Title,
                 x.Status,
                 OtherParticipantId = x.ClientId == userId ? x.AssignedTechnicianId!.Value : x.ClientId,
-                LastMessage = x.Messages
+                Last = x.Messages
                     .OrderByDescending(message => message.CreatedAt)
-                    .Select(message => message.Text)
-                    .FirstOrDefault(),
-                LastMessageAt = x.Messages
-                    .OrderByDescending(message => message.CreatedAt)
-                    .Select(message => (DateTimeOffset?)message.CreatedAt)
+                    .Select(message => new { message.Text, message.CreatedAt })
                     .FirstOrDefault(),
                 x.CreatedAt
             })
@@ -51,8 +47,8 @@ public sealed class GetChatsHandler(AppDbContext db, CurrentUser currentUser)
                 x.Status,
                 x.OtherParticipantId,
                 participantNames[x.OtherParticipantId],
-                x.LastMessage,
-                x.LastMessageAt,
+                x.Last?.Text,
+                x.Last?.CreatedAt,
                 x.CreatedAt))
             .OrderByDescending(x => x.LastMessageAt ?? x.CreatedAt)
             .ToArray();

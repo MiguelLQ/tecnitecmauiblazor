@@ -262,6 +262,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RequestId");
 
+                b.HasIndex("RequestId", "UploadedAt")
+                    .HasDatabaseName("idx_fotos_solicitud_solicitud_fecha");
+
                 b.ToTable("fotos_solicitud");
             });
 
@@ -664,6 +667,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Status", "CategoryId")
                     .HasDatabaseName("idx_solicitudes_estado_categoria");
 
+                b.HasIndex("CategoryId", "CreatedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("idx_solicitudes_abiertas_categoria_fecha")
+                    .HasFilter("estado = 'Solicitado' AND ubicacion IS NOT NULL");
+
+                b.HasIndex("AssignedTechnicianId", "Status", "CreatedAt")
+                    .IsDescending(false, false, true)
+                    .HasDatabaseName("idx_solicitudes_tecnico_estado_fecha");
+
                 b.ToTable("solicitudes_servicio");
             });
 
@@ -834,6 +846,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("IsAvailable")
                     .HasDatabaseName("idx_perfiles_tecnicos_disponible")
                     .HasFilter("esta_disponible = TRUE");
+
+                b.HasIndex("AverageRating", "CompletedJobsCount")
+                    .IsDescending(true, true)
+                    .HasDatabaseName("idx_perfiles_tecnicos_ranking");
 
                 b.ToTable("perfiles_tecnicos");
             });

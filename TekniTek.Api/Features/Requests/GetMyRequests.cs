@@ -46,8 +46,8 @@ public sealed class GetMyRequestsHandler(
                 x.CreatedAt,
                 ProposalCount = x.Proposals.Count,
                 x.Location,
-                PhotoKey = x.Photos.OrderBy(photo => photo.UploadedAt).Select(photo => photo.ImageUrl).FirstOrDefault(),
-                PhotoId = x.Photos.OrderBy(photo => photo.UploadedAt).Select(photo => (Guid?)photo.Id).FirstOrDefault()
+                Photo = x.Photos.OrderBy(photo => photo.UploadedAt)
+                    .Select(photo => new { photo.Id, photo.ImageUrl }).FirstOrDefault()
             })
             .ToListAsync(ct);
         var items = rows
@@ -60,7 +60,7 @@ public sealed class GetMyRequestsHandler(
                 row.ProposalCount,
                 row.Location?.Y,
                 row.Location?.X,
-                ResolvePhotoUrl(row.Id, row.PhotoKey, row.PhotoId)))
+                ResolvePhotoUrl(row.Id, row.Photo?.ImageUrl, row.Photo?.Id)))
             .ToList();
         var hasMore = items.Count > query.PageSize;
         if (hasMore)

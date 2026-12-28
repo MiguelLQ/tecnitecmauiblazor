@@ -49,4 +49,21 @@ public sealed class PersistenceSchemaTests
 
         Assert.Equal("orden_visualizacion", category.FindProperty(nameof(ServiceCategory.DisplayOrder))!.GetColumnName(categoryTable));
     }
+
+    [Fact]
+    public void Model_defines_hot_path_indexes()
+    {
+        using var db = TestSupport.CreateDb();
+        var requestIndexes = db.Model.FindEntityType(typeof(ServiceRequest))!.GetIndexes()
+            .Select(x => x.GetDatabaseName()).ToHashSet();
+        var photoIndexes = db.Model.FindEntityType(typeof(RequestPhoto))!.GetIndexes()
+            .Select(x => x.GetDatabaseName()).ToHashSet();
+        var profileIndexes = db.Model.FindEntityType(typeof(TechnicianProfile))!.GetIndexes()
+            .Select(x => x.GetDatabaseName()).ToHashSet();
+
+        Assert.Contains("idx_fotos_solicitud_solicitud_fecha", photoIndexes);
+        Assert.Contains("idx_solicitudes_tecnico_estado_fecha", requestIndexes);
+        Assert.Contains("idx_solicitudes_abiertas_categoria_fecha", requestIndexes);
+        Assert.Contains("idx_perfiles_tecnicos_ranking", profileIndexes);
+    }
 }

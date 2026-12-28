@@ -14,6 +14,7 @@ public sealed class RequestPhotoConfiguration : IEntityTypeConfiguration<Request
         entity.Property(x => x.RequestId).HasColumnName("solicitud_id");
         entity.Property(x => x.ImageUrl).HasColumnName("url_foto").HasColumnType("text").IsRequired();
         entity.Property(x => x.UploadedAt).HasColumnName("fecha_subida").HasDefaultValueSql("now()");
+        entity.HasIndex(x => new { x.RequestId, x.UploadedAt }).HasDatabaseName("idx_fotos_solicitud_solicitud_fecha");
         entity.HasOne(x => x.Request).WithMany(x => x.Photos).HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
     }
 }

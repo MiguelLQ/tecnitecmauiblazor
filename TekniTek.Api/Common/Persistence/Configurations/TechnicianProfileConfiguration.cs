@@ -33,6 +33,8 @@ public sealed class TechnicianProfileConfiguration : IEntityTypeConfiguration<Te
         entity.HasIndex(x => x.CurrentLocation).HasMethod("gist").HasDatabaseName("idx_perfiles_tecnicos_ubicacion");
         entity.HasIndex(x => x.IsAvailable).HasFilter("esta_disponible = TRUE")
             .HasDatabaseName("idx_perfiles_tecnicos_disponible");
+        entity.HasIndex(x => new { x.AverageRating, x.CompletedJobsCount }).IsDescending(true, true)
+            .HasDatabaseName("idx_perfiles_tecnicos_ranking");
         entity.HasOne(x => x.User).WithOne(x => x.TechnicianProfile).HasForeignKey<TechnicianProfile>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -1,6 +1,9 @@
+using System.Data;
+using Dapper;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using NetTopologySuite;
+using Npgsql;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Security;
 using TekniTek.Api.Contracts;
@@ -31,13 +34,45 @@ public sealed class CreateServiceRequestValidator : AbstractValidator<CreateServ
     }
 }
 
-public sealed class CreateServiceRequestHandler(AppDbContext db, CurrentUser currentUser, IValidator<CreateServiceRequestRequest> validator)
+public sealed class CreateServiceRequestHandler(
+    AppDbContext db,
+    CurrentUser currentUser,
+    IValidator<CreateServiceRequestRequest> validator,
+    NpgsqlDataSource? dataSource = null)
 {
+    // Valida categoría activa e inserta solicitud + historial en una sola sentencia/ida a la BD.
+    private const string CreateSql = """
+        WITH categoria AS (
+            SELECT id FROM categorias_servicio WHERE id = @CategoryId AND activo = TRUE
+        ),
+        ins AS (
+            INSERT INTO solicitudes_servicio
+                (id, cliente_id, categoria_id, titulo, descripcion, direccion, ubicacion,
+                 moneda, metodo_pago, estado_pago, fecha_programada, presupuesto_estimado,
+                 estado, fecha_creacion)
+            SELECT @RequestId, @ClientId, categoria.id, @Title, @Description, @Address,
+                   CASE WHEN @Latitude IS NULL THEN NULL
+                        ELSE ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography END,
+                   @Currency, @PaymentMethod, 'Pending'::estado_pago, @ScheduledAt,
+                   @EstimatedBudget, 'Solicitado'::estado_solicitud, @CreatedAt
+            FROM categoria
+            RETURNING id, estado, fecha_creacion
+        ),
+        historial AS (
+            INSERT INTO historial_estados_servicio (id, solicitud_id, estado, fecha_cambio)
+            SELECT @HistoryId, ins.id, ins.estado, @CreatedAt FROM ins
+        )
+        SELECT id AS "RequestId", estado AS "Status", fecha_creacion AS "CreatedAt" FROM ins
+        """;
+
     public async Task<Result<CreateServiceRequestResponse>> HandleAsync(CreateServiceRequestRequest command, CancellationToken ct)
     {
         var validation = await validator.ValidateAsync(command, ct);
         if (!validation.IsValid)
             return Result<CreateServiceRequestResponse>.Failure("validation_failed", string.Join(" ", validation.Errors.Select(x => x.ErrorMessage)));
+
+        if (dataSource is not null && db.Database.IsNpgsql())
+            return await CreateWithSingleBatchAsync(command, ct);
 
         var categoryExists = await db.ServiceCategories.AnyAsync(x => x.Id == command.CategoryId && x.IsActive, ct);
         if (!categoryExists)
@@ -72,6 +107,41 @@ public sealed class CreateServiceRequestHandler(AppDbContext db, CurrentUser cur
         });
         await db.SaveChangesAsync(ct);
         return Result<CreateServiceRequestResponse>.Success(new(entity.Id, entity.Status, entity.CreatedAt));
+    }
+
+    private async Task<Result<CreateServiceRequestResponse>> CreateWithSingleBatchAsync(CreateServiceRequestRequest command, CancellationToken ct)
+    {
+        var requestId = Guid.NewGuid();
+        var createdAt = DateTimeOffset.UtcNow;
+        var parameters = new DynamicParameters();
+        parameters.Add("RequestId", requestId, DbType.Guid);
+        parameters.Add("HistoryId", Guid.NewGuid(), DbType.Guid);
+        parameters.Add("ClientId", currentUser.Id, DbType.Guid);
+        parameters.Add("CategoryId", command.CategoryId, DbType.Int32);
+        parameters.Add("Title", command.Title.Trim(), DbType.String);
+        parameters.Add("Description", command.Description.Trim(), DbType.String);
+        parameters.Add("Address", command.Address.Trim(), DbType.String);
+        parameters.Add("Latitude", command.Latitude, DbType.Double);
+        parameters.Add("Longitude", command.Longitude, DbType.Double);
+        parameters.Add("Currency", command.Currency.ToUpperInvariant(), DbType.String);
+        parameters.Add("PaymentMethod", command.PaymentMethod, DbType.String);
+        parameters.Add("ScheduledAt", command.ScheduledAt.ToUniversalTime(), DbType.DateTimeOffset);
+        parameters.Add("EstimatedBudget", command.EstimatedBudget, DbType.Decimal);
+        parameters.Add("CreatedAt", createdAt, DbType.DateTimeOffset);
+
+        await using var connection = await dataSource!.OpenConnectionAsync(ct);
+        var row = await connection.QuerySingleOrDefaultAsync<CreatedRow>(
+            new CommandDefinition(CreateSql, parameters, cancellationToken: ct));
+        if (row is null)
+            return Result<CreateServiceRequestResponse>.Failure("category_not_found", "The service category was not found.");
+        return Result<CreateServiceRequestResponse>.Success(new(row.RequestId, row.Status, row.CreatedAt));
+    }
+
+    private sealed class CreatedRow
+    {
+        public Guid RequestId { get; set; }
+        public RequestStatus Status { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
     }
 }
 

@@ -64,14 +64,22 @@ public sealed class CreateReviewHandler(
         };
         db.Reviews.Add(review);
         var profile = await db.TechnicianProfiles.SingleAsync(x => x.UserId == review.TechnicianId, ct);
-        var ratings = await db.Reviews
+        var stats = await db.Reviews
             .Where(x => x.TechnicianId == review.TechnicianId && x.ModerationStatus == "Published")
-            .Select(x => new { Rating = (decimal)x.Rating, Punctuality = (decimal)x.PunctualityScore, Quality = (decimal)x.QualityScore })
-            .ToListAsync(ct);
-        profile.AverageRating = Math.Round((ratings.Sum(x => x.Rating) + review.Rating) / (ratings.Count + 1), 2);
-        profile.AveragePunctuality = Math.Round((ratings.Sum(x => x.Punctuality) + review.PunctualityScore) / (ratings.Count + 1), 2);
-        profile.AverageQuality = Math.Round((ratings.Sum(x => x.Quality) + review.QualityScore) / (ratings.Count + 1), 2);
-        profile.ReviewCount = ratings.Count + 1;
+            .GroupBy(x => x.TechnicianId)
+            .Select(g => new
+            {
+                Count = g.Count(),
+                RatingSum = g.Sum(x => (int)x.Rating),
+                PunctualitySum = g.Sum(x => (int)x.PunctualityScore),
+                QualitySum = g.Sum(x => (int)x.QualityScore)
+            })
+            .SingleOrDefaultAsync(ct);
+        var count = (stats?.Count ?? 0) + 1;
+        profile.AverageRating = Math.Round(((stats?.RatingSum ?? 0) + review.Rating) / (decimal)count, 2);
+        profile.AveragePunctuality = Math.Round(((stats?.PunctualitySum ?? 0) + review.PunctualityScore) / (decimal)count, 2);
+        profile.AverageQuality = Math.Round(((stats?.QualitySum ?? 0) + review.QualityScore) / (decimal)count, 2);
+        profile.ReviewCount = count;
 
         try
         {

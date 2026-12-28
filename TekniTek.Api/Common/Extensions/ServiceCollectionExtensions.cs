@@ -57,6 +57,7 @@ public static class ServiceCollectionExtensions
                 postgres.MapEnum<PaymentStatus>("estado_pago");
             }));
         services.AddSignalR();
+        services.AddMemoryCache();
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddHttpContextAccessor();

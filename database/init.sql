@@ -98,6 +98,8 @@ CREATE INDEX idx_perfiles_tecnicos_ubicacion
     ON perfiles_tecnicos USING GIST (ubicacion_actual);
 CREATE INDEX idx_perfiles_tecnicos_disponible
     ON perfiles_tecnicos (esta_disponible) WHERE esta_disponible = TRUE;
+CREATE INDEX idx_perfiles_tecnicos_ranking
+    ON perfiles_tecnicos (calificacion_promedio DESC, trabajos_completados DESC);
 
 -- 5. Especialidades por tecnico
 CREATE TABLE tecnico_categorias (
@@ -135,6 +137,11 @@ CREATE INDEX idx_solicitudes_estado_categoria
     ON solicitudes_servicio (estado, categoria_id);
 CREATE INDEX idx_solicitudes_cliente
     ON solicitudes_servicio (cliente_id, fecha_creacion DESC);
+CREATE INDEX idx_solicitudes_tecnico_estado_fecha
+    ON solicitudes_servicio (tecnico_asignado_id, estado, fecha_creacion DESC);
+CREATE INDEX idx_solicitudes_abiertas_categoria_fecha
+    ON solicitudes_servicio (categoria_id, fecha_creacion DESC)
+    WHERE estado = 'Solicitado' AND ubicacion IS NOT NULL;
 
 -- 7. Fotografias adjuntas
 CREATE TABLE fotos_solicitud (
@@ -143,6 +150,8 @@ CREATE TABLE fotos_solicitud (
     url_foto TEXT NOT NULL,
     fecha_subida TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX idx_fotos_solicitud_solicitud_fecha
+    ON fotos_solicitud (solicitud_id, fecha_subida);
 
 -- 8. Propuestas economicas
 CREATE TABLE propuestas (

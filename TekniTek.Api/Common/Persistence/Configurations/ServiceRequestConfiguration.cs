@@ -35,6 +35,11 @@ public sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Servi
         entity.HasIndex(x => new { x.Status, x.CategoryId }).HasDatabaseName("idx_solicitudes_estado_categoria");
         entity.HasIndex(x => new { x.ClientId, x.CreatedAt }).IsDescending(false, true)
             .HasDatabaseName("idx_solicitudes_cliente");
+        entity.HasIndex(x => new { x.AssignedTechnicianId, x.Status, x.CreatedAt }).IsDescending(false, false, true)
+            .HasDatabaseName("idx_solicitudes_tecnico_estado_fecha");
+        entity.HasIndex(x => new { x.CategoryId, x.CreatedAt }).IsDescending(false, true)
+            .HasFilter("estado = 'Solicitado' AND ubicacion IS NOT NULL")
+            .HasDatabaseName("idx_solicitudes_abiertas_categoria_fecha");
         entity.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne<TechnicianProfile>().WithMany().HasForeignKey(x => x.AssignedTechnicianId).OnDelete(DeleteBehavior.Restrict);
