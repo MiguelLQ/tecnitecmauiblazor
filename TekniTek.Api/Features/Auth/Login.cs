@@ -34,7 +34,9 @@ public sealed class AuthHandler(
     IValidator<LoginRequest> loginValidator,
     IValidator<UpdateAccountRequest> accountValidator,
     IValidator<RegisterClientRequest> clientValidator,
-    IValidator<RegisterTechnicianRequest> technicianValidator)
+    IValidator<RegisterTechnicianRequest> technicianValidator,
+    AuthTokenService authTokens,
+    IAuthEmailSender emailSender)
 {
     public async Task<Result<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken ct)
     {
@@ -44,8 +46,26 @@ public sealed class AuthHandler(
 
         var email = NormalizeEmail(request.Email);
         var user = await db.Users.SingleOrDefaultAsync(x => x.Email == email, ct);
+        if (user is not null && user.LockoutUntil > DateTimeOffset.UtcNow)
+            return Result<AuthResponse>.Failure("account_locked", "Too many failed attempts. Try again later.");
         if (user is null || !user.IsActive || !passwordHasher.Verify(request.Password, user.PasswordHash))
+        {
+            if (user is not null)
+            {
+                user.FailedLoginAttempts++;
+                if (user.FailedLoginAttempts >= 5)
+                {
+                    user.LockoutUntil = DateTimeOffset.UtcNow.AddMinutes(15);
+                    user.FailedLoginAttempts = 0;
+                }
+                await db.SaveChangesAsync(ct);
+            }
             return Result<AuthResponse>.Failure("invalid_credentials", "Email or password is incorrect.");
+        }
+
+        user.FailedLoginAttempts = 0;
+        user.LockoutUntil = null;
+        await db.SaveChangesAsync(ct);
 
         return Result<AuthResponse>.Success(CreateResponse(user));
     }
@@ -94,6 +114,8 @@ public sealed class AuthHandler(
             return Result<AuthResponse>.Failure("email_already_registered", "An account with this email already exists.");
         }
 
+        await SendVerificationAsync(user, ct);
+
         return Result<AuthResponse>.Success(CreateResponse(user));
     }
 
@@ -139,6 +161,8 @@ public sealed class AuthHandler(
             return Result<AuthResponse>.Failure("email_already_registered", "An account with this email already exists.");
         }
 
+        await SendVerificationAsync(user, ct);
+
         return Result<AuthResponse>.Success(CreateResponse(user));
     }
 
@@ -171,6 +195,12 @@ public sealed class AuthHandler(
 
     private static bool IsEmailConflict(DbUpdateException exception) =>
         exception.InnerException is Npgsql.PostgresException { SqlState: "23505" };
+
+    private async Task SendVerificationAsync(User user, CancellationToken ct)
+    {
+        var token = await authTokens.CreateAsync(user.Id, "email_verification", TimeSpan.FromHours(24), ct);
+        await emailSender.SendVerificationAsync(user.Email, token, ct);
+    }
 }
 
 public static class LoginEndpoint
@@ -184,9 +214,12 @@ public static class LoginEndpoint
                 return Results.Ok(result.Value);
             return result.Error!.Code == "validation_failed"
                 ? Results.Problem(title: result.Error.Code, detail: result.Error.Message, statusCode: StatusCodes.Status422UnprocessableEntity)
+                : result.Error.Code == "account_locked"
+                    ? Results.Problem(title: result.Error.Code, detail: result.Error.Message, statusCode: StatusCodes.Status423Locked)
                 : Results.Problem(title: result.Error.Code, detail: result.Error.Message, statusCode: StatusCodes.Status401Unauthorized);
         })
         .AllowAnonymous()
+        .RequireRateLimiting("auth")
         .WithName("Login")
         .WithSummary("Authenticate an account")
         .WithDescription("Validates credentials and returns a short-lived JWT bearer token.")

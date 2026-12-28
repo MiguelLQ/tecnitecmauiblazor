@@ -42,6 +42,7 @@ public static class RegisterTechnicianEndpoint
             return Results.Problem(title: result.Error.Code, detail: result.Error.Message, statusCode: status);
         })
         .RequireAuthorization("Admin")
+        .RequireRateLimiting("auth")
         .WithName("RegisterTechnician")
         .WithSummary("Register a technician account")
         .WithDescription("Legacy technician registration route. Only administrators may use it; prefer POST /api/admin/technicians.")
@@ -62,6 +63,8 @@ public static class AuthFeatureExtensions
         services.AddScoped<IValidator<UpdateAccountRequest>, UpdateAccountValidator>();
         services.AddScoped<IValidator<RegisterClientRequest>, RegisterClientValidator>();
         services.AddScoped<IValidator<RegisterTechnicianRequest>, RegisterTechnicianValidator>();
+        services.AddScoped<ProductionAuthHandler>();
+        services.AddScoped<IValidator<PasswordResetConfirmRequest>, PasswordResetConfirmValidator>();
         return services;
     }
 
@@ -72,6 +75,7 @@ public static class AuthFeatureExtensions
         endpoints.MapUploadAvatar();
         endpoints.MapRegisterClientEndpoint();
         endpoints.MapRegisterTechnicianEndpoint();
+        endpoints.MapProductionAuthEndpoints();
         return endpoints;
     }
 }

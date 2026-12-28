@@ -26,5 +26,8 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         entity.Property(x => x.IsActive).HasColumnName("activo").HasDefaultValue(true);
         entity.Property(x => x.CreatedAt).HasColumnName("fecha_creacion").HasDefaultValueSql("now()");
         entity.Property(x => x.UpdatedAt).HasColumnName("fecha_actualizacion").HasDefaultValueSql("now()");
+        entity.Property(x => x.EmailVerifiedAt).HasColumnName("correo_verificado_en");
+        entity.Property(x => x.FailedLoginAttempts).HasColumnName("intentos_fallidos").HasDefaultValue(0);
+        entity.Property(x => x.LockoutUntil).HasColumnName("bloqueado_hasta");
     }
 }

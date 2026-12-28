@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227035000_AgregarAuditoriaAdministradores";
+    public override string LastMigrationId => "20261228191244_AgregarSeguridadAutenticacion";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,6 +33,102 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "turno_trabajo", new[] { "Manana", "Tarde", "Noche", "DiaCompleto" });
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.AdminAuditLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("uuid_generate_v4()");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("accion");
+
+                b.Property<Guid>("AdminId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("administrador_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fecha_creacion")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("DetailsJson")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("detalles_json");
+
+                b.Property<string>("EntityId")
+                    .HasColumnType("text")
+                    .HasColumnName("entidad_id");
+
+                b.Property<string>("EntityType")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("tipo_entidad");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AdminId");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("idx_auditoria_administradores_fecha");
+
+                b.ToTable("auditoria_administradores");
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.AuthToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("uuid_generate_v4()");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fecha_creacion")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expira_en");
+
+                b.Property<string>("Purpose")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("proposito");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("token_hash");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("usado_en");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("usuario_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Purpose", "TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId", "Purpose", "ExpiresAt");
+
+                b.ToTable("tokens_autenticacion");
+            });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.ChatMessage", b =>
             {
@@ -79,49 +175,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("idx_mensajes_chat_solicitud");
 
                 b.ToTable("mensajes_chat");
-            });
-
-        modelBuilder.Entity("TekniTek.Api.Domain.Entities.AdminAuditLog", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid")
-                    .HasColumnName("id")
-                    .HasDefaultValueSql("uuid_generate_v4()");
-
-                b.Property<Guid>("AdminId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("administrador_id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("fecha_creacion")
-                    .HasDefaultValueSql("now()");
-
-                b.Property<string>("Action")
-                    .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("accion");
-
-                b.Property<string>("EntityType")
-                    .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("tipo_entidad");
-
-                b.Property<string>("EntityId")
-                    .HasColumnType("text")
-                    .HasColumnName("entidad_id");
-
-                b.Property<string>("DetailsJson")
-                    .HasColumnType("jsonb")
-                    .HasColumnName("detalles_json");
-
-                b.HasKey("Id");
-                b.HasIndex("CreatedAt").HasDatabaseName("idx_auditoria_administradores_fecha");
-                b.ToTable("auditoria_administradores");
             });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.Proposal", b =>
@@ -708,6 +761,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(160)")
                     .HasColumnName("correo");
 
+                b.Property<DateTimeOffset?>("EmailVerifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("correo_verificado_en");
+
+                b.Property<int>("FailedLoginAttempts")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("intentos_fallidos");
+
                 b.Property<string>("FullName")
                     .IsRequired()
                     .HasMaxLength(120)
@@ -719,6 +782,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasDefaultValue(true)
                     .HasColumnName("activo");
+
+                b.Property<DateTimeOffset?>("LockoutUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("bloqueado_hasta");
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
@@ -750,6 +817,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("idx_usuarios_correo");
 
                 b.ToTable("usuarios");
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.AdminAuditLog", b =>
+            {
+                b.HasOne("TekniTek.Api.Domain.Entities.User", "Admin")
+                    .WithMany()
+                    .HasForeignKey("AdminId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Admin");
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.AuthToken", b =>
+            {
+                b.HasOne("TekniTek.Api.Domain.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.ChatMessage", b =>
@@ -885,17 +974,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
-            });
-
-        modelBuilder.Entity("TekniTek.Api.Domain.Entities.AdminAuditLog", b =>
-            {
-                b.HasOne("TekniTek.Api.Domain.Entities.User", "Admin")
-                    .WithMany()
-                    .HasForeignKey("AdminId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.Navigation("Admin");
             });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.ServiceCategory", b =>

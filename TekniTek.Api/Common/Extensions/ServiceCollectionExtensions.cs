@@ -1,7 +1,9 @@
 using System.Text;
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
+using System.Threading.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -58,6 +60,9 @@ public static class ServiceCollectionExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<CurrentUser>();
         services.AddSingleton<PasswordHasher>();
+        services.AddScoped<AdminProvisioningService>();
+        services.AddScoped<AuthTokenService>();
+        services.AddSingleton<IAuthEmailSender, SmtpAuthEmailSender>();
         var hasCloudinary = !string.IsNullOrWhiteSpace(configuration["Cloudinary:CloudName"])
             && !string.IsNullOrWhiteSpace(configuration["Cloudinary:ApiKey"])
             && !string.IsNullOrWhiteSpace(configuration["Cloudinary:ApiSecret"]);
@@ -93,6 +98,17 @@ public static class ServiceCollectionExtensions
                 };
                 options.Events = new JwtBearerEvents
                 {
+                    OnTokenValidated = async context =>
+                    {
+                        var jti = context.Principal?.FindFirstValue(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)
+                            ?? context.Principal?.FindFirstValue("jti");
+                        if (!string.IsNullOrWhiteSpace(jti))
+                        {
+                            var tokenService = context.HttpContext.RequestServices.GetRequiredService<AuthTokenService>();
+                            if (await tokenService.IsJwtRevokedAsync(jti, context.HttpContext.RequestAborted))
+                                context.Fail("Token revoked.");
+                        }
+                    },
                     OnMessageReceived = context =>
                     {
                         var token = context.Request.Query["access_token"];
@@ -111,6 +127,18 @@ public static class ServiceCollectionExtensions
             .AddPolicy("Client", policy => policy.RequireRole(nameof(UserRole.Client)))
             .AddPolicy("Technician", policy => policy.RequireRole(nameof(UserRole.Technician)))
             .AddPolicy("Admin", policy => policy.RequireRole(nameof(UserRole.Admin)));
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }));
+        });
         services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.Configure<FormOptions>(options =>

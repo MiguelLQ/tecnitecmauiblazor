@@ -1,6 +1,6 @@
 # Pruebas automatizadas de la API
 
-`TekniTek.Api.Tests/` contiene la suite xUnit (`net11.0`) que valida la lógica de los handlers y servicios de la API sin depender de PostgreSQL ni de credenciales reales de Cloudinary. La app MAUI no tiene pruebas automatizadas propias; se valida con compilación y recorrido manual.
+`TekniTek.Api.Tests/` contiene la suite xUnit (`net11.0`) para lógica aislada y pruebas de integración reales opt-in. La app MAUI no tiene pruebas automatizadas propias; se valida con compilación y recorrido manual.
 
 ## Comando
 
@@ -15,12 +15,28 @@ dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj --filter "FullyQualifie
 dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj --filter "FullyQualifiedName~UploadAvatarHandlerTests"
 ```
 
+## Integración real
+
+Las pruebas reales no se ejecutan por defecto para evitar borrar una base o subir archivos accidentalmente. Configura una base PostgreSQL/PostGIS exclusiva para pruebas y credenciales temporales de Cloudinary:
+
+```powershell
+$env:TEKNITEK_TEST_POSTGRES_CONNECTION = "Host=localhost;Port=5432;Database=teknitek_integration;Username=postgres;Password=..."
+$env:TEKNITEK_CLOUDINARY_CLOUD_NAME = "..."
+$env:TEKNITEK_CLOUDINARY_API_KEY = "..."
+$env:TEKNITEK_CLOUDINARY_API_SECRET = "..."
+dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj --filter "FullyQualifiedName~Integration"
+```
+
+`PostgresMigrationIntegrationTests` elimina y recrea únicamente la base indicada, ejecuta todas las migraciones, comprueba PostGIS y verifica que una segunda ejecución sea idempotente y conserve datos existentes. `CloudinaryRealIntegrationTests` sube, lee y elimina un PNG temporal bajo `teknitek-integration-tests/`.
+
+Nunca uses producción en `TEKNITEK_TEST_POSTGRES_CONNECTION`. Las credenciales no se guardan en el repositorio ni en `appsettings`.
+
 ## Cobertura por funcionalidad
 
 | Funcionalidad | Archivo / clase | Casos cubiertos |
 | --- | --- | --- |
 | Validación de imágenes | `ImageUploadValidatorTests.cs` | Acepta JPEG, PNG y WebP con firma de bytes coincidente; rechaza archivo vacío, mayor a 5 MiB, nulo y tipos no soportados; rechaza contenido que no coincide con el formato declarado. |
-| Almacenamiento y URLs | `StorageServicesTests.cs` | `CloudinaryStorageService` genera URLs seguras transformadas (ancho máximo y recorte cuadrado), extrae el `public_id` solo de URLs de su propio cloud y exige credenciales del servidor; `FileStorageService` guarda, lee y elimina en respaldo local y rechaza claves con ruta traversal (`../`). |
+| Almacenamiento y URLs | `StorageServicesTests.cs`, `CloudinaryRealIntegrationTests.cs` | Pruebas unitarias de URLs/validación y, con variables de entorno, ciclo real Cloudinary de subida, lectura y eliminación. |
 | Fotos de solicitud | `RequestPhotoHandlersTests.cs` | Propietario sube foto y recibe URL; rechaza imagen inválida, solicitud ajena/no encontrada, solicitud cerrada y límite de 5; borrado elimina registro y activo cloud y tolera fallo del almacenamiento; rechaza foto ajena, solicitud cerrada y foto inexistente; descarga permitida al cliente propietario, al técnico asignado y al técnico elegible en solicitud abierta (un usuario ajeno recibe `null`). |
 | Detalle de solicitud | `RequestDetailPhotoTests.cs` | Cliente propietario y técnico asignado reciben `photoItems` y `photos`; un técnico elegible no asignado recibe las fotos del problema pero no dirección ni coordenadas; un técnico no disponible no accede al detalle; `hasSubmittedProposal` refleja solo la propuesta del técnico autenticado. |
 | Cancelación de solicitud | `CancelRequestTests.cs` | Al cancelar se eliminan todas las fotos de la base y del almacenamiento aunque falle un borrado, y se notifica a los técnicos; rechaza solicitud inexistente o no cancelable. |
@@ -39,7 +55,7 @@ dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj --filter "FullyQualifie
   - `FakeStorage` implementa `IFileStorageService` en memoria y registra `SavedKeys`/`DeletedKeys`; permite simular fallos de borrado (`ThrowOnDeleteKeys`) y URLs nulas (`UrlFactory`).
   - `FakeNotifier` captura notificaciones de cancelación; `Png()`, `Jpeg()`, `WebP()` y `FormFile(...)` generan entradas válidas.
 - `AppDbContext` no es `sealed` para permitir el contexto de prueba; no volver a sellarlo sin reemplazar esta estrategia.
-- Ninguna prueba usa credenciales reales: `CloudinaryStorageService` se construye con configuración en memoria de juguete y las subidas usan `FakeStorage`.
+- Las pruebas normales no usan credenciales reales. Las suites reales solo las leen desde variables de entorno y se omiten efectivamente cuando no están configuradas.
 
 ## Cómo añadir pruebas
 
@@ -50,6 +66,5 @@ dotnet test TekniTek.Api.Tests/TekniTek.Api.Tests.csproj --filter "FullyQualifie
 
 ## Estado y límites
 
-- Suite actual: 32 casos aprobados (incluye teorías de formatos de imagen).
-- No hay pruebas de integración contra PostgreSQL/PostGIS ni contra Cloudinary real; esas verificaciones se hicieron manualmente por HTTP y quedan pendientes de automatizar si se incorpora CI.
+- Suite base: 32 casos aprobados (incluye teorías de formatos de imagen); se añadieron suites opt-in para PostgreSQL/PostGIS y Cloudinary real.
 - No hay CI configurado en el repositorio.

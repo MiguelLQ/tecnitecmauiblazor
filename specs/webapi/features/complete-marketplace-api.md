@@ -11,8 +11,13 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | Método y ruta | Actor | Resultado |
 | --- | --- | --- |
 | `POST /api/auth/register/client` | Anónimo | Crea cuenta cliente y devuelve token |
-| `POST /api/auth/register/technician` | Anónimo | Crea cuenta y perfil técnico con categorías, devuelve token |
+| `POST /api/auth/register/technician` | Administrador | Ruta heredada restringida; crea cuenta y perfil técnico |
 | `POST /api/auth/login` | Anónimo | Valida credenciales y devuelve token |
+| `POST /api/auth/logout` | Usuario autenticado | Revoca el `jti` del JWT actual |
+| `POST /api/auth/password-reset` | Anónimo | Solicita recuperación sin revelar si el correo existe |
+| `POST /api/auth/password-reset/confirm` | Anónimo | Consume token de recuperación de un solo uso |
+| `POST /api/auth/verify-email` | Anónimo | Consume token de verificación de un solo uso |
+| `POST /api/auth/verify-email/resend` | Usuario autenticado | Reenvía verificación con rate limiting |
 | `GET /api/users/me` | Usuario autenticado | Perfil de la cuenta del token (`AuthUserResponse` incluye `phone` y `avatarUrl`) |
 | `PATCH /api/users/me` | Usuario autenticado | Actualiza nombre y teléfono de la cuenta |
 | `POST /api/users/me/avatar` | Usuario autenticado | Sube/actualiza la foto de perfil (JPEG/PNG/WebP, máx. 5 MiB) en Cloudinary y devuelve `AuthUserResponse` |
@@ -73,6 +78,9 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 - Contraseñas de mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo; almacenadas con PBKDF2-SHA256, sal aleatoria y al menos 600.000 iteraciones. No se registra su contenido.
 - Las coordenadas exactas y direcciones de solicitudes no aparecen en resultados de búsqueda. Cada oportunidad cercana incluye `photoUrl` con la primera foto del problema (URL segura transformada de Cloudinary o proxy autenticado) para mostrarla como miniatura en la tarjeta; si no hay fotos, `photoUrl` es `null`. Un técnico disponible que atiende la categoría puede consultar el detalle de una solicitud abierta para decidir si propone; recibe datos sanitizados, sin dirección, coordenadas ni propuestas, pero sí las fotos del problema. El detalle privado (dirección, coordenadas y propuestas) se limita al cliente propietario y al técnico asignado.
 - La cuenta autenticada puede actualizar su nombre y teléfono; email y rol no se modifican mediante este endpoint.
+- El primer administrador se provisiona una sola vez con `BootstrapAdmin:*` o `TEKNITEK_ADMIN_EMAIL`/`TEKNITEK_ADMIN_PASSWORD`; nunca existe registro público de administradores. La contraseña se almacena con el mismo hash PBKDF2.
+- Los tokens de recuperación y verificación se almacenan como hashes, tienen expiración y son de un solo uso. El endpoint de recuperación siempre responde `202` para evitar enumeración de correos.
+- Cada JWT incluye `jti`; `POST /api/auth/logout` lo revoca hasta su expiración y la validación consulta tokens revocados. Cinco contraseñas fallidas bloquean la cuenta durante 15 minutos. Login, registros y recuperación tienen límite de 10 solicitudes por minuto/IP.
 - Chat, descarga de imágenes, seguimiento y cambios de estado requieren que el usuario sea participante autorizado.
 - Los errores HTTP siguen Problem Details; 401 identifica falta/validez de autenticación, 403 rol o participante no autorizado, 404 recurso inexistente/no visible, 409 conflicto de estado/duplicado y 422 validación.
 
@@ -108,7 +116,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | Área | Estado |
 | --- | --- |
 | Solicitudes y propuestas | Implementadas con autorización JWT |
-| Autenticación, categorías y paneles | Implementados |
+| Autenticación de producción, categorías y paneles | Implementados |
 | Configuración básica de cuenta | Implementada |
 | Perfiles, seguimiento y cancelación | Implementados |
 | Chat persistente y SignalR | Integrados en API y MAUI; prueba unitaria de enrutamiento SignalR aprobada. Validación con PostgreSQL y visual en dispositivo pendiente |

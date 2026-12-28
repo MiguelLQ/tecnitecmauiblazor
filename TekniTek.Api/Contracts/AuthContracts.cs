@@ -41,3 +41,7 @@ public sealed record AuthUserResponse(Guid Id, string FullName, string Email, st
 
 /// <summary>Bearer token and authenticated account information.</summary>
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, AuthUserResponse User);
+
+public sealed record PasswordResetRequest(string Email);
+public sealed record PasswordResetConfirmRequest(string Email, string Token, string NewPassword);
+public sealed record VerifyEmailRequest(string Token);

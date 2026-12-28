@@ -27,8 +27,10 @@ public sealed class JwtProvider(JwtOptions options)
     public IssuedToken Create(User user)
     {
         var expiresAt = DateTimeOffset.UtcNow.AddMinutes(options.ExpiresMinutes > 0 ? options.ExpiresMinutes : 30 * 24 * 60);
+        var jti = Guid.NewGuid().ToString("N");
         var claims = new[]
         {
+            new Claim(JwtRegisteredClaimNames.Jti, jti),
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.FullName),

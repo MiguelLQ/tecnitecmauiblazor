@@ -6,6 +6,7 @@ public static class ApplicationBuilderExtensions
     {
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        app.UseRateLimiter();
         if (app.Environment.IsDevelopment())
             app.MapOpenApi();
 

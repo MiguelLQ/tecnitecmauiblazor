@@ -16,6 +16,9 @@ public sealed class User
     public bool IsActive { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset? EmailVerifiedAt { get; set; }
+    public int FailedLoginAttempts { get; set; }
+    public DateTimeOffset? LockoutUntil { get; set; }
     public TechnicianProfile? TechnicianProfile { get; set; }
 }
 

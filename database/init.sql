@@ -30,11 +30,26 @@ CREATE TABLE usuarios (
     direccion_predeterminada VARCHAR(250),
     ubicacion_predeterminada GEOGRAPHY(Point, 4326),
     activo BOOLEAN NOT NULL DEFAULT TRUE,
+    correo_verificado_en TIMESTAMPTZ,
+    intentos_fallidos INT NOT NULL DEFAULT 0,
+    bloqueado_hasta TIMESTAMPTZ,
     fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     fecha_actualizacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_usuarios_correo ON usuarios (correo);
+
+CREATE TABLE tokens_autenticacion (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    proposito VARCHAR(40) NOT NULL,
+    token_hash VARCHAR(128) NOT NULL,
+    expira_en TIMESTAMPTZ NOT NULL,
+    usado_en TIMESTAMPTZ,
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (proposito, token_hash)
+);
+CREATE INDEX idx_tokens_autenticacion_usuario ON tokens_autenticacion(usuario_id, proposito, expira_en);
 
 -- 3. Categorias de servicios
 CREATE TABLE categorias_servicio (

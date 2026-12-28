@@ -34,6 +34,7 @@ public static class RegisterClientEndpoint
             return Results.Problem(title: result.Error.Code, detail: result.Error.Message, statusCode: status);
         })
         .AllowAnonymous()
+        .RequireRateLimiting("auth")
         .WithName("RegisterClient")
         .WithSummary("Register a client account")
         .WithDescription("Creates a client account with a securely hashed password and returns a JWT.")

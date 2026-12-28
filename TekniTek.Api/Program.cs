@@ -10,6 +10,11 @@ builder.Services.AddOpenApi();
 builder.Services.AddTekniTekServices(builder.Configuration);
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<TekniTek.Api.Common.Security.AdminProvisioningService>()
+        .ProvisionFirstAdminAsync(CancellationToken.None);
+}
 app.UseTekniTekApplication();
 app.Run();
 
