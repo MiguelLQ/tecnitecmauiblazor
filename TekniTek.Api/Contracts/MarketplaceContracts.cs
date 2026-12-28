@@ -9,10 +9,11 @@ public sealed record CreateServiceRequestRequest
     public required string Title { get; init; }
     public required string Description { get; init; }
     public required string Address { get; init; }
-    public required double Latitude { get; init; }
-    public required double Longitude { get; init; }
+    public double? Latitude { get; init; }
+    public double? Longitude { get; init; }
     public required DateTimeOffset ScheduledAt { get; init; }
     public decimal? EstimatedBudget { get; init; }
+    public string Currency { get; init; } = "PEN";
 }
 
 /// <summary>Identity and initial state returned for a created request.</summary>

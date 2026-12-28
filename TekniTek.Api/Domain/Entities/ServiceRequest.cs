@@ -11,7 +11,9 @@ public sealed class ServiceRequest
     public required string Title { get; set; }
     public required string Description { get; set; }
     public required string Address { get; set; }
-    public Point Location { get; set; } = null!;
+    // Puede quedar vacío cuando el cliente registra una dirección manual sin GPS.
+    public Point? Location { get; set; }
+    public string Currency { get; set; } = "PEN";
     public DateTimeOffset ScheduledAt { get; set; }
     public decimal? EstimatedBudget { get; set; }
     public decimal? AgreedPrice { get; set; }

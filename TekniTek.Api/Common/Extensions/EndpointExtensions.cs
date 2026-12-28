@@ -10,6 +10,9 @@ using TekniTek.Api.Features.Requests;
 using TekniTek.Api.Features.Technicians;
 using TekniTek.Api.Features.TechnicianDashboard;
 using TekniTek.Api.Features.Tracking;
+using Microsoft.EntityFrameworkCore;
+using TekniTek.Api.Common.Persistence;
+using TekniTek.Api.Features.Platform;
 
 namespace TekniTek.Api.Common.Extensions;
 
@@ -17,13 +20,28 @@ public static class EndpointExtensions
 {
     public static WebApplication MapTekniTekEndpoints(this WebApplication app)
     {
-        app.MapGet("/health", () => Results.Ok(new { status = "ok" })).WithName("Health");
+        app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "TekniTek.Api" })).WithName("Health");
+        app.MapGet("/health/ready", async (AppDbContext db, CancellationToken ct) =>
+        {
+            try
+            {
+                return await db.Database.CanConnectAsync(ct)
+                    ? Results.Ok(new { status = "ready" })
+                    : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+            catch
+            {
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+        }).WithName("Readiness");
+        app.MapPlatformCapabilities(app.Configuration);
         app.MapAuthEndpoints();
         app.MapAdminEndpoints();
         app.MapCategoryEndpoints();
         app.MapClientDashboardEndpoints();
         app.MapTechnicianDashboardEndpoints();
         app.MapRequestEndpoints();
+        app.MapGetRequestRoute();
         app.MapProposalEndpoints();
         app.MapTechnicianEndpoints();
         app.MapReviewEndpoints();

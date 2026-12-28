@@ -4,7 +4,7 @@
 Implementación de rutas completada; compilación y smoke test HTTP/OpenAPI aprobados. La persistencia integrada aún requiere ejecutar la migración y validar contra PostgreSQL/PostGIS. Esta especificación amplía el corte inicial de solicitudes para cubrir las operaciones requeridas por los recorridos cliente/técnico del prototipo. No sustituye las reglas geoespaciales y transaccionales de [mvp-foundation.md](mvp-foundation.md).
 
 ## Alcance
-La API implementa autenticación, categorías, paneles, solicitudes, propuestas, perfiles técnicos, seguimiento, chat, reseñas y administración para los roles Cliente, Técnico y Administrador. Los datos se persisten en PostgreSQL/PostGIS. No se incluyen pagos, cálculo de rutas ni notificaciones push.
+La API implementa autenticación, categorías, paneles, solicitudes, propuestas, perfiles técnicos, seguimiento, chat, reseñas y administración para los roles Cliente, Técnico y Administrador. Los datos se persisten en PostgreSQL/PostGIS. Pagos, rutas viales y push quedan detrás de integraciones configurables; la API no simula cobros ni envíos externos.
 
 ## Contratos de API
 
@@ -28,7 +28,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `PUT /api/admin/categories/{categoryId}` | Administrador | Edita nombre, icono, slug, orden y visibilidad |
 | `DELETE /api/admin/categories/{categoryId}` | Administrador | Oculta una especialidad mediante borrado lógico; conserva el historial |
 | `GET /api/client/dashboard` | Cliente | Resumen, solicitud activa y solicitudes recientes |
-| `POST /api/requests` | Cliente | Crea solicitud con `categoryId` entero y fecha programada obligatoria |
+| `POST /api/requests` | Cliente | Crea solicitud con dirección manual obligatoria, fecha programada y moneda (`PEN`, `USD` o `EUR`); latitud/longitud son opcionales pero deben enviarse juntas |
 | `GET /api/requests/mine` | Cliente | Solicitudes propias, paginadas; cada resumen incluye `latitude`, `longitude` y `photoUrl` (primera foto) del cliente propietario |
 | `GET /api/requests/{requestId}` | Cliente propietario, técnico asignado o técnico elegible ante solicitud abierta | Detalle; los datos privados se limitan al propietario y técnico asignado |
 | `GET /api/requests/{requestId}/proposals/{proposalId}` | Cliente propietario o técnico autor | Propuesta individual |
@@ -56,6 +56,10 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `POST /api/requests/{requestId}/messages` | Participante asignado | Persiste y publica un mensaje |
 | `POST /api/requests/{requestId}/reviews` | Cliente propietario | Califica una solicitud completada |
 | `GET /api/requests/{requestId}/reviews` | Participante | Reseña de una solicitud |
+| `GET /api/technicians/{technicianId}/reviews` | Usuario autenticado | Lista paginada de comentarios publicados |
+| `PATCH /api/reviews/{reviewId}` | Cliente propietario | Edita el comentario de su reseña |
+| `POST /api/reviews/{reviewId}/report` | Usuario autenticado | Reporta un comentario; lo marca como reportado |
+| `PATCH /api/admin/reviews/{reviewId}/moderation` | Administrador | Publica, oculta o mantiene reportada una reseña |
 | `GET /api/admin/technicians` | Administrador | Lista paginada de cuentas técnicas con filtros de búsqueda, actividad, verificación y disponibilidad |
 | `GET /api/admin/technicians/{technicianId}` | Administrador | Detalle administrativo de una cuenta técnica y su perfil |
 | `POST /api/admin/technicians` | Administrador | Crea una cuenta técnica, perfil y especialidades; queda inactiva/no verificada por defecto |
@@ -75,6 +79,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 - El rol `Admin` no se puede obtener desde un endpoint público. Las cuentas administradoras deben provisionarse fuera del registro público; sus JWT usan el claim `role=Admin`.
 - Las rutas `/api/admin/*` requieren la política `Admin` y solo exponen información de técnicos. Desactivar una cuenta impide el login posterior y retira su disponibilidad.
 - Las especialidades se ocultan con `activo=false`; no se eliminan físicamente porque pueden estar referenciadas por técnicos y solicitudes históricas. Una especialidad oculta no se ofrece en el catálogo público, creación de solicitudes, edición de perfiles, oportunidades ni nuevas propuestas.
+- Las reseñas públicas solo incluyen estado `Published`, se paginan con `page`/`pageSize` y mantienen promedios separados de puntuación general, puntualidad y calidad. El índice único por solicitud impide dos reseñas aunque existan solicitudes concurrentes.
 - Contraseñas de mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo; almacenadas con PBKDF2-SHA256, sal aleatoria y al menos 600.000 iteraciones. No se registra su contenido.
 - Las coordenadas exactas y direcciones de solicitudes no aparecen en resultados de búsqueda. Cada oportunidad cercana incluye `photoUrl` con la primera foto del problema (URL segura transformada de Cloudinary o proxy autenticado) para mostrarla como miniatura en la tarjeta; si no hay fotos, `photoUrl` es `null`. Un técnico disponible que atiende la categoría puede consultar el detalle de una solicitud abierta para decidir si propone; recibe datos sanitizados, sin dirección, coordenadas ni propuestas, pero sí las fotos del problema. El detalle privado (dirección, coordenadas y propuestas) se limita al cliente propietario y al técnico asignado.
 - La cuenta autenticada puede actualizar su nombre y teléfono; email y rol no se modifican mediante este endpoint.

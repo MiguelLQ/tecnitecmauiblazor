@@ -58,8 +58,8 @@ public sealed class GetMyRequestsHandler(
                 row.Status,
                 row.CreatedAt,
                 row.ProposalCount,
-                row.Location.Y,
-                row.Location.X,
+                row.Location?.Y,
+                row.Location?.X,
                 ResolvePhotoUrl(row.Id, row.PhotoKey, row.PhotoId)))
             .ToList();
         var hasMore = items.Count > query.PageSize;

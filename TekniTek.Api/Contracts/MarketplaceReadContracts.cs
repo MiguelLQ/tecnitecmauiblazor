@@ -83,6 +83,7 @@ public sealed record RequestDetailResponse(
     double? Longitude,
     DateTimeOffset ScheduledAt,
     decimal? EstimatedBudget,
+    string Currency,
     RequestStatus Status,
     Guid? AssignedTechnicianId,
     DateTimeOffset CreatedAt,
@@ -119,6 +120,9 @@ public sealed record TechnicianProfileResponse(
     int YearsExperience,
     bool IsAvailable,
     decimal AverageRating,
+    decimal AveragePunctuality,
+    decimal AverageQuality,
+    int ReviewCount,
     int CompletedJobsCount,
     IReadOnlyList<ServiceCategoryResponse> Categories,
     IReadOnlyList<TechnicianReviewResponse> Reviews);
@@ -150,6 +154,16 @@ public sealed record ReviewResponse(
     short QualityScore,
     string? Comment,
     DateTimeOffset CreatedAt);
+
+public sealed record ReviewPageResponse(
+    IReadOnlyList<TechnicianReviewResponse> Items,
+    int Page,
+    int PageSize,
+    bool HasMore);
+
+public sealed record UpdateReviewCommentRequest(string? Comment);
+public sealed record ReportReviewRequest(string? Reason);
+public sealed record ModerateReviewRequest(string Status, string? Reason);
 
 /// <summary>Payload for advancing an assigned service request.</summary>
 public sealed record UpdateServiceStatusRequest

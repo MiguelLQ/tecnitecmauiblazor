@@ -21,7 +21,7 @@ El esquema objetivo usa PostgreSQL/PostGIS y nombres físicos en español con `s
 | `ServiceCategory` | `categorias_servicio` | `id`, `nombre`, `slug`, `nombre_icono`, `orden_visualizacion` |
 | `TechnicianProfile` | `perfiles_tecnicos` | `usuario_id`, `titular`, `biografia`, `anios_experiencia`, `tarifa_base`, `esta_disponible`, `esta_verificado`, `radio_cobertura_km`, `dias_disponibles`, `turno_disponible`, `ubicacion_actual`, `calificacion_promedio`, `trabajos_completados`, `fecha_actualizacion` |
 | `TechnicianCategory` | `tecnico_categorias` | `tecnico_id`, `categoria_id` |
-| `ServiceRequest` | `solicitudes_servicio` | `id`, `cliente_id`, `categoria_id`, `tecnico_asignado_id`, `titulo`, `descripcion`, `direccion`, `ubicacion`, `fecha_programada`, `presupuesto_estimado`, `precio_acordado`, `estado`, `fecha_creacion`, `fecha_completado` |
+| `ServiceRequest` | `solicitudes_servicio` | `id`, `cliente_id`, `categoria_id`, `tecnico_asignado_id`, `titulo`, `descripcion`, `direccion`, `ubicacion` nullable, `moneda`, `fecha_programada`, `presupuesto_estimado`, `precio_acordado`, `estado`, `fecha_creacion`, `fecha_completado` |
 | `RequestPhoto` | `fotos_solicitud` | `id`, `solicitud_id`, `url_foto`, `fecha_subida` |
 | `Proposal` | `propuestas` | `id`, `solicitud_id`, `tecnico_id`, `precio_ofertado`, `mensaje`, `tiempo_llegada_min`, `estado`, `fecha_creacion` |
 | `ServiceStatusHistory` | `historial_estados_servicio` | `id`, `solicitud_id`, `estado`, `latitud`, `longitud`, `fecha_cambio` |

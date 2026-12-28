@@ -17,6 +17,9 @@ public sealed class TechnicianProfile
     public WorkShift AvailableShift { get; set; } = WorkShift.FullDay;
     public Point? CurrentLocation { get; set; }
     public decimal AverageRating { get; set; }
+    public decimal AveragePunctuality { get; set; }
+    public decimal AverageQuality { get; set; }
+    public int ReviewCount { get; set; }
     public int CompletedJobsCount { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public User User { get; set; } = null!;

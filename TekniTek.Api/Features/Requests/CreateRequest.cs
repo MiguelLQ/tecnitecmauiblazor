@@ -17,8 +17,12 @@ public sealed class CreateServiceRequestValidator : AbstractValidator<CreateServ
         RuleFor(x => x.Title).NotEmpty().Must(x => !string.IsNullOrWhiteSpace(x)).MinimumLength(5).MaximumLength(150);
         RuleFor(x => x.Description).NotEmpty().Must(x => !string.IsNullOrWhiteSpace(x)).MinimumLength(10).MaximumLength(4000);
         RuleFor(x => x.Address).NotEmpty().Must(x => !string.IsNullOrWhiteSpace(x)).MinimumLength(5).MaximumLength(250);
-        RuleFor(x => x.Latitude).InclusiveBetween(-90, 90).Must(double.IsFinite);
-        RuleFor(x => x.Longitude).InclusiveBetween(-180, 180).Must(double.IsFinite);
+        RuleFor(x => x.Latitude).InclusiveBetween(-90, 90).Must(x => x is null || double.IsFinite(x.Value));
+        RuleFor(x => x.Longitude).InclusiveBetween(-180, 180).Must(x => x is null || double.IsFinite(x.Value));
+        RuleFor(x => x).Must(x => x.Latitude.HasValue == x.Longitude.HasValue)
+            .WithMessage("Latitude and Longitude must be supplied together.");
+        RuleFor(x => x.Currency).Must(x => x is "PEN" or "USD" or "EUR")
+            .WithMessage("Currency must be PEN, USD or EUR.");
         RuleFor(x => x.EstimatedBudget).GreaterThan(0).LessThanOrEqualTo(9999999999.99m).When(x => x.EstimatedBudget.HasValue);
         RuleFor(x => x.ScheduledAt).Must(x => x > DateTimeOffset.UtcNow)
             .WithMessage("ScheduledAt must be in the future.");
@@ -46,9 +50,12 @@ public sealed class CreateServiceRequestHandler(AppDbContext db, CurrentUser cur
             Title = command.Title.Trim(),
             Description = command.Description.Trim(),
             Address = command.Address.Trim(),
-            Location = geometryFactory.CreatePoint(new NetTopologySuite.Geometries.Coordinate(command.Longitude, command.Latitude)),
+            Location = command.Latitude is { } latitude && command.Longitude is { } longitude
+                ? geometryFactory.CreatePoint(new NetTopologySuite.Geometries.Coordinate(longitude, latitude))
+                : null,
             ScheduledAt = command.ScheduledAt.ToUniversalTime(),
             EstimatedBudget = command.EstimatedBudget,
+            Currency = command.Currency.ToUpperInvariant(),
             Status = RequestStatus.Requested,
             CreatedAt = DateTimeOffset.UtcNow
         };
@@ -81,7 +88,7 @@ public static class CreateRequestEndpoint
         .RequireAuthorization("Client")
         .WithName("CreateServiceRequest")
         .WithSummary("Create a service request")
-        .WithDescription("Stores a client request and its WGS 84 point.")
+        .WithDescription("Stores a client request with a mandatory manual address; GPS coordinates are optional and must be supplied together.")
         .Produces<CreateServiceRequestResponse>(StatusCodes.Status201Created)
         .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 

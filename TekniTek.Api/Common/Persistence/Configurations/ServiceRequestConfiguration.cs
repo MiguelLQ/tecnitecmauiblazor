@@ -17,7 +17,8 @@ public sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Servi
         entity.Property(x => x.Title).HasColumnName("titulo").HasMaxLength(150).IsRequired();
         entity.Property(x => x.Description).HasColumnName("descripcion").HasColumnType("text").IsRequired();
         entity.Property(x => x.Address).HasColumnName("direccion").HasMaxLength(250).IsRequired();
-        entity.Property(x => x.Location).HasColumnName("ubicacion").HasColumnType("geography(Point,4326)").IsRequired();
+        entity.Property(x => x.Location).HasColumnName("ubicacion").HasColumnType("geography(Point,4326)");
+        entity.Property(x => x.Currency).HasColumnName("moneda").HasMaxLength(3).IsRequired().HasDefaultValue("PEN");
         entity.Property(x => x.ScheduledAt).HasColumnName("fecha_programada").IsRequired();
         entity.Property(x => x.EstimatedBudget).HasColumnName("presupuesto_estimado").HasPrecision(10, 2);
         entity.Property(x => x.AgreedPrice).HasColumnName("precio_acordado").HasPrecision(10, 2);

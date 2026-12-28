@@ -65,10 +65,13 @@ public sealed class CreateReviewHandler(
         db.Reviews.Add(review);
         var profile = await db.TechnicianProfiles.SingleAsync(x => x.UserId == review.TechnicianId, ct);
         var ratings = await db.Reviews
-            .Where(x => x.TechnicianId == review.TechnicianId)
-            .Select(x => (decimal)x.Rating)
+            .Where(x => x.TechnicianId == review.TechnicianId && x.ModerationStatus == "Published")
+            .Select(x => new { Rating = (decimal)x.Rating, Punctuality = (decimal)x.PunctualityScore, Quality = (decimal)x.QualityScore })
             .ToListAsync(ct);
-        profile.AverageRating = Math.Round((ratings.Sum() + review.Rating) / (ratings.Count + 1), 2);
+        profile.AverageRating = Math.Round((ratings.Sum(x => x.Rating) + review.Rating) / (ratings.Count + 1), 2);
+        profile.AveragePunctuality = Math.Round((ratings.Sum(x => x.Punctuality) + review.PunctualityScore) / (ratings.Count + 1), 2);
+        profile.AverageQuality = Math.Round((ratings.Sum(x => x.Quality) + review.QualityScore) / (ratings.Count + 1), 2);
+        profile.ReviewCount = ratings.Count + 1;
 
         try
         {
@@ -141,6 +144,7 @@ public static class ReviewFeatureExtensions
         services.AddScoped<CreateReviewHandler>();
         services.AddScoped<IValidator<CreateReviewRequest>, CreateReviewValidator>();
         services.AddScoped<GetRequestReviewHandler>();
+        services.AddScoped<ReviewModerationHandler>();
         return services;
     }
 
@@ -148,6 +152,7 @@ public static class ReviewFeatureExtensions
     {
         endpoints.MapCreateReview();
         endpoints.MapGetRequestReview();
+        endpoints.MapReviewModerationEndpoints();
         return endpoints;
     }
 

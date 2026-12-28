@@ -86,6 +86,9 @@ CREATE TABLE perfiles_tecnicos (
     turno_disponible turno_trabajo NOT NULL DEFAULT 'DiaCompleto',
     ubicacion_actual GEOGRAPHY(Point, 4326),
     calificacion_promedio NUMERIC(3,2) NOT NULL DEFAULT 0.00,
+    puntualidad_promedio NUMERIC(3,2) NOT NULL DEFAULT 0.00,
+    calidad_promedio NUMERIC(3,2) NOT NULL DEFAULT 0.00,
+    cantidad_resenas INT NOT NULL DEFAULT 0,
     trabajos_completados INT NOT NULL DEFAULT 0,
     fecha_actualizacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -111,7 +114,8 @@ CREATE TABLE solicitudes_servicio (
     titulo VARCHAR(150) NOT NULL,
     descripcion TEXT NOT NULL,
     direccion VARCHAR(250) NOT NULL,
-    ubicacion GEOGRAPHY(Point, 4326) NOT NULL,
+      ubicacion GEOGRAPHY(Point, 4326),
+      moneda CHAR(3) NOT NULL DEFAULT 'PEN',
     fecha_programada TIMESTAMPTZ NOT NULL,
     presupuesto_estimado NUMERIC(10,2),
     precio_acordado NUMERIC(10,2),
@@ -184,7 +188,20 @@ CREATE TABLE resenas (
     puntualidad SMALLINT NOT NULL CHECK (puntualidad BETWEEN 1 AND 5),
     calidad SMALLINT NOT NULL CHECK (calidad BETWEEN 1 AND 5),
     comentario TEXT,
+    estado_moderacion VARCHAR(20) NOT NULL DEFAULT 'Published',
+    motivo_moderacion VARCHAR(500),
+    cantidad_reportes INT NOT NULL DEFAULT 0,
+    fecha_actualizacion TIMESTAMPTZ,
     fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE reportes_resenas (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    resena_id UUID NOT NULL REFERENCES resenas(id) ON DELETE CASCADE,
+    reportante_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
+    motivo VARCHAR(500),
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (resena_id, reportante_id)
 );
 
 -- 12. Categorias iniciales

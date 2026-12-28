@@ -20,6 +20,9 @@ public sealed class GetTechnicianProfileHandler(AppDbContext db)
                 x.YearsExperience,
                 x.IsAvailable,
                 x.AverageRating,
+                x.AveragePunctuality,
+                x.AverageQuality,
+                x.ReviewCount,
                 x.CompletedJobsCount,
                 Categories = x.Categories.Where(category => category.Category.IsActive)
                     .OrderBy(category => category.Category.Name)
@@ -35,7 +38,7 @@ public sealed class GetTechnicianProfileHandler(AppDbContext db)
             return null;
 
         var reviews = await db.Reviews.AsNoTracking()
-            .Where(x => x.TechnicianId == technicianId)
+            .Where(x => x.TechnicianId == technicianId && x.ModerationStatus == "Published")
             .OrderByDescending(x => x.CreatedAt)
             .Take(20)
             .Select(x => new TechnicianReviewResponse(
@@ -50,6 +53,9 @@ public sealed class GetTechnicianProfileHandler(AppDbContext db)
             technician.YearsExperience,
             technician.IsAvailable,
             technician.AverageRating,
+            technician.AveragePunctuality,
+            technician.AverageQuality,
+            technician.ReviewCount,
             technician.CompletedJobsCount,
             technician.Categories,
             reviews);

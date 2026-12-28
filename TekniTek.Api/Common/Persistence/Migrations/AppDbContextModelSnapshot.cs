@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228191244_AgregarSeguridadAutenticacion";
+    public override string LastMigrationId => "20261228192755_PermitirDireccionManualYMoneda";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -287,6 +287,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("fecha_creacion")
                     .HasDefaultValueSql("now()");
 
+                b.Property<string>("ModerationReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("motivo_moderacion");
+
+                b.Property<string>("ModerationStatus")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("Published")
+                    .HasColumnName("estado_moderacion");
+
                 b.Property<short>("PunctualityScore")
                     .HasColumnType("smallint")
                     .HasColumnName("puntualidad");
@@ -299,6 +312,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint")
                     .HasColumnName("puntuacion");
 
+                b.Property<int>("ReportCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("cantidad_reportes");
+
                 b.Property<Guid>("RequestId")
                     .HasColumnType("uuid")
                     .HasColumnName("solicitud_id");
@@ -306,6 +325,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("TechnicianId")
                     .HasColumnType("uuid")
                     .HasColumnName("tecnico_id");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fecha_actualizacion");
 
                 b.HasKey("Id");
 
@@ -324,6 +347,43 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_resenas_puntualidad", "puntualidad BETWEEN 1 AND 5");
                     });
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.ReviewReport", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("uuid_generate_v4()");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fecha_creacion")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("motivo");
+
+                b.Property<Guid>("ReporterId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reportante_id");
+
+                b.Property<Guid>("ReviewId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("resena_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ReporterId");
+
+                b.HasIndex("ReviewId", "ReporterId")
+                    .IsUnique();
+
+                b.ToTable("reportes_resenas");
             });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.ServiceCategory", b =>
@@ -525,6 +585,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("fecha_creacion")
                     .HasDefaultValueSql("now()");
 
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasDefaultValue("PEN")
+                    .HasColumnName("moneda");
+
                 b.Property<string>("Description")
                     .IsRequired()
                     .HasColumnType("text")
@@ -536,7 +604,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("presupuesto_estimado");
 
                 b.Property<Point>("Location")
-                    .IsRequired()
                     .HasColumnType("geography(Point,4326)")
                     .HasColumnName("ubicacion");
 
@@ -650,6 +717,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(WorkShift.FullDay)
                     .HasColumnName("turno_disponible");
 
+                b.Property<decimal>("AveragePunctuality")
+                    .ValueGeneratedOnAdd()
+                    .HasPrecision(3, 2)
+                    .HasColumnType("numeric(3,2)")
+                    .HasDefaultValue(0m)
+                    .HasColumnName("puntualidad_promedio");
+
+                b.Property<decimal>("AverageQuality")
+                    .ValueGeneratedOnAdd()
+                    .HasPrecision(3, 2)
+                    .HasColumnType("numeric(3,2)")
+                    .HasDefaultValue(0m)
+                    .HasColumnName("calidad_promedio");
+
                 b.Property<decimal>("AverageRating")
                     .ValueGeneratedOnAdd()
                     .HasPrecision(3, 2)
@@ -701,6 +782,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasDefaultValue(false)
                     .HasColumnName("esta_verificado");
+
+                b.Property<int>("ReviewCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("cantidad_resenas");
 
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .ValueGeneratedOnAdd()
@@ -908,6 +995,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("TechnicianId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.ReviewReport", b =>
+            {
+                b.HasOne("TekniTek.Api.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("ReporterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("TekniTek.Api.Domain.Entities.Review", null)
+                    .WithMany()
+                    .HasForeignKey("ReviewId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

@@ -45,6 +45,7 @@ Nunca uses producción en `TEKNITEK_TEST_POSTGRES_CONNECTION`. Las credenciales 
 | Avatar de usuario | `UploadAvatarHandlerTests.cs` | Subida actualiza `AvatarUrl` y borra el avatar anterior de Cloudinary; rechaza imagen inválida y usuario inexistente; si el almacenamiento no devuelve URL, limpia el activo nuevo y conserva el avatar actual. |
 | Esquema de persistencia | `PersistenceSchemaTests.cs` | Nombres físicos en español, tipos actualizados de categorías/chat y mapeo del modelo. |
 | Notificador SignalR | `SignalRMarketplaceNotifierTests.cs` | Publicación de mensajes de chat al grupo de la solicitud en el hub. |
+| Especialidades y reseñas | `CategoriesAndReviewsTests.cs` | Ocultamiento de categorías, slug duplicado y bloqueo de uso de categorías inactivas; verifica el índice único que evita reseñas duplicadas concurrentes. |
 
 ## Infraestructura de pruebas
 

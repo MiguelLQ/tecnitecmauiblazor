@@ -25,6 +25,9 @@ public sealed class TechnicianProfileConfiguration : IEntityTypeConfiguration<Te
             .HasColumnType("turno_trabajo").HasDefaultValue(WorkShift.FullDay).HasSentinel(WorkShift.FullDay);
         entity.Property(x => x.CurrentLocation).HasColumnName("ubicacion_actual").HasColumnType("geography(Point,4326)");
         entity.Property(x => x.AverageRating).HasColumnName("calificacion_promedio").HasPrecision(3, 2).HasDefaultValue(0m).HasSentinel(0m);
+        entity.Property(x => x.AveragePunctuality).HasColumnName("puntualidad_promedio").HasPrecision(3, 2).HasDefaultValue(0m).HasSentinel(0m);
+        entity.Property(x => x.AverageQuality).HasColumnName("calidad_promedio").HasPrecision(3, 2).HasDefaultValue(0m).HasSentinel(0m);
+        entity.Property(x => x.ReviewCount).HasColumnName("cantidad_resenas").HasDefaultValue(0).HasSentinel(0);
         entity.Property(x => x.CompletedJobsCount).HasColumnName("trabajos_completados").HasDefaultValue(0).HasSentinel(0);
         entity.Property(x => x.UpdatedAt).HasColumnName("fecha_actualizacion").HasDefaultValueSql("now()").IsRequired();
         entity.HasIndex(x => x.CurrentLocation).HasMethod("gist").HasDatabaseName("idx_perfiles_tecnicos_ubicacion");
