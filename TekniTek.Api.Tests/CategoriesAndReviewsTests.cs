@@ -42,6 +42,32 @@ public sealed class CategoriesAndReviewsTests
     }
 
     [Fact]
+    public async Task Request_without_gps_uses_client_default_location()
+    {
+        using var db = TestSupport.CreateDb();
+        var client = TestSupport.AddUser(db, role: UserRole.Client);
+        client.DefaultLocation = new NetTopologySuite.Geometries.Point(-77.04, -12.04) { SRID = 4326 };
+        db.ServiceCategories.Add(new ServiceCategory { Id = 102, Name = "Gasfitería", IconName = "wrench", Slug = "gasfiteria-test", IsActive = true });
+        db.SaveChanges();
+
+        var command = new CreateServiceRequestRequest
+        {
+            CategoryId = 102, Title = "Solicitud sin GPS", Description = "Descripción suficientemente larga.",
+            Address = "Av. Manual 456", ScheduledAt = DateTimeOffset.UtcNow.AddHours(2)
+        };
+        var result = await new CreateServiceRequestHandler(
+                db, TestSupport.User(client.Id, "Client"), new CreateServiceRequestValidator())
+            .HandleAsync(command, CancellationToken.None);
+
+        Assert.True(result.IsSuccess, $"{result.Error?.Code}: {result.Error?.Message}");
+        var request = await db.ServiceRequests.AsNoTracking().SingleAsync(x => x.Id == result.Value!.RequestId);
+        Assert.NotNull(request.Location);
+        Assert.Equal(-77.04, request.Location!.X, 4);
+        Assert.Equal(-12.04, request.Location.Y, 4);
+        Assert.Contains(db.ServiceStatusHistory, x => x.RequestId == request.Id);
+    }
+
+    [Fact]
     public async Task Admin_category_slug_cannot_be_duplicated()
     {
         using var db = TestSupport.CreateDb();

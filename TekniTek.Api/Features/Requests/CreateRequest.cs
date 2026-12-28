@@ -51,8 +51,14 @@ public sealed class CreateServiceRequestHandler(
                  moneda, metodo_pago, estado_pago, fecha_programada, presupuesto_estimado,
                  estado, fecha_creacion)
             SELECT @RequestId, @ClientId, categoria.id, @Title, @Description, @Address,
-                   CASE WHEN @Latitude IS NULL THEN NULL
-                        ELSE ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography END,
+                   CASE WHEN @Latitude IS NOT NULL AND @Longitude IS NOT NULL
+                        THEN ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography
+                        ELSE COALESCE(
+                            (SELECT u.ubicacion_predeterminada FROM usuarios u WHERE u.id = @ClientId),
+                            (SELECT prev.ubicacion FROM solicitudes_servicio prev
+                             WHERE prev.cliente_id = @ClientId AND prev.ubicacion IS NOT NULL
+                             ORDER BY prev.fecha_creacion DESC LIMIT 1))
+                   END,
                    @Currency, @PaymentMethod, 'Pending'::estado_pago, @ScheduledAt,
                    @EstimatedBudget, 'Solicitado'::estado_solicitud, @CreatedAt
             FROM categoria
@@ -79,6 +85,27 @@ public sealed class CreateServiceRequestHandler(
             return Result<CreateServiceRequestResponse>.Failure("category_not_found", "The service category was not found.");
 
         var geometryFactory = NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326);
+        var location = command.Latitude is { } latitude && command.Longitude is { } longitude
+            ? geometryFactory.CreatePoint(new NetTopologySuite.Geometries.Coordinate(longitude, latitude))
+            : null;
+        if (location is null)
+        {
+            location = await db.Users.AsNoTracking()
+                .Where(x => x.Id == currentUser.Id)
+                .Select(x => x.DefaultLocation)
+                .SingleOrDefaultAsync(ct);
+        }
+        if (location is null)
+        {
+            var previousRequests = await db.ServiceRequests.AsNoTracking()
+                .Where(x => x.ClientId == currentUser.Id && x.Location != null)
+                .Select(x => new { x.Location, x.CreatedAt })
+                .ToListAsync(ct);
+            location = previousRequests
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => x.Location)
+                .FirstOrDefault();
+        }
         var entity = new ServiceRequest
         {
             Id = Guid.NewGuid(),
@@ -87,9 +114,7 @@ public sealed class CreateServiceRequestHandler(
             Title = command.Title.Trim(),
             Description = command.Description.Trim(),
             Address = command.Address.Trim(),
-            Location = command.Latitude is { } latitude && command.Longitude is { } longitude
-                ? geometryFactory.CreatePoint(new NetTopologySuite.Geometries.Coordinate(longitude, latitude))
-                : null,
+            Location = location,
             ScheduledAt = command.ScheduledAt.ToUniversalTime(),
             EstimatedBudget = command.EstimatedBudget,
             Currency = command.Currency.ToUpperInvariant(),

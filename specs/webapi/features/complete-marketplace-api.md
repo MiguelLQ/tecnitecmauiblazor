@@ -28,7 +28,7 @@ La API implementa autenticación, categorías, paneles, solicitudes, propuestas,
 | `PUT /api/admin/categories/{categoryId}` | Administrador | Edita nombre, icono, slug, orden y visibilidad |
 | `DELETE /api/admin/categories/{categoryId}` | Administrador | Oculta una especialidad mediante borrado lógico; conserva el historial |
 | `GET /api/client/dashboard` | Cliente | Resumen, solicitud activa y solicitudes recientes |
-| `POST /api/requests` | Cliente | Crea solicitud con dirección manual obligatoria, fecha programada y moneda (`PEN`, `USD` o `EUR`); latitud/longitud son opcionales pero deben enviarse juntas |
+| `POST /api/requests` | Cliente | Crea solicitud con dirección manual obligatoria, fecha programada y moneda (`PEN`, `USD` o `EUR`); latitud/longitud son opcionales pero deben enviarse juntas. Sin GPS, la ubicación se completa con la ubicación predeterminada del cliente o su última solicitud geolocalizada para que siga siendo elegible en búsquedas cercanas |
 | `GET /api/requests/mine` | Cliente | Solicitudes propias, paginadas; cada resumen incluye `latitude`, `longitude` y `photoUrl` (primera foto) del cliente propietario |
 | `GET /api/requests/{requestId}` | Cliente propietario, técnico asignado o técnico elegible ante solicitud abierta | Detalle; los datos privados se limitan al propietario y técnico asignado |
 | `GET /api/requests/{requestId}/proposals/{proposalId}` | Cliente propietario o técnico autor | Propuesta individual |
