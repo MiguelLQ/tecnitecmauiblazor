@@ -29,25 +29,7 @@
         <!-- TÍTULO -->
         <div class="login-heading">
             <h1>¡Bienvenido de nuevo!</h1>
-            <p>Selecciona tu perfil e ingresa con tu correo electrónico.</p>
-        </div>
-
-        <div class="login-role-selector" role="group" aria-label="Tipo de cuenta">
-            <button type="button"
-                    class="login-role @(EsCliente ? "active-client" : "")"
-                    aria-pressed="@EsCliente"
-                    @onclick="SeleccionarCliente">
-                <span><Icon Name="user" Size="16" /></span>
-                Soy Cliente
-            </button>
-
-            <button type="button"
-                    class="login-role @(EsTecnico ? "active-tech" : "")"
-                    aria-pressed="@EsTecnico"
-                    @onclick="SeleccionarTecnico">
-                <span><Icon Name="wrench" Size="16" /></span>
-                Soy Técnico
-            </button>
+            <p>Ingresa con tu correo electrónico.</p>
         </div>
 
         <div class="login-field">
@@ -89,10 +71,10 @@
 
         <!-- BOTÓN INGRESAR -->
         <button type="button"
-                class="login-submit @(EsCliente ? "client-button" : "tech-button")"
+                class="login-submit client-button"
                 disabled="@_isBusy"
                 @onclick="IniciarSesion">
-            @(_isBusy ? "Ingresando..." : $"Iniciar sesión como {(EsCliente ? "Cliente" : "Técnico")}")
+            @(_isBusy ? "Ingresando..." : "Iniciar sesión")
             <span><Icon Name="arrow-right" Size="16" /></span>
         </button>
 
@@ -119,26 +101,11 @@
             Navigation.NavigateTo(Auth.HomePath);
     }
 
-    private bool EsCliente = true;
     private bool _showPassword;
     private bool _isBusy;
     private string? _error;
     private string LoginEmail { get; set; } = string.Empty;
     private string LoginPassword { get; set; } = string.Empty;
-
-    private bool EsTecnico => !EsCliente;
-
-    private void SeleccionarCliente()
-    {
-        EsCliente = true;
-        _error = null;
-    }
-
-    private void SeleccionarTecnico()
-    {
-        EsCliente = false;
-        _error = null;
-    }
 
     private void TogglePasswordVisibility() => _showPassword = !_showPassword;
 
@@ -177,13 +144,6 @@
         {
             var response = await Auth.LoginAsync(new LoginRequest(email, LoginPassword));
             var isTechnician = AuthService.IsTechnicianRole(response.User);
-            if (isTechnician != EsTecnico)
-            {
-                _error = isTechnician
-                    ? "Esta cuenta es de técnico. Selecciona \"Soy Técnico\" para ingresar."
-                    : "Esta cuenta es de cliente. Selecciona \"Soy Cliente\" para ingresar.";
-                return;
-            }
 
             await Auth.SignInAsync(response);
             Session.SetRole(isTechnician);
@@ -192,11 +152,9 @@
             Dialogs.Show(new CenterDialogOptions
             {
                 Title = "¡Sesión iniciada!",
-                Subtitle = isTechnician
-                    ? $"Panel profesional de {response.User.FullName}."
-                    : $"Bienvenido de vuelta, {response.User.FullName}.",
-                Variant = isTechnician ? "info" : "success",
-                ButtonText = isTechnician ? "Ir al panel" : "Continuar",
+                Subtitle = $"Bienvenido de vuelta, {response.User.FullName}.",
+                Variant = "success",
+                ButtonText = "Continuar",
                 AutoCloseMs = 1700
             });
         }

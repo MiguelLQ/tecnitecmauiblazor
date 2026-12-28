@@ -21,7 +21,7 @@
 
         <div class="register-header-title">
             <h1>Crear cuenta en TekniTek</h1>
-            <p>Elige tu tipo de perfil para empezar.</p>
+            <p>Crea tu cuenta de cliente para solicitar servicios técnicos.</p>
         </div>
 
         <div class="register-header-space"></div>
@@ -43,17 +43,6 @@
                 Cuenta Cliente
             </button>
 
-            <button type="button"
-                    class="register-role-btn @(EsTecnico ? "tech-active" : "")"
-                    @onclick='() => CambiarRol("tech")'>
-
-                <svg viewBox="0 0 24 24">
-                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a6 6 0 0 1-7.9 7.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a6 6 0 0 1 7.9-7.9z" />
-                </svg>
-
-                Cuenta Técnico
-            </button>
-
         </div>
 
         <EditForm Model="@Formulario" OnValidSubmit="@Registrar">
@@ -66,7 +55,7 @@
                     <label>Nombre completo *</label>
 
                     <InputText @bind-Value="Formulario.Nombre"
-                               placeholder="@(EsCliente ? "Ej. Valeria Quispe" : "Ej. Ing. Luis Huamán")"
+                               placeholder="Ej. Valeria Quispe"
                                class="register-input" />
 
                     <ValidationMessage For="@(() => Formulario.Nombre)" />
@@ -196,7 +185,7 @@
                         <path d="m9 11 3 3L22 4" />
                     </svg>
 
-                    @(_isBusy ? "Registrando..." : $"Registrarme como {(EsCliente ? "Cliente" : "Técnico")}")
+                    @(_isBusy ? "Registrando..." : "Crear cuenta")
                 </button>
 
             </div>
@@ -224,7 +213,7 @@
     private readonly HashSet<int> _selectedCategoryIds = [];
 
     private bool EsCliente => Rol == "client";
-    private bool EsTecnico => Rol == "tech";
+    private bool EsTecnico => false;
 
     private RegistroModel Formulario = new();
 
@@ -281,7 +270,7 @@
     // Cambiar entre cuenta Cliente y Técnico
     private void CambiarRol(string nuevoRol)
     {
-        if (nuevoRol != "client" && nuevoRol != "tech")
+        if (nuevoRol != "client")
             return;
 
         Rol = nuevoRol;
