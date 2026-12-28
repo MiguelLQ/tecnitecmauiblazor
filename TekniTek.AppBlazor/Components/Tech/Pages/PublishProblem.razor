@@ -156,11 +156,12 @@
             @if (IsApiMode && !_locationLoading && !_hasLocation)
             {
                 <div class="inline-state inline-state--compact" role="status">
-                    <span>@(_locationError ?? "Permite el acceso a tu ubicación para fijar tu solicitud en el mapa.")</span>
+                    <span>@(_locationError ?? "Puedes publicar con la dirección manual. La ubicación del dispositivo es opcional.")</span>
                     <button type="button" class="inline-state__retry inline-state__retry--primary" @onclick="RetryLocationAsync">Permitir ubicación</button>
                 </div>
             }
             <input class="field" type="text" @bind="Client.Address" placeholder="Dirección del domicilio" />
+            <p class="client-profile__hint">La dirección es obligatoria. El GPS solo mejora la precisión y no es necesario para publicar.</p>
         </div>
 
         <div class="form-row">
@@ -176,7 +177,11 @@
             <div>
                 <label class="label" for="publish-budget">Presupuesto (Opcional)</label>
                 <div class="money-field">
-                    <span>$</span>
+                    <select id="publish-currency" class="field" @bind="_currency" aria-label="Moneda">
+                        <option value="PEN">S/</option>
+                        <option value="USD">$</option>
+                        <option value="EUR">€</option>
+                    </select>
                     <input id="publish-budget" class="field" type="number" @bind="Client.Budget" />
                 </div>
             </div>
@@ -218,6 +223,7 @@
     private bool _disposed;
     private readonly List<PickedPhoto> _pickedPhotos = [];
     private string _publishedCategory = string.Empty;
+    private string _currency = "PEN";
 
     private bool IsApiMode => Auth.IsAuthenticated;
 
@@ -236,8 +242,7 @@
         }
 
         var categoriesTask = Categories.EnsureLoadedAsync();
-        var locationTask = IsApiMode ? LoadCurrentLocationAsync() : Task.CompletedTask;
-        await Task.WhenAll(categoriesTask, locationTask);
+        await categoriesTask;
         EnsureSelection();
     }
 
@@ -429,21 +434,16 @@
 
         try
         {
-            if (!_hasLocation)
-                await LoadCurrentLocationAsync();
-
-            if (!_hasLocation)
-                return;
-
             var created = await Requests.CreateAsync(new CreateServiceRequestRequestDto(
                 category.Id,
                 title,
                 description,
                 address,
-                _latitude,
-                _longitude,
+                _hasLocation ? _latitude : null,
+                _hasLocation ? _longitude : null,
                 ResolveScheduledAt(Client.Date),
-                estimatedBudget));
+                estimatedBudget,
+                _currency));
 
             var photos = _pickedPhotos.ToList();
             var photoFailures = 0;

@@ -23,6 +23,10 @@ public sealed class ClientRequestService
         await _api.GetAsync<RequestDetailDto>($"api/requests/{requestId:D}", cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
+    public async Task<RequestRouteDto> GetRouteAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+        await _api.GetAsync<RequestRouteDto>($"api/requests/{requestId:D}/route", cancellationToken)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
     public async Task<RequestPhotoDto> UploadPhotoAsync(
         Guid requestId,
         Stream content,

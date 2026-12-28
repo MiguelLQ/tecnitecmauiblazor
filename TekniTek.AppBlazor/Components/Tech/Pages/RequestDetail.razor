@@ -132,7 +132,7 @@
                     }
                     <div class="info-line">
                         <Icon Name="wallet" Size="16" Class="text-blue" />
-                        <span><strong>Presupuesto estimado:</strong> @BudgetLabel(_detail.EstimatedBudget)</span>
+                        <span><strong>Presupuesto estimado:</strong> @BudgetLabel(_detail.EstimatedBudget, _detail.Currency)</span>
                     </div>
                     <div class="info-line">
                         <Icon Name="clock" Size="16" Class="text-blue" />
@@ -180,6 +180,18 @@
                             <Icon Name="navigation" Size="16" />
                             <span>Ver seguimiento del trabajo</span>
                         </a>
+                        <button type="button" class="btn btn--soft btn--block" @onclick="LoadRouteAsync" disabled="@_routeLoading">
+                            <Icon Name="map-pin" Size="16" />
+                            <span>@(_routeLoading ? "Calculando distancia..." : "Calcular distancia")</span>
+                        </button>
+                        @if (_route is not null)
+                        {
+                            <p class="client-profile__hint">Distancia aproximada: @_route.DistanceKm.ToString("0.##") km · @_route.EstimatedMinutes min.</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_routeError))
+                        {
+                            <p class="client-profile__hint">@_routeError</p>
+                        }
                     </section>
                 }
 
@@ -369,6 +381,9 @@ else
     private string? _actionError;
     private string? _photoError;
     private bool _photoBusy;
+    private bool _routeLoading;
+    private RequestRouteDto? _route;
+    private string? _routeError;
     private Guid? _loadedRequestId;
 
     private bool IsApiMode => Auth.IsAuthenticated;
@@ -376,6 +391,29 @@ else
     private ServiceRequest Request => Session.GetRequest(Id);
 
     private bool CanCancel => _detail?.Status is "Requested" or "Accepted";
+
+    private async Task LoadRouteAsync()
+    {
+        if (_detail is null || _routeLoading)
+            return;
+
+        _routeLoading = true;
+        _routeError = null;
+        try
+        {
+            _route = await Requests.GetRouteAsync(_detail.RequestId);
+        }
+        catch (ApiException ex)
+        {
+            _routeError = ex.StatusCode == 409
+                ? "Aún no hay coordenadas suficientes para estimar la distancia."
+                : MarketplaceReadService.DescribeError(ex, "No se pudo calcular la distancia.");
+        }
+        finally
+        {
+            _routeLoading = false;
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -658,8 +696,15 @@ else
     private static string FormatDateTime(DateTimeOffset value) =>
         value.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
 
-    private static string BudgetLabel(decimal? budget) =>
-        budget is { } value ? $"${FormatMoney(value)}" : "Sin presupuesto definido";
+    private static string BudgetLabel(decimal? budget, string? currency) =>
+        budget is { } value ? $"{CurrencySymbol(currency)}{FormatMoney(value)}" : "Sin presupuesto definido";
+
+    private static string CurrencySymbol(string? currency) => currency switch
+    {
+        "USD" => "$",
+        "EUR" => "€",
+        _ => "S/ "
+    };
 
     private static string FormatMoney(decimal value) =>
         value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
