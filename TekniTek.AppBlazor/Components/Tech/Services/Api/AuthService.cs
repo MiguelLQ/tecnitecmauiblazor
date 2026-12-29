@@ -65,6 +65,18 @@ public sealed class AuthService
             "api/auth/register/technician", request, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
+    public Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<PasswordResetRequestDto>("api/auth/password-reset", new(email), cancellationToken);
+
+    public Task ConfirmPasswordResetAsync(string email, string token, string newPassword, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<PasswordResetConfirmRequestDto>("api/auth/password-reset/confirm", new(email, token, newPassword), cancellationToken);
+
+    public Task VerifyEmailAsync(string token, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<VerifyEmailRequestDto>("api/auth/verify-email", new(token), cancellationToken);
+
+    public Task ResendVerificationAsync(CancellationToken cancellationToken = default) =>
+        _api.PostAsync<object>("api/auth/verify-email/resend", new { }, cancellationToken);
+
     public async Task<AuthUser> UpdateAccountAsync(
         UpdateAccountRequest request,
         CancellationToken cancellationToken = default)
@@ -120,6 +132,11 @@ public sealed class AuthService
 
     public async Task SignOutAsync(CancellationToken cancellationToken = default)
     {
+        if (_session.IsAuthenticated)
+        {
+            try { await _api.PostAsync<object>("api/auth/logout", new { }, cancellationToken); }
+            catch (ApiException ex) { _logger.LogWarning(ex, "No se pudo revocar el token en el servidor; se limpiará la sesión local."); }
+        }
         await _session.SignOutAsync(cancellationToken);
         _tech.SetRole(false);
     }

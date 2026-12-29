@@ -78,6 +78,8 @@
             <span><Icon Name="arrow-right" Size="16" /></span>
         </button>
 
+        <button type="button" class="login-link" @onclick="RecuperarClave">¿Olvidaste tu contraseña?</button>
+
     </div>
 
     <!-- PIE DE PÁGINA -->
@@ -118,6 +120,8 @@
     {
         Navigation.NavigateTo("/registro");
     }
+
+    private void RecuperarClave() => Navigation.NavigateTo("/recuperar-clave");
 
     private async Task IniciarSesion()
     {

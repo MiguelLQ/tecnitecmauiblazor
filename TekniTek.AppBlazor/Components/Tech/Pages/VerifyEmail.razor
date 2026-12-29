@@ -1,0 +1,29 @@
+@page "/verificar-correo"
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>TekniTek — Verificar correo</PageTitle>
+
+<div class="login-screen"><div class="login-content">
+    <div class="login-heading"><h1>Verificar correo</h1><p>Confirma el código que recibiste por correo.</p></div>
+    <div class="login-field"><label>Código</label><input class="login-input" @bind="_token" /></div>
+    @if (!string.IsNullOrWhiteSpace(_message)) { <div class="login-message" role="status">@_message</div> }
+    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="login-message login-message--error" role="alert">@_error</div> }
+    <button type="button" class="login-submit client-button" @onclick="VerifyAsync" disabled="@_busy">@(_busy ? "Verificando..." : "Verificar correo")</button>
+</div></div>
+
+@code {
+    [Parameter, SupplyParameterFromQuery] public string? Token { get; set; }
+    private string _token = "", _message = "";
+    private string? _error;
+    private bool _busy;
+    protected override void OnInitialized() => _token = Token ?? "";
+    private async Task VerifyAsync()
+    {
+        _busy = true; _error = null;
+        try { await Auth.VerifyEmailAsync(_token.Trim()); _message = "Correo verificado correctamente."; }
+        catch (ApiException ex) { _error = ex.Message; }
+        finally { _busy = false; }
+    }
+}

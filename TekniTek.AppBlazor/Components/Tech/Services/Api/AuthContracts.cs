@@ -6,6 +6,9 @@ public sealed record AuthUser(Guid Id, string FullName, string Email, string Rol
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, AuthUser User);
 
 public sealed record LoginRequest(string Email, string Password);
+public sealed record PasswordResetRequestDto(string Email);
+public sealed record PasswordResetConfirmRequestDto(string Email, string Token, string NewPassword);
+public sealed record VerifyEmailRequestDto(string Token);
 
 public sealed record RegisterClientRequest(string FullName, string Email, string Password, string Phone);
 
