@@ -26,6 +26,7 @@ using TekniTek.Api.Features.Reviews;
 using TekniTek.Api.Features.Technicians;
 using TekniTek.Api.Features.TechnicianDashboard;
 using TekniTek.Api.Features.Tracking;
+using TekniTek.Api.Features.Notifications;
 
 namespace TekniTek.Api.Common.Extensions;
 
@@ -185,6 +186,7 @@ public static class ServiceCollectionExtensions
         services.Configure<FormOptions>(options =>
             options.MultipartBodyLengthLimit = 5 * 1024 * 1024 + 64 * 1024);
         services.AddScoped<IMarketplaceNotifier, SignalRMarketplaceNotifier>();
+        services.AddScoped<NotificationService>();
         services.AddAuthFeatures();
         services.AddAdminFeatures();
         services.AddCategoryFeatures();

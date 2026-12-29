@@ -5,10 +5,11 @@ using TekniTek.Api.Common.Realtime;
 using TekniTek.Api.Common.Security;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Enums;
+using TekniTek.Api.Features.Notifications;
 
 namespace TekniTek.Api.Features.Proposals;
 
-public sealed class AcceptProposalHandler(AppDbContext db, CurrentUser currentUser, IMarketplaceNotifier notifier)
+public sealed class AcceptProposalHandler(AppDbContext db, CurrentUser currentUser, IMarketplaceNotifier notifier, NotificationService notifications)
 {
     public async Task<Result<AcceptProposalResponse>> HandleAsync(Guid requestId, Guid proposalId, CancellationToken ct)
     {
@@ -78,6 +79,8 @@ public sealed class AcceptProposalHandler(AppDbContext db, CurrentUser currentUs
 
         // Notify only after commit so consumers never observe an uncommitted assignment.
         await notifier.ProposalAcceptedAsync(clientId, technicianId, requestId, ct);
+        await notifications.CreateAsync(technicianId, "Propuesta aceptada", "El cliente aceptó tu propuesta de servicio.",
+            "check", "success", $"/solicitud/{requestId}", ct);
         return Result<AcceptProposalResponse>.Success(new(requestId, proposalId, technicianId, RequestStatus.Accepted));
     }
 

@@ -7,6 +7,7 @@ using TekniTek.Api.Common.Security;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Entities;
 using TekniTek.Api.Domain.Enums;
+using TekniTek.Api.Features.Notifications;
 
 namespace TekniTek.Api.Features.Proposals;
 
@@ -20,7 +21,7 @@ public sealed class SubmitProposalValidator : AbstractValidator<SubmitProposalRe
     }
 }
 
-public sealed class SubmitProposalHandler(AppDbContext db, CurrentUser currentUser, IValidator<SubmitProposalRequest> validator, IMarketplaceNotifier notifier)
+public sealed class SubmitProposalHandler(AppDbContext db, CurrentUser currentUser, IValidator<SubmitProposalRequest> validator, IMarketplaceNotifier notifier, NotificationService notifications)
 {
     public async Task<Result<SubmitProposalResponse>> HandleAsync(Guid requestId, SubmitProposalRequest command, CancellationToken ct)
     {
@@ -61,6 +62,8 @@ public sealed class SubmitProposalHandler(AppDbContext db, CurrentUser currentUs
         }
 
         await notifier.ProposalSubmittedAsync(request.ClientId, requestId, proposal.Id, ct);
+        await notifications.CreateAsync(request.ClientId, "Nueva propuesta", "Un técnico envió una propuesta para tu solicitud.",
+            "briefcase", "info", $"/solicitud/{requestId}", ct);
         return Result<SubmitProposalResponse>.Success(new(proposal.Id, requestId, proposal.Status, proposal.CreatedAt));
     }
 }

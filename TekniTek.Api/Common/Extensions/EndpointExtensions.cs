@@ -13,6 +13,7 @@ using TekniTek.Api.Features.Tracking;
 using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Features.Platform;
+using TekniTek.Api.Features.Notifications;
 
 namespace TekniTek.Api.Common.Extensions;
 
@@ -35,6 +36,7 @@ public static class EndpointExtensions
             }
         }).WithName("Readiness");
         app.MapPlatformCapabilities(app.Configuration);
+        app.MapNotificationEndpoints();
         app.MapAuthEndpoints();
         app.MapAdminEndpoints();
         app.MapCategoryEndpoints();

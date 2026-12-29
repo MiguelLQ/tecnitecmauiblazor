@@ -18,13 +18,12 @@ namespace TekniTek.AppBlazor
 
             builder.Services.AddMauiBlazorWebView();
 
-            // Estado compartido y notificaciones del prototipo.
+            // Estado compartido de la aplicación.
             builder.Services.AddSingleton<TechSession>();
             builder.Services.AddSingleton<ClientSession>();
             builder.Services.AddSingleton<AppModeState>();
             builder.Services.AddSingleton<ToastService>();
             builder.Services.AddSingleton<CenterDialogService>();
-            builder.Services.AddSingleton<NotificationCenterService>();
 
             // Integración con TekniTek.Api.
             var apiOptions = ApiOptions.CreateDefault();
@@ -49,6 +48,7 @@ namespace TekniTek.AppBlazor
             builder.Services.AddSingleton<DeviceLocationService>();
             builder.Services.AddSingleton<AuthService>();
             builder.Services.AddSingleton<AdminService>();
+            builder.Services.AddSingleton<NotificationsApiService>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();

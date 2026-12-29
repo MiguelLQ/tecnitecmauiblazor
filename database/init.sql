@@ -226,7 +226,23 @@ CREATE TABLE reportes_resenas (
     UNIQUE (resena_id, reportante_id)
 );
 
--- 12. Categorias iniciales
+-- 12. Notificaciones internas (sin permisos nativos)
+CREATE TABLE notificaciones (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    titulo VARCHAR(120) NOT NULL,
+    descripcion VARCHAR(500) NOT NULL,
+    icono VARCHAR(40) NOT NULL,
+    tono VARCHAR(20) NOT NULL,
+    ruta_destino VARCHAR(250) NOT NULL,
+    leida BOOLEAN NOT NULL DEFAULT FALSE,
+    fecha_creacion TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_notificaciones_usuario_fecha ON notificaciones(usuario_id, fecha_creacion DESC);
+CREATE INDEX idx_notificaciones_usuario_leida_fecha ON notificaciones(usuario_id, leida, fecha_creacion DESC);
+
+-- 13. Categorias iniciales
 INSERT INTO categorias_servicio (nombre, slug, nombre_icono, orden_visualizacion) VALUES
 ('Electricidad domiciliaria', 'electricidad-domiciliaria', 'zap', 1),
 ('Mantenimiento de computadoras', 'mantenimiento-computadoras', 'monitor', 2),
