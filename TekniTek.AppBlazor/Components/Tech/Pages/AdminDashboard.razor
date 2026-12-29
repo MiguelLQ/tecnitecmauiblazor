@@ -18,7 +18,7 @@ else if (!string.IsNullOrWhiteSpace(_error))
 else
 {
     <div class="screen screen--white admin-screen">
-        <header class="admin-head"><div><span class="admin-head__eyebrow">TEKNITEK · CONTROL</span><h1>Administración</h1><p>Resumen operativo de tu marketplace</p></div><div class="admin-head__actions"><span class="admin-avatar"><Icon Name="shield-check" Size="20" /></span><button class="admin-logout" @onclick="Logout" aria-label="Cerrar sesión"><Icon Name="log-out" Size="17" /><span>Salir</span></button></div></header>
+        <header class="admin-head"><div><span class="admin-head__eyebrow">TEKNITEK · CONTROL</span><h1>@(Auth.User?.FullName ?? "Administración")</h1><p class="admin-head__role">Administrador</p></div><div class="admin-head__actions"><span class="admin-avatar"><Icon Name="shield-check" Size="20" /></span><button class="admin-logout" @onclick="Logout" aria-label="Cerrar sesión"><Icon Name="log-out" Size="17" /><span>Salir</span></button></div></header>
         <main class="admin-content">
             @if (_tab == AdminTab.Dashboard)
             {

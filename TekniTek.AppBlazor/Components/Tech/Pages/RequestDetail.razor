@@ -14,7 +14,7 @@
     var canTrack = _detail is not null && _detail.Status is "Accepted" or "OnTheWay" or "InProgress" or "Completed";
     var canEditPhotos = isClient && _detail?.Status == "Requested";
     var photoItems = _detail?.PhotoItems ?? [];
-    var backHref = isTechnician ? "/panel-tecnico" : "/cliente";
+    var backHref = isTechnician ? "/panel-tecnico" : "/solicitudes";
     var trackHref = isTechnician
         ? $"/trabajos?requestId={_detail?.RequestId}"
         : $"/cliente/seguimiento?requestId={_detail?.RequestId}";

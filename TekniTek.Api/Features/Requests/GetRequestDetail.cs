@@ -4,6 +4,7 @@ using TekniTek.Api.Common.Security;
 using TekniTek.Api.Common.Storage;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Enums;
+using TekniTek.Api.Domain.Entities;
 
 namespace TekniTek.Api.Features.Requests;
 
@@ -14,49 +15,20 @@ public sealed class GetRequestDetailHandler(
 {
     public async Task<RequestDetailResponse?> HandleAsync(Guid requestId, CancellationToken ct)
     {
-        var request = await db.ServiceRequests.AsNoTracking()
+        var request = await db.ServiceRequests.AsNoTracking().AsSplitQuery()
             .Where(x => x.Id == requestId)
-            .Select(x => new
-            {
-                x.Id,
-                x.ClientId,
-                x.CategoryId,
-                CategoryName = x.Category.Name,
-                CategoryIsActive = x.Category.IsActive,
-                x.Title,
-                x.Description,
-                x.Address,
-                x.Location,
-                x.ScheduledAt,
-                x.EstimatedBudget,
-                x.AgreedPrice,
-                x.Currency,
-                x.PaymentMethod,
-                x.PaymentStatus,
-                x.PaymentConfirmedAt,
-                x.Status,
-                x.AssignedTechnicianId,
-                x.CreatedAt,
-                Photos = x.Photos.Select(photo => new { photo.Id, photo.ImageUrl }).ToArray(),
-                Proposals = x.Proposals.Select(proposal => new
-                {
-                    proposal.Id,
-                    proposal.TechnicianId,
-                    TechnicianName = proposal.Technician.User.FullName,
-                    proposal.OfferedPrice,
-                    proposal.Message,
-                    proposal.EstimatedArrivalMinutes,
-                    proposal.Status,
-                    proposal.CreatedAt
-                }).ToArray()
-            })
+            .Include(x => x.Category)
+            .Include(x => x.Photos)
+            .Include(x => x.Proposals)
+                .ThenInclude(x => x.Technician)
+                    .ThenInclude(x => x.User)
             .SingleOrDefaultAsync(ct);
         if (request is null)
             return null;
 
         var isClient = request.ClientId == currentUser.Id;
         var isAssignedTechnician = request.AssignedTechnicianId == currentUser.Id;
-        var isEligibleTechnician = request.CategoryIsActive && currentUser.IsInRole("Technician")
+        var isEligibleTechnician = request.Category.IsActive && currentUser.IsInRole("Technician")
             && request.Status == RequestStatus.Requested
             && await db.TechnicianProfiles.AsNoTracking().AnyAsync(x =>
                 x.UserId == currentUser.Id
@@ -71,7 +43,7 @@ public sealed class GetRequestDetailHandler(
         var canViewPhotos = canViewPrivateDetails || isEligibleTechnician;
         var photoItems = canViewPhotos
             ? request.Photos
-                .Select(photo => new RequestPhotoResponse(
+            .Select(photo => new RequestPhotoResponse(
                     photo.Id,
                     storage.GetPublicUrl(photo.ImageUrl) ?? $"/api/requests/{request.Id}/photos/{photo.Id}"))
                 .ToArray()
@@ -80,7 +52,7 @@ public sealed class GetRequestDetailHandler(
             ? request.Proposals.Select(x => new ProposalDetailResponse(
                 x.Id,
                 x.TechnicianId,
-                x.TechnicianName,
+                x.Technician.User.FullName,
                 x.OfferedPrice,
                 x.Message,
                 x.EstimatedArrivalMinutes,
@@ -90,7 +62,7 @@ public sealed class GetRequestDetailHandler(
         return new RequestDetailResponse(
             request.Id,
             request.CategoryId,
-            request.CategoryName,
+            request.Category.Name,
             request.Title,
             request.Description,
             canViewPrivateDetails ? request.Address : null,

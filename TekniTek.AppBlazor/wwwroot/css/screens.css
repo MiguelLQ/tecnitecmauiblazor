@@ -3945,3 +3945,7 @@
 .admin-inline-action { padding: 5px 6px; border: 1px solid var(--slate-200); border-radius: 8px; background: #fff; color: var(--slate-600); font-family: inherit; font-size: 8px; font-weight: 800; }
 .admin-head__actions { display: flex; align-items: center; gap: 8px; }.admin-logout { display: inline-flex; align-items: center; gap: 4px; padding: 8px 9px; border: 1px solid #fee2e2; border-radius: 10px; background: #fff; color: #dc2626; font-family: inherit; font-size: 9px; font-weight: 800; }.admin-status--verified { color: var(--blue-600); }.admin-status--pending { color: var(--amber-500); }
 @media (max-width: 390px) { .admin-person { flex-wrap: wrap; }.admin-person__body { flex-basis: calc(100% - 54px); }.admin-person__actions { width: 100%; justify-content: flex-end; padding-top: 3px; border-top: 1px solid var(--slate-100); }.admin-inline-action { font-size: 9px; padding: 6px 8px; } }
+.dash-hero__identity { min-width: 0; }
+.dash-hero__role { display: block; margin-top: 2px; color: rgba(255,255,255,.72); font-size: 10px; font-weight: 600; }
+.client-role { display: block; margin-top: 2px; color: var(--blue-600); font-size: 10px; font-weight: 700; }
+.admin-head__role { color: var(--blue-600) !important; font-weight: 800; }

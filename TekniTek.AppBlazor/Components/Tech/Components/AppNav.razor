@@ -66,7 +66,7 @@
             Mode.SetClient(false);
             Session.SetRole(false);
         }
-        else if (Path.StartsWith("solicitud", StringComparison.Ordinal)
+        else if ((Path == "solicitudes" || Path.StartsWith("solicitud/", StringComparison.Ordinal))
                  && (Auth.User is not { } user || !AuthService.IsTechnicianRole(user)))
         {
             Mode.SetClient(true);
