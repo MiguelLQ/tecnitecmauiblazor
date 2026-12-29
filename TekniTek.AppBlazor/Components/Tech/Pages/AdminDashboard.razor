@@ -17,112 +17,48 @@ else if (!string.IsNullOrWhiteSpace(_error))
 }
 else
 {
-    <div class="screen screen--white">
-        <header class="topbar">
-            <span class="topbar__title">Panel administrativo</span>
-            <span class="pill pill--blue pill--strong">Administrador</span>
-        </header>
-
-        <div class="detail__body">
-            <section class="dashboard-grid">
-                <div class="kpi"><span class="kpi__label">Técnicos</span><strong class="kpi__value">@(_report?.TotalTechnicians ?? 0)</strong></div>
-                <div class="kpi"><span class="kpi__label">Activos</span><strong class="kpi__value">@(_report?.ActiveTechnicians ?? 0)</strong></div>
-                <div class="kpi"><span class="kpi__label">Verificados</span><strong class="kpi__value">@(_report?.VerifiedTechnicians ?? 0)</strong></div>
-                <div class="kpi"><span class="kpi__label">Trabajos completados</span><strong class="kpi__value">@(_report?.TotalCompletedJobs ?? 0)</strong></div>
-            </section>
-
-            <section>
-                <div class="section-head"><h2 class="section-title">Gestión de técnicos</h2><button class="btn btn--primary btn--sm" type="button" @onclick="OpenNewTechnician">Nuevo técnico</button></div>
-                @if (_technicianEditor)
-                {
-                    <div class="note">
-                        <h3>@(_editingTechnicianId is null ? "Crear técnico" : "Editar técnico")</h3>
-                        <div class="register-fields">
-                            <input class="register-input" placeholder="Nombre completo" @bind="_formName" />
-                            <input class="register-input" type="email" placeholder="Correo" @bind="_formEmail" />
-                            <input class="register-input" placeholder="Teléfono" @bind="_formPhone" />
-                            @if (_editingTechnicianId is null) { <input class="register-input" type="password" placeholder="Contraseña temporal" @bind="_formPassword" /> }
-                            <textarea class="register-input register-textarea" placeholder="Biografía" @bind="_formBio"></textarea>
-                            <input class="register-input" type="number" placeholder="Años de experiencia" @bind="_formYears" />
-                            <input class="register-input" type="number" step="0.1" placeholder="Radio de cobertura (km)" @bind="_formRadius" />
-                            <div class="chips">@foreach (var category in _categories.Where(x => x.IsActive)) { <button type="button" class="chip @(_formCategories.Contains(category.Id) ? "chip--blue" : "")" @onclick="() => ToggleFormCategory(category.Id)">@category.Name</button> }</div>
-                        </div>
-                        @if (!string.IsNullOrWhiteSpace(_formError)) { <p class="register-error">@_formError</p> }
-                        <button class="btn btn--primary btn--sm" type="button" @onclick="SaveTechnicianAsync" disabled="@_saving">@(_saving ? "Guardando..." : "Guardar")</button>
-                        <button class="btn btn--ghost btn--sm" type="button" @onclick="CloseEditor">Cancelar</button>
-                    </div>
-                }
-                @if (_technicians.Count == 0)
-                {
-                    <p class="empty-state">No hay técnicos registrados.</p>
-                }
-                else
-                {
-                    @foreach (var technician in _technicians)
-                    {
-                        <article class="request-row">
-                            <div>
-                                <strong>@technician.FullName</strong>
-                                <p class="muted">@technician.Email · @technician.AverageRating.ToString("0.0") ★</p>
-                                <p class="muted">@(technician.IsVerified ? "Verificado" : "Pendiente de verificación") · @(technician.IsActive ? "Activo" : "Inactivo")</p>
-                            </div>
-                            <div class="request-row__actions">
-                                <button class="btn btn--soft btn--sm" type="button" @onclick="() => OpenEditTechnicianAsync(technician.Id)">Editar</button>
-                                <button class="btn btn--soft btn--sm" type="button" @onclick="() => ToggleVerifiedAsync(technician)">
-                                    @(technician.IsVerified ? "Quitar verificación" : "Verificar")
-                                </button>
-                                <button class="btn btn--soft btn--sm" type="button" @onclick="() => ToggleActiveAsync(technician)">
-                                    @(technician.IsActive ? "Desactivar" : "Activar")
-                                </button>
-                            </div>
-                        </article>
-                    }
-                }
-            </section>
-
-            <section>
-                <div class="section-head"><h2 class="section-title">Especialidades</h2><button class="btn btn--primary btn--sm" type="button" @onclick="OpenNewCategory">Nueva</button></div>
-                @if (_categoryEditor)
-                {
-                    <div class="note">
-                        <input class="register-input" placeholder="Nombre" @bind="_categoryName" />
-                        <input class="register-input" placeholder="Icono" @bind="_categoryIcon" />
-                        <input class="register-input" placeholder="Slug opcional" @bind="_categorySlug" />
-                        <input class="register-input" type="number" placeholder="Orden" @bind="_categoryOrder" />
-                        @if (_editingCategoryId is not null) { <label><input type="checkbox" @bind="_categoryActive" /> Activa</label> }
-                        @if (!string.IsNullOrWhiteSpace(_categoryError)) { <p class="register-error">@_categoryError</p> }
-                        <button class="btn btn--primary btn--sm" type="button" @onclick="SaveCategoryAsync">Guardar</button>
-                        @if (_editingCategoryId is not null && _categoryActive) { <button class="btn btn--ghost btn--sm" type="button" @onclick="HideCategoryAsync">Ocultar</button> }
-                        <button class="btn btn--ghost btn--sm" type="button" @onclick="CloseCategoryEditor">Cancelar</button>
-                    </div>
-                }
-                <div class="chips">
-                    @foreach (var category in _categories)
-                    {
-                        <button class="chip @(category.IsActive ? "chip--blue" : "")" type="button" @onclick="() => OpenEditCategory(category)">@category.Name · @category.TechnicianCount @(category.IsActive ? "" : "(oculta)")</button>
-                    }
-                </div>
-            </section>
-
-            <section>
-                <div class="section-head"><h2 class="section-title">Auditoría reciente</h2></div>
-                @if (_audit.Count == 0)
-                {
-                    <p class="empty-state">No hay acciones administrativas registradas.</p>
-                }
-                else
-                {
-                    @foreach (var log in _audit)
-                    {
-                        <div class="info-line"><Icon Name="history" Size="16" Class="text-blue" /><span><strong>@log.Action</strong> · @log.EntityType · @log.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</span></div>
-                    }
-                }
-            </section>
-        </div>
+    <div class="screen screen--white admin-screen">
+        <header class="admin-head"><div><span class="admin-head__eyebrow">TEKNITEK · CONTROL</span><h1>Administración</h1><p>Resumen operativo de tu marketplace</p></div><div class="admin-head__actions"><span class="admin-avatar"><Icon Name="shield-check" Size="20" /></span><button class="admin-logout" @onclick="Logout" aria-label="Cerrar sesión"><Icon Name="log-out" Size="17" /><span>Salir</span></button></div></header>
+        <main class="admin-content">
+            @if (_tab == AdminTab.Dashboard)
+            {
+                <section class="admin-welcome"><div><span>Panel general</span><strong>Todo bajo control</strong></div><Icon Name="layout-dashboard" Size="28" /></section>
+                <section class="admin-kpis"><div class="admin-kpi admin-kpi--blue"><span>Técnicos</span><strong>@(_report?.TotalTechnicians ?? 0)</strong><small>@(_report?.ActiveTechnicians ?? 0) activos</small></div><div class="admin-kpi admin-kpi--green"><span>Verificados</span><strong>@(_report?.VerifiedTechnicians ?? 0)</strong><small>@(_report?.AvailableTechnicians ?? 0) disponibles</small></div><div class="admin-kpi admin-kpi--amber"><span>Calificación</span><strong>@((_report?.AverageRating ?? 0).ToString("0.0")) <em>★</em></strong><small>promedio general</small></div><div class="admin-kpi admin-kpi--violet"><span>Trabajos</span><strong>@(_report?.TotalCompletedJobs ?? 0)</strong><small>@(_report?.AcceptedProposals ?? 0) propuestas aceptadas</small></div></section>
+                <section class="admin-card"><div class="admin-card__head"><div><span class="admin-card__eyebrow">RENDIMIENTO</span><h2>Técnicos destacados</h2></div><button class="admin-link" @onclick="() => _tab = AdminTab.Technicians">Ver todos</button></div>@if (_report?.TopTechnicians.Count > 0) { @foreach (var tech in _report.TopTechnicians.Take(3)) { <div class="admin-ranking"><span class="admin-ranking__avatar">@Initials(tech.FullName)</span><div><strong>@tech.FullName</strong><small>@tech.CompletedJobsCount trabajos completados</small></div><b>@tech.AverageRating.ToString("0.0") ★</b></div> } } else { <p class="empty-state">Aún no hay datos de rendimiento.</p> }</section>
+                <section class="admin-card"><div class="admin-card__head"><div><span class="admin-card__eyebrow">COBERTURA</span><h2>Especialidades activas</h2></div><button class="admin-link" @onclick="() => _tab = AdminTab.Categories">Gestionar</button></div><div class="admin-category-summary">@foreach (var category in _categories.Where(x => x.IsActive).Take(6)) { <span><Icon Name="check-circle" Size="14" /> @category.Name</span> }</div></section>
+            }
+            else if (_tab == AdminTab.Technicians)
+            {
+                <section class="admin-section-title"><div><span class="admin-card__eyebrow">CUENTAS</span><h2>Técnicos</h2><p>Administra acceso, verificación y perfil.</p></div><button class="admin-add" @onclick="OpenNewTechnician"><Icon Name="plus" Size="17" /> Nuevo</button></section>
+                <div class="admin-list">@foreach (var technician in _technicians) { <article class="admin-person"><span class="admin-person__avatar">@Initials(technician.FullName)</span><div class="admin-person__body"><strong>@technician.FullName</strong><small>@technician.Email</small><div><span class="admin-status @(technician.IsActive ? "admin-status--on" : "admin-status--off")">@(technician.IsActive ? "Activo" : "Inactivo")</span><span class="admin-status @(technician.IsVerified ? "admin-status--verified" : "admin-status--pending")">@(technician.IsVerified ? "Verificado" : "Pendiente")</span><span class="admin-rating">@technician.AverageRating.ToString("0.0") ★</span></div></div><div class="admin-person__actions"><button class="admin-inline-action" @onclick="() => ToggleActiveAsync(technician)">@(technician.IsActive ? "Desactivar" : "Activar")</button><button class="admin-inline-action" @onclick="() => ToggleVerifiedAsync(technician)">@(technician.IsVerified ? "Quitar verif." : "Verificar")</button><button class="admin-more" aria-label="Editar técnico" @onclick="() => OpenEditTechnicianAsync(technician.Id)"><Icon Name="more-vertical" Size="19" /></button></div></article> }</div>
+            }
+            else if (_tab == AdminTab.Categories)
+            {
+                <section class="admin-section-title"><div><span class="admin-card__eyebrow">CATÁLOGO</span><h2>Especialidades</h2><p>Controla qué servicios puede ofrecer la red.</p></div><button class="admin-add" @onclick="OpenNewCategory"><Icon Name="plus" Size="17" /> Nueva</button></section>
+                <div class="admin-list">@foreach (var category in _categories) { <button class="admin-category" @onclick="() => OpenEditCategory(category)"><span class="admin-category__icon"><Icon Name="@(string.IsNullOrWhiteSpace(category.IconName) ? "grid" : category.IconName)" Size="18" /></span><span><strong>@category.Name</strong><small>@category.TechnicianCount técnicos · @(category.IsActive ? "Visible" : "Oculta")</small></span><Icon Name="chevron-right" Size="18" /></button> }</div>
+            }
+            else
+            {
+                <section class="admin-section-title"><div><span class="admin-card__eyebrow">SEGURIDAD</span><h2>Auditoría</h2><p>Actividad reciente de administradores.</p></div></section>
+                <div class="admin-list">@foreach (var log in _audit) { <article class="admin-audit"><span class="admin-audit__icon"><Icon Name="history" Size="17" /></span><div><strong>@log.Action</strong><small>@log.EntityType · @log.AdminName</small></div><time>@log.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</time></article> }</div>
+            }
+        </main>
+        <nav class="admin-tabbar" aria-label="Administración"><button class="@(IsTab(AdminTab.Dashboard) ? "is-active" : "")" @onclick="() => _tab = AdminTab.Dashboard"><Icon Name="layout-dashboard" Size="19" /><span>Inicio</span></button><button class="@(IsTab(AdminTab.Categories) ? "is-active" : "")" @onclick="() => _tab = AdminTab.Categories"><Icon Name="grid" Size="19" /><span>Especialidades</span></button><button class="@(IsTab(AdminTab.Technicians) ? "is-active" : "")" @onclick="() => _tab = AdminTab.Technicians"><Icon Name="users" Size="19" /><span>Técnicos</span></button><button class="@(IsTab(AdminTab.Audit) ? "is-active" : "")" @onclick="() => _tab = AdminTab.Audit"><Icon Name="shield" Size="19" /><span>Auditoría</span></button></nav>
     </div>
 }
 
+@if (_technicianEditor)
+{
+    <div class="modal-backdrop" @onclick="CloseEditor"><section class="modal-sheet admin-sheet" @onclick:stopPropagation="true"><div class="admin-sheet__grab"></div><div class="modal-sheet__head"><div><span class="admin-card__eyebrow">CUENTA DE TÉCNICO</span><h3>@(_editingTechnicianId is null ? "Nuevo técnico" : "Editar técnico")</h3></div><button class="admin-close" @onclick="CloseEditor">×</button></div><div class="admin-form"><input class="register-input" placeholder="Nombre completo" @bind="_formName" /><input class="register-input" type="email" placeholder="Correo" @bind="_formEmail" /><input class="register-input" placeholder="Teléfono" @bind="_formPhone" />@if (_editingTechnicianId is null) { <input class="register-input" type="password" placeholder="Contraseña temporal" @bind="_formPassword" /> }<textarea class="register-input register-textarea" placeholder="Biografía" @bind="_formBio"></textarea><div class="form-row"><input class="register-input" type="number" placeholder="Años" @bind="_formYears" /><input class="register-input" type="number" step="0.1" placeholder="Radio km" @bind="_formRadius" /></div><label class="admin-form__label">Especialidades</label><div class="chips">@foreach (var category in _categories.Where(x => x.IsActive)) { <button type="button" class="chip @(_formCategories.Contains(category.Id) ? "chip--blue" : "")" @onclick="() => ToggleFormCategory(category.Id)">@category.Name</button> }</div></div>@if (!string.IsNullOrWhiteSpace(_formError)) { <p class="register-error">@_formError</p> }<button class="btn btn--primary" @onclick="SaveTechnicianAsync" disabled="@_saving">@(_saving ? "Guardando..." : "Guardar cambios")</button></section></div>
+}
+@if (_categoryEditor)
+{
+    <div class="modal-backdrop" @onclick="CloseCategoryEditor"><section class="modal-sheet admin-sheet" @onclick:stopPropagation="true"><div class="admin-sheet__grab"></div><div class="modal-sheet__head"><div><span class="admin-card__eyebrow">CATÁLOGO DE SERVICIOS</span><h3>@(_editingCategoryId is null ? "Nueva especialidad" : "Editar especialidad")</h3></div><button class="admin-close" @onclick="CloseCategoryEditor">×</button></div><div class="admin-form"><input class="register-input" placeholder="Nombre" @bind="_categoryName" /><input class="register-input" placeholder="Icono" @bind="_categoryIcon" /><input class="register-input" placeholder="Slug opcional" @bind="_categorySlug" /><input class="register-input" type="number" placeholder="Orden de visualización" @bind="_categoryOrder" />@if (_editingCategoryId is not null) { <label class="admin-switch"><input type="checkbox" @bind="_categoryActive" /><span></span> Visible para técnicos</label> }</div>@if (!string.IsNullOrWhiteSpace(_categoryError)) { <p class="register-error">@_categoryError</p> }<button class="btn btn--primary" @onclick="SaveCategoryAsync">Guardar cambios</button>@if (_editingCategoryId is not null && _categoryActive) { <button class="btn btn--ghost" @onclick="HideCategoryAsync">Ocultar especialidad</button> }</section></div>
+}
+
 @code {
+    private enum AdminTab { Dashboard, Categories, Technicians, Audit }
+    private AdminTab _tab = AdminTab.Dashboard;
     private bool _loading = true;
     private string? _error;
     private TechnicianAdminReportDto? _report;
@@ -140,81 +76,21 @@ else
     private int _categoryOrder;
     private bool _categoryActive = true;
     private string? _formError, _categoryError;
-
-    protected override async Task OnInitializedAsync()
-    {
-        if (Auth.User is not { } user || !AuthService.IsAdminRole(user))
-        {
-            Nav.NavigateTo(Auth.IsAuthenticated ? AuthService.HomePath : "/", replace: true);
-            return;
-        }
-
-        try
-        {
-            var reportTask = Admin.GetReportAsync();
-            var techniciansTask = Admin.GetTechniciansAsync();
-            var categoriesTask = Admin.GetCategoriesAsync();
-            var auditTask = Admin.GetAuditAsync();
-            await Task.WhenAll(reportTask, techniciansTask, categoriesTask, auditTask);
-            _report = await reportTask;
-            _technicians = (await techniciansTask).Items;
-            _categories = await categoriesTask;
-            _audit = (await auditTask).Items;
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.StatusCode == 403 ? "Tu cuenta no tiene permisos administrativos." : "No se pudo cargar el panel administrativo.";
-        }
-        finally
-        {
-            _loading = false;
-        }
-    }
-
-    private async Task ToggleActiveAsync(AdminTechnicianSummaryDto technician)
-    {
-        await Admin.SetActiveAsync(technician.Id, !technician.IsActive);
-        await ReloadAsync();
-    }
-
-    private async Task ToggleVerifiedAsync(AdminTechnicianSummaryDto technician)
-    {
-        await Admin.SetVerifiedAsync(technician.Id, !technician.IsVerified);
-        await ReloadAsync();
-    }
-
-    private async Task ReloadAsync()
-    {
-        _technicians = (await Admin.GetTechniciansAsync()).Items;
-        _report = await Admin.GetReportAsync();
-        _audit = (await Admin.GetAuditAsync()).Items;
-    }
-
+    protected override async Task OnInitializedAsync() { if (Auth.User is not { } user || !AuthService.IsAdminRole(user)) { Nav.NavigateTo(Auth.IsAuthenticated ? AuthService.HomePath : "/", replace: true); return; } try { var r = Admin.GetReportAsync(); var t = Admin.GetTechniciansAsync(); var c = Admin.GetCategoriesAsync(); var a = Admin.GetAuditAsync(); await Task.WhenAll(r, t, c, a); _report = await r; _technicians = (await t).Items; _categories = await c; _audit = (await a).Items; } catch (ApiException ex) { _error = ex.StatusCode == 403 ? "Tu cuenta no tiene permisos administrativos." : "No se pudo cargar el panel administrativo."; } finally { _loading = false; } }
+    private bool IsTab(AdminTab tab) => _tab == tab;
+    private static string Initials(string name) => string.Join("", name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpperInvariant();
+    private async Task ToggleActiveAsync(AdminTechnicianSummaryDto t) { await Admin.SetActiveAsync(t.Id, !t.IsActive); await ReloadAsync(); }
+    private async Task ToggleVerifiedAsync(AdminTechnicianSummaryDto t) { await Admin.SetVerifiedAsync(t.Id, !t.IsVerified); await ReloadAsync(); }
+    private async Task Logout() { await AuthService.SignOutAsync(); Nav.NavigateTo("/", replace: true); }
+    private async Task ReloadAsync() { _technicians = (await Admin.GetTechniciansAsync()).Items; _report = await Admin.GetReportAsync(); _audit = (await Admin.GetAuditAsync()).Items; _categories = await Admin.GetCategoriesAsync(); }
     private void OpenNewTechnician() { _editingTechnicianId = null; _formName = _formEmail = _formPhone = _formPassword = _formBio = ""; _formYears = 0; _formRadius = 15; _formCategories.Clear(); _formError = null; _technicianEditor = true; }
-    private async Task OpenEditTechnicianAsync(Guid id)
-    {
-        var item = await Admin.GetTechnicianAsync(id); _editingTechnicianId = id; _formName = item.FullName; _formEmail = item.Email; _formPhone = item.Phone; _formBio = item.Bio ?? ""; _formYears = item.YearsExperience; _formRadius = (double)item.CoverageRadiusKm; _formCategories.Clear(); foreach (var c in _categories.Where(c => item.Categories.Contains(c.Name))) _formCategories.Add(c.Id); _formError = null; _technicianEditor = true;
-    }
+    private async Task OpenEditTechnicianAsync(Guid id) { var item = await Admin.GetTechnicianAsync(id); _editingTechnicianId = id; _formName = item.FullName; _formEmail = item.Email; _formPhone = item.Phone; _formBio = item.Bio ?? ""; _formYears = item.YearsExperience; _formRadius = (double)item.CoverageRadiusKm; _formCategories.Clear(); foreach (var c in _categories.Where(c => item.Categories.Contains(c.Name))) _formCategories.Add(c.Id); _formError = null; _technicianEditor = true; }
     private void CloseEditor() => _technicianEditor = false;
     private void ToggleFormCategory(int id) { if (!_formCategories.Add(id)) _formCategories.Remove(id); }
-    private async Task SaveTechnicianAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_formName) || string.IsNullOrWhiteSpace(_formEmail) || _formCategories.Count == 0) { _formError = "Completa nombre, correo y al menos una especialidad."; return; }
-        _saving = true; _formError = null;
-        try { if (_editingTechnicianId is null) await Admin.CreateTechnicianAsync(new(_formName, _formEmail, _formPassword, _formPhone, _formBio, _formYears, _formRadius, _formCategories.ToArray(), true, false)); else await Admin.UpdateTechnicianAsync(_editingTechnicianId.Value, new(_formName, _formEmail, _formPhone, _formBio, _formYears, _formRadius, _formCategories.ToArray())); CloseEditor(); await ReloadAsync(); }
-        catch (ApiException ex) { _formError = ex.Message; } finally { _saving = false; }
-    }
+    private async Task SaveTechnicianAsync() { if (string.IsNullOrWhiteSpace(_formName) || string.IsNullOrWhiteSpace(_formEmail) || _formCategories.Count == 0) { _formError = "Completa nombre, correo y al menos una especialidad."; return; } _saving = true; try { if (_editingTechnicianId is null) await Admin.CreateTechnicianAsync(new(_formName, _formEmail, _formPassword, _formPhone, _formBio, _formYears, _formRadius, _formCategories.ToArray(), true, false)); else await Admin.UpdateTechnicianAsync(_editingTechnicianId.Value, new(_formName, _formEmail, _formPhone, _formBio, _formYears, _formRadius, _formCategories.ToArray())); CloseEditor(); await ReloadAsync(); } catch (ApiException ex) { _formError = ex.Message; } finally { _saving = false; } }
     private void OpenNewCategory() { _editingCategoryId = null; _categoryName = _categoryIcon = _categorySlug = ""; _categoryOrder = 0; _categoryActive = true; _categoryError = null; _categoryEditor = true; }
     private void OpenEditCategory(AdminCategoryDto c) { _editingCategoryId = c.Id; _categoryName = c.Name; _categoryIcon = c.IconName; _categorySlug = c.Slug; _categoryOrder = c.DisplayOrder; _categoryActive = c.IsActive; _categoryError = null; _categoryEditor = true; }
     private void CloseCategoryEditor() => _categoryEditor = false;
-    private async Task SaveCategoryAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_categoryName) || string.IsNullOrWhiteSpace(_categoryIcon)) { _categoryError = "Nombre e icono son obligatorios."; return; }
-        try { if (_editingCategoryId is null) await Admin.CreateCategoryAsync(new(_categoryName, _categoryIcon, _categorySlug, _categoryOrder)); else await Admin.UpdateCategoryAsync(_editingCategoryId.Value, new(_categoryName, _categoryIcon, _categorySlug, _categoryOrder, _categoryActive)); CloseCategoryEditor(); await ReloadAsync(); } catch (ApiException ex) { _categoryError = ex.Message; }
-    }
-    private async Task HideCategoryAsync()
-    {
-        if (_editingCategoryId is null) return;
-        try { await Admin.HideCategoryAsync(_editingCategoryId.Value); CloseCategoryEditor(); await ReloadAsync(); } catch (ApiException ex) { _categoryError = ex.Message; }
-    }
+    private async Task SaveCategoryAsync() { if (string.IsNullOrWhiteSpace(_categoryName) || string.IsNullOrWhiteSpace(_categoryIcon)) { _categoryError = "Nombre e icono son obligatorios."; return; } try { if (_editingCategoryId is null) await Admin.CreateCategoryAsync(new(_categoryName, _categoryIcon, _categorySlug, _categoryOrder)); else await Admin.UpdateCategoryAsync(_editingCategoryId.Value, new(_categoryName, _categoryIcon, _categorySlug, _categoryOrder, _categoryActive)); CloseCategoryEditor(); await ReloadAsync(); } catch (ApiException ex) { _categoryError = ex.Message; } }
+    private async Task HideCategoryAsync() { if (_editingCategoryId is null) return; try { await Admin.HideCategoryAsync(_editingCategoryId.Value); CloseCategoryEditor(); await ReloadAsync(); } catch (ApiException ex) { _categoryError = ex.Message; } }
 }

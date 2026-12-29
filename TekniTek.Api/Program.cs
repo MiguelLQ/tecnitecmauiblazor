@@ -1,6 +1,18 @@
 using TekniTek.Api.Common.Extensions;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// En desarrollo local las claves DPAPI del perfil de otro usuario pueden no
+// descifrarse y detener el host. Mantener un anillo propio de la API evita
+// depender del perfil de Windows que inició una ejecución anterior.
+var dataProtectionPath = Path.Combine(builder.Environment.ContentRootPath, ".dataprotection-keys");
+Directory.CreateDirectory(dataProtectionPath);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionPath));
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
 
 // Configuración local por desarrollador: ignorada por git y aplicada por encima
 // de appsettings.json/appsettings.{Environment}.json.

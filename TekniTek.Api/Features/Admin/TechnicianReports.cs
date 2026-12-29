@@ -22,13 +22,18 @@ public sealed class TechnicianReportsHandler(AppDbContext db)
         var totalProposals = await db.Proposals.CountAsync(ct);
         var acceptedProposals = await db.Proposals.CountAsync(x => x.Status == ProposalStatus.Accepted, ct);
 
-        var categoryRows = await profiles
-            .SelectMany(x => x.Categories.Select(c => new { c.Category.Name }))
-            .GroupBy(x => x.Name)
-            .Select(x => new TechnicianCategoryReport(x.Key, x.Count()))
+        // Npgsql no puede traducir de forma estable este GroupBy sobre la
+        // navegación many-to-many. Traemos solo los nombres necesarios y
+        // agrupamos en memoria para mantener el reporte portable y simple.
+        var categoryNames = await profiles
+            .SelectMany(x => x.Categories.Select(c => c.Category.Name))
+            .ToListAsync(ct);
+        var categoryRows = categoryNames
+            .GroupBy(name => name)
+            .Select(group => new TechnicianCategoryReport(group.Key, group.Count()))
             .OrderByDescending(x => x.TechnicianCount)
             .ThenBy(x => x.Category)
-            .ToListAsync(ct);
+            .ToList();
 
         var topTechnicians = await profiles
             .OrderByDescending(x => x.AverageRating)
