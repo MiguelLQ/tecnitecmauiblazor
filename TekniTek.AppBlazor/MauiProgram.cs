@@ -48,6 +48,7 @@ namespace TekniTek.AppBlazor
             builder.Services.AddSingleton<ChatRealtimeService>();
             builder.Services.AddSingleton<DeviceLocationService>();
             builder.Services.AddSingleton<AuthService>();
+            builder.Services.AddSingleton<AdminService>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();

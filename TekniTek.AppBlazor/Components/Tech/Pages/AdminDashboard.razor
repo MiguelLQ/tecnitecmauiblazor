@@ -1,0 +1,147 @@
+@page "/admin"
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
+@inject AuthSession Auth
+@inject AuthService AuthService
+@inject AdminService Admin
+@inject NavigationManager Nav
+
+<PageTitle>TekniTek — Administración</PageTitle>
+
+@if (_loading)
+{
+    <div class="screen screen--white"><div class="inline-state" role="status">Cargando panel administrativo...</div></div>
+}
+else if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="screen screen--white"><div class="inline-state inline-state--error" role="alert">@_error</div></div>
+}
+else
+{
+    <div class="screen screen--white">
+        <header class="topbar">
+            <span class="topbar__title">Panel administrativo</span>
+            <span class="pill pill--blue pill--strong">Administrador</span>
+        </header>
+
+        <div class="detail__body">
+            <section class="dashboard-grid">
+                <div class="kpi"><span class="kpi__label">Técnicos</span><strong class="kpi__value">@(_report?.TotalTechnicians ?? 0)</strong></div>
+                <div class="kpi"><span class="kpi__label">Activos</span><strong class="kpi__value">@(_report?.ActiveTechnicians ?? 0)</strong></div>
+                <div class="kpi"><span class="kpi__label">Verificados</span><strong class="kpi__value">@(_report?.VerifiedTechnicians ?? 0)</strong></div>
+                <div class="kpi"><span class="kpi__label">Trabajos completados</span><strong class="kpi__value">@(_report?.TotalCompletedJobs ?? 0)</strong></div>
+            </section>
+
+            <section>
+                <div class="section-head"><h2 class="section-title">Gestión de técnicos</h2></div>
+                @if (_technicians.Count == 0)
+                {
+                    <p class="empty-state">No hay técnicos registrados.</p>
+                }
+                else
+                {
+                    @foreach (var technician in _technicians)
+                    {
+                        <article class="request-row">
+                            <div>
+                                <strong>@technician.FullName</strong>
+                                <p class="muted">@technician.Email · @technician.AverageRating.ToString("0.0") ★</p>
+                                <p class="muted">@(technician.IsVerified ? "Verificado" : "Pendiente de verificación") · @(technician.IsActive ? "Activo" : "Inactivo")</p>
+                            </div>
+                            <div class="request-row__actions">
+                                <button class="btn btn--soft btn--sm" type="button" @onclick="() => ToggleVerifiedAsync(technician)">
+                                    @(technician.IsVerified ? "Quitar verificación" : "Verificar")
+                                </button>
+                                <button class="btn btn--soft btn--sm" type="button" @onclick="() => ToggleActiveAsync(technician)">
+                                    @(technician.IsActive ? "Desactivar" : "Activar")
+                                </button>
+                            </div>
+                        </article>
+                    }
+                }
+            </section>
+
+            <section>
+                <div class="section-head"><h2 class="section-title">Especialidades</h2></div>
+                <div class="chips">
+                    @foreach (var category in _categories)
+                    {
+                        <span class="chip @(category.IsActive ? "chip--blue" : "")">@category.Name · @category.TechnicianCount</span>
+                    }
+                </div>
+            </section>
+
+            <section>
+                <div class="section-head"><h2 class="section-title">Auditoría reciente</h2></div>
+                @if (_audit.Count == 0)
+                {
+                    <p class="empty-state">No hay acciones administrativas registradas.</p>
+                }
+                else
+                {
+                    @foreach (var log in _audit)
+                    {
+                        <div class="info-line"><Icon Name="history" Size="16" Class="text-blue" /><span><strong>@log.Action</strong> · @log.EntityType · @log.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</span></div>
+                    }
+                }
+            </section>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private TechnicianAdminReportDto? _report;
+    private IReadOnlyList<AdminTechnicianSummaryDto> _technicians = [];
+    private IReadOnlyList<AdminCategoryDto> _categories = [];
+    private IReadOnlyList<AdminAuditLogDto> _audit = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.User is not { } user || !AuthService.IsAdminRole(user))
+        {
+            Nav.NavigateTo(Auth.IsAuthenticated ? AuthService.HomePath : "/", replace: true);
+            return;
+        }
+
+        try
+        {
+            var reportTask = Admin.GetReportAsync();
+            var techniciansTask = Admin.GetTechniciansAsync();
+            var categoriesTask = Admin.GetCategoriesAsync();
+            var auditTask = Admin.GetAuditAsync();
+            await Task.WhenAll(reportTask, techniciansTask, categoriesTask, auditTask);
+            _report = await reportTask;
+            _technicians = (await techniciansTask).Items;
+            _categories = await categoriesTask;
+            _audit = (await auditTask).Items;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.StatusCode == 403 ? "Tu cuenta no tiene permisos administrativos." : "No se pudo cargar el panel administrativo.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ToggleActiveAsync(AdminTechnicianSummaryDto technician)
+    {
+        await Admin.SetActiveAsync(technician.Id, !technician.IsActive);
+        await ReloadAsync();
+    }
+
+    private async Task ToggleVerifiedAsync(AdminTechnicianSummaryDto technician)
+    {
+        await Admin.SetVerifiedAsync(technician.Id, !technician.IsVerified);
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _technicians = (await Admin.GetTechniciansAsync()).Items;
+        _report = await Admin.GetReportAsync();
+        _audit = (await Admin.GetAuditAsync()).Items;
+    }
+}

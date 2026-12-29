@@ -99,7 +99,8 @@
     private bool MostrarBarra =>
     Path != "" &&
     Path != "login" &&
-    Path != "registro";
+    Path != "registro" &&
+    !Path.StartsWith("admin", StringComparison.Ordinal);
 
     // Pestaña activa
     private int ActiveIndex

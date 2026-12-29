@@ -34,12 +34,18 @@ public sealed class AuthService
         string.Equals(user.Role, "Tecnico", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(user.Role, "Técnico", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsAdminRole(AuthUser user) =>
+        string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(user.Role, "Administrador", StringComparison.OrdinalIgnoreCase);
+
     public bool IsAuthenticated => _session.IsAuthenticated;
 
     public string HomePath =>
-        _session.User is not null && IsTechnicianRole(_session.User)
-            ? "/panel-tecnico"
-            : "/cliente";
+        _session.User is { } user && IsAdminRole(user)
+            ? "/admin"
+            : _session.User is not null && IsTechnicianRole(_session.User)
+                ? "/panel-tecnico"
+                : "/cliente";
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default) =>
         await _api.PostAsync<LoginRequest, AuthResponse>("api/auth/login", request, cancellationToken)

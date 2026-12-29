@@ -148,7 +148,7 @@
             await Auth.SignInAsync(response);
             Session.SetRole(isTechnician);
 
-            Navigation.NavigateTo(isTechnician ? "/panel-tecnico" : "/cliente");
+            Navigation.NavigateTo(Auth.HomePath);
             Dialogs.Show(new CenterDialogOptions
             {
                 Title = "¡Sesión iniciada!",

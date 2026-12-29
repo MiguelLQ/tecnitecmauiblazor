@@ -56,6 +56,11 @@
         {
             return;
         }
+        else if (Path.StartsWith("admin", StringComparison.Ordinal))
+        {
+            Mode.SetClient(false);
+            Session.SetRole(false);
+        }
         else if (Path is "" or "login" or "registro")
         {
             Mode.SetClient(false);
