@@ -6,10 +6,12 @@
 @if (RequestId is not { } requestId)
 {
     <div class="screen chat">
-        <header class="chat-head">
-            <div class="chat-head__who">
-                <p class="chat-head__name">Mensajes</p>
-                <span class="chat-head__online">Conversaciones de tus solicitudes activas</span>
+        <header class="page-head chat-list-head">
+            <div class="page-head__row">
+                <div class="page-head__titles">
+                    <h1>Mensajes</h1>
+                    <p>Conversaciones de tus solicitudes activas</p>
+                </div>
             </div>
         </header>
 
@@ -27,7 +29,15 @@
             }
             else if (_conversations.Count == 0)
             {
-                <p class="empty-state">Aún no tienes conversaciones. Se habilitan cuando el cliente acepta una propuesta.</p>
+                <div class="empty-visual empty-visual--chat" role="status">
+                    <div class="empty-visual__art" aria-hidden="true">
+                        <span class="empty-visual__orb"></span>
+                        <span class="empty-visual__icon"><Icon Name="message-circle" Size="25" /></span>
+                        <span class="empty-visual__spark"><Icon Name="sparkles" Size="14" /></span>
+                    </div>
+                    <strong>No tienes chats activos</strong>
+                    <p>El chat estará disponible mientras tengas un servicio en curso.</p>
+                </div>
             }
             else
             {
@@ -185,7 +195,9 @@ else
 
         try
         {
-            _conversations = await Chat.GetConversationsAsync();
+            _conversations = (await Chat.GetConversationsAsync())
+                .Where(IsOpenConversation)
+                .ToArray();
             if (RequestId is { } requestId)
             {
                 var messages = await Chat.GetMessagesAsync(requestId);
@@ -215,6 +227,9 @@ else
             _realtimeState = Realtime.State;
         }
     }
+
+    private static bool IsOpenConversation(ChatConversationDto conversation) =>
+        conversation.Status is "Accepted" or "OnTheWay" or "InProgress";
 
     private async Task JoinRealtimeAsync(Guid requestId)
     {

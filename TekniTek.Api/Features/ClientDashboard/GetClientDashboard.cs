@@ -24,6 +24,8 @@ public sealed class GetClientDashboardHandler(AppDbContext db, CurrentUser curre
                 || x.Status == RequestStatus.Accepted
                 || x.Status == RequestStatus.OnTheWay
                 || x.Status == RequestStatus.InProgress)
+            .Where(x => !db.Reviews.Any(review =>
+                review.RequestId == x.Id && review.ClientId == currentUser.Id))
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => new RequestSummaryResponse(
                 x.Id, x.Title, x.Category.Name, x.Status, x.CreatedAt, x.Proposals.Count))

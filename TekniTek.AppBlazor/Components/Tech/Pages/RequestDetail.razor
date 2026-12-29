@@ -76,19 +76,19 @@
                     <section>
                         <div class="section-head">
                             <h2 class="section-title">Fotografías (@photoItems.Count)</h2>
-                            @if (canEditPhotos && photoItems.Count < 5)
+                            @if (canEditPhotos && photoItems.Count < 1)
                             {
                                 <button type="button" class="btn btn--soft btn--sm" @onclick="AddPhotosAsync"
                                         disabled="@_photoBusy">
                                     <Icon Name="camera" Size="14" />
-                                    @(_photoBusy ? "Procesando..." : "Añadir fotos")
+                                    @(_photoBusy ? "Procesando..." : "Añadir foto")
                                 </button>
                             }
                         </div>
 
                         @if (photoItems.Count == 0)
                         {
-                            <p class="empty-state">Aún no has agregado fotografías. Puedes añadir hasta 5 imágenes del problema.</p>
+                            <p class="empty-state">Aún no has agregado una fotografía. Puedes añadir 1 imagen del problema.</p>
                         }
                         else
                         {
@@ -641,8 +641,8 @@ else
         var failures = 0;
         try
         {
-            var remaining = Math.Max(0, 5 - (_detail.PhotoItems?.Count ?? 0));
-            var picked = await PhotoPicker.PickAsync(multiple: remaining > 1, maxCount: remaining);
+            var remaining = Math.Max(0, 1 - (_detail.PhotoItems?.Count ?? 0));
+            var picked = await PhotoPicker.PickAsync(multiple: false, maxCount: remaining);
             foreach (var photo in picked)
             {
                 try
@@ -656,7 +656,7 @@ else
                     failures++;
                     _photoError = ex.Code switch
                     {
-                        "photo_limit_reached" => "La solicitud ya alcanzó el máximo de 5 fotos.",
+                        "photo_limit_reached" => "La solicitud ya tiene su única fotografía permitida.",
                         "request_not_editable" => "Ya no puedes modificar las fotos de esta solicitud.",
                         "validation_failed" => "Una imagen no es válida. Usa JPG, PNG o WebP de máximo 5 MB.",
                         _ => MarketplaceReadService.DescribeError(ex, "No se pudo subir una de las fotos.")

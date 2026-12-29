@@ -16,8 +16,7 @@ public sealed class GetChatsHandler(AppDbContext db, CurrentUser currentUser)
                 && (x.ClientId == userId || x.AssignedTechnicianId == userId)
                 && (x.Status == RequestStatus.Accepted
                     || x.Status == RequestStatus.OnTheWay
-                    || x.Status == RequestStatus.InProgress
-                    || x.Status == RequestStatus.Completed))
+                    || x.Status == RequestStatus.InProgress))
             .Select(x => new
             {
                 RequestId = x.Id,

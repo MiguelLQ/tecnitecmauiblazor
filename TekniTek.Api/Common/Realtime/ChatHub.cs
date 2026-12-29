@@ -20,8 +20,7 @@ public sealed class ChatHub(AppDbContext db) : Hub
                 && (x.ClientId == userId || x.AssignedTechnicianId == userId)
                 && (x.Status == RequestStatus.Accepted
                     || x.Status == RequestStatus.OnTheWay
-                    || x.Status == RequestStatus.InProgress
-                    || x.Status == RequestStatus.Completed), Context.ConnectionAborted);
+                    || x.Status == RequestStatus.InProgress), Context.ConnectionAborted);
         if (!isParticipant)
             throw new HubException("The request is not available to this account.");
 

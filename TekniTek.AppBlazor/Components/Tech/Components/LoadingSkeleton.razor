@@ -12,6 +12,36 @@
         <span class="skeleton-bubble skeleton-bubble--right skeleton-shimmer"></span>
         <span class="skeleton-bubble skeleton-bubble--left skeleton-bubble--short skeleton-shimmer"></span>
     }
+    else if (Kind == "rating")
+    {
+        <div class="skeleton-rating__head">
+            <span class="skeleton-rating__avatar skeleton-shimmer"></span>
+            <span class="skeleton-line skeleton-line--medium skeleton-shimmer"></span>
+            <span class="skeleton-line skeleton-line--wide skeleton-shimmer"></span>
+        </div>
+        <div class="skeleton-rating__stars skeleton-shimmer"></div>
+        <div class="skeleton-rating__block skeleton-shimmer"></div>
+        <div class="skeleton-rating__block skeleton-shimmer"></div>
+        <div class="skeleton-rating__comment skeleton-shimmer"></div>
+        <div class="skeleton-rating__button skeleton-shimmer"></div>
+    }
+    else if (Kind == "tracking")
+    {
+        <div class="tracking-skeleton">
+            <div class="tracking-skeleton__map skeleton-shimmer">
+                <span class="tracking-skeleton__pin"></span>
+            </div>
+            <div class="tracking-skeleton__head skeleton-shimmer">
+                <span class="skeleton-line skeleton-line--short"></span>
+                <span class="skeleton-line skeleton-line--medium"></span>
+            </div>
+            <div class="tracking-skeleton__bottom skeleton-shimmer">
+                <span class="skeleton-line skeleton-line--medium"></span>
+                <span class="tracking-skeleton__steps"></span>
+                <span class="tracking-skeleton__card"></span>
+            </div>
+        </div>
+    }
     else
     {
         @for (var i = 0; i < 3; i++)

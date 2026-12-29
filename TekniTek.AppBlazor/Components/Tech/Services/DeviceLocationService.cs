@@ -9,7 +9,8 @@ public sealed record DeviceLocationResult(bool Success, double Latitude, double 
 public sealed class DeviceLocationService
 {
     public async Task<DeviceLocationResult> GetCurrentLocationAsync(
-        string deniedMessage = "Necesitamos permiso de ubicación para buscar servicios cercanos.")
+        string deniedMessage = "Necesitamos permiso de ubicación para buscar servicios cercanos.",
+        bool openSettingsIfDenied = false)
     {
         try
         {
@@ -22,7 +23,11 @@ public sealed class DeviceLocationService
             }
 
             if (status != Microsoft.Maui.ApplicationModel.PermissionStatus.Granted)
+            {
+                if (openSettingsIfDenied)
+                    Microsoft.Maui.ApplicationModel.AppInfo.ShowSettingsUI();
                 return new DeviceLocationResult(false, 0, 0, deniedMessage);
+            }
 
             var location = await Microsoft.Maui.Devices.Sensors.Geolocation.Default.GetLocationAsync(
                 new Microsoft.Maui.Devices.Sensors.GeolocationRequest(
@@ -36,6 +41,11 @@ public sealed class DeviceLocationService
         }
         catch (Exception)
         {
+            if (openSettingsIfDenied)
+            {
+                try { Microsoft.Maui.ApplicationModel.AppInfo.ShowSettingsUI(); }
+                catch { /* Algunas plataformas no exponen la pantalla de ajustes. */ }
+            }
             return new DeviceLocationResult(false, 0, 0, "No se pudo obtener tu ubicación. Activa el GPS e inténtalo de nuevo.");
         }
     }

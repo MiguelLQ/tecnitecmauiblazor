@@ -4,6 +4,7 @@ using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Security;
 using TekniTek.Api.Common.Storage;
 using TekniTek.Api.Contracts;
+using TekniTek.Api.Domain.Enums;
 
 namespace TekniTek.Api.Features.Requests;
 
@@ -33,7 +34,10 @@ public sealed class GetMyRequestsHandler(
                 "validation_failed", string.Join(" ", validation.Errors.Select(x => x.ErrorMessage)));
 
         var rows = await db.ServiceRequests.AsNoTracking()
-            .Where(x => x.ClientId == currentUser.Id)
+            .Where(x => x.ClientId == currentUser.Id
+                && !(x.Status == RequestStatus.Completed
+                    && db.Reviews.Any(review =>
+                        review.RequestId == x.Id && review.ClientId == currentUser.Id)))
             .OrderByDescending(x => x.CreatedAt)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize + 1)
@@ -45,6 +49,8 @@ public sealed class GetMyRequestsHandler(
                 x.Status,
                 x.CreatedAt,
                 ProposalCount = x.Proposals.Count,
+                HasReview = db.Reviews.Any(review =>
+                    review.RequestId == x.Id && review.ClientId == currentUser.Id),
                 x.Location,
                 Photo = x.Photos.OrderBy(photo => photo.UploadedAt)
                     .Select(photo => new { photo.Id, photo.ImageUrl }).FirstOrDefault()
@@ -60,7 +66,8 @@ public sealed class GetMyRequestsHandler(
                 row.ProposalCount,
                 row.Location?.Y,
                 row.Location?.X,
-                ResolvePhotoUrl(row.Id, row.Photo?.ImageUrl, row.Photo?.Id)))
+                ResolvePhotoUrl(row.Id, row.Photo?.ImageUrl, row.Photo?.Id),
+                row.HasReview))
             .ToList();
         var hasMore = items.Count > query.PageSize;
         if (hasMore)

@@ -36,8 +36,7 @@ public sealed class GetMessagesHandler(
                 && (x.ClientId == currentUser.Id || x.AssignedTechnicianId == currentUser.Id)
                 && (x.Status == RequestStatus.Accepted
                     || x.Status == RequestStatus.OnTheWay
-                    || x.Status == RequestStatus.InProgress
-                    || x.Status == RequestStatus.Completed), ct);
+                    || x.Status == RequestStatus.InProgress), ct);
         if (!isParticipant)
             return Result<ChatMessagesResponse>.Failure("request_not_found", "The chat is not available to this account.");
 
@@ -62,8 +61,7 @@ public sealed class GetMessagesHandler(
                 && (x.Request.ClientId == currentUser.Id || x.Request.AssignedTechnicianId == currentUser.Id)
                 && (x.Request.Status == RequestStatus.Accepted
                     || x.Request.Status == RequestStatus.OnTheWay
-                    || x.Request.Status == RequestStatus.InProgress
-                    || x.Request.Status == RequestStatus.Completed))
+                    || x.Request.Status == RequestStatus.InProgress))
             .Select(x => new ChatMessageResponse(x.Id, x.SenderId, x.Text, x.CreatedAt))
             .SingleOrDefaultAsync(ct);
     }

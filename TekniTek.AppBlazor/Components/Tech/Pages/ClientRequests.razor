@@ -45,8 +45,16 @@
         }
         else if (_items.Count == 0)
         {
-            <p class="empty-state">Aún no tienes solicitudes publicadas. Publica tu primer problema para recibir propuestas de técnicos.</p>
-            <a class="btn btn--primary btn--block" href="/cliente/publicar">
+            <div class="empty-visual empty-visual--request" role="status">
+                <div class="empty-visual__art" aria-hidden="true">
+                    <span class="empty-visual__orb"></span>
+                    <span class="empty-visual__icon"><Icon Name="clipboard-list" Size="25" /></span>
+                    <span class="empty-visual__spark"><Icon Name="plus" Size="14" /></span>
+                </div>
+                <strong>Aún no tienes solicitudes</strong>
+                <p>Publica tu problema y recibe propuestas de técnicos.</p>
+            </div>
+            <a class="btn btn--primary client-empty-action" href="/cliente/publicar">
                 <Icon Name="plus-circle" Size="16" />
                 <span>Publicar un problema</span>
             </a>
@@ -157,7 +165,8 @@
             var result = await Marketplace.GetMyRequestsAsync(_page, PageSize);
             if (reset)
                 _items.Clear();
-            _items.AddRange(result.Items);
+            _items.AddRange(result.Items.Where(item =>
+                !(item.Status == "Completed" && item.HasReview)));
             _hasMore = result.HasMore;
             if (result.HasMore)
                 _page++;

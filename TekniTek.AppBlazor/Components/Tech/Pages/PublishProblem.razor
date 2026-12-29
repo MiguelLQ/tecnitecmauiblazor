@@ -77,7 +77,7 @@
             {
                 <div class="photo-row">
                     <button type="button" class="photo-add" @onclick="AddPhoto"
-                            disabled="@(_pickedPhotos.Count >= 5 || _isSubmitting)">
+                            disabled="@(_pickedPhotos.Count >= 1 || _isSubmitting)">
                         <Icon Name="camera" Size="20" />
                         <span>+ Añadir</span>
                     </button>
@@ -93,7 +93,7 @@
                         </span>
                     }
                 </div>
-                <p class="client-profile__hint">Hasta 5 fotos JPG, PNG o WebP de máximo 5 MB cada una.</p>
+                <p class="publish-note publish-note--limit"><Icon Name="info" Size="14" /> Solo puedes adjuntar 1 fotografía por problema (JPG, PNG o WebP, máximo 5 MB).</p>
                 @if (!string.IsNullOrWhiteSpace(_photoError))
                 {
                     <div class="inline-state inline-state--error inline-state--compact" role="alert">
@@ -104,7 +104,7 @@
             else
             {
                 <div class="photo-row">
-                    <button type="button" class="photo-add" @onclick="AddPhoto">
+                    <button type="button" class="photo-add" @onclick="AddPhoto" disabled="@(Client.Photos.Count >= 1)">
                         <Icon Name="camera" Size="20" />
                         <span>+ Añadir</span>
                     </button>
@@ -119,12 +119,21 @@
                         </span>
                     }
                 </div>
+                <p class="publish-note publish-note--limit"><Icon Name="info" Size="14" /> Solo puedes adjuntar 1 fotografía por problema.</p>
             }
         </div>
 
         <div>
-            <label class="label">5. Ubicación del domicilio</label>
-            <div class="map-preview">
+            <label class="label">5. Ubicación del domicilio <span class="required-mark">*</span></label>
+            <div class="publish-location-card">
+                <div class="publish-location-card__head">
+                    <span class="publish-location-card__icon"><Icon Name="map-pin" Size="20" /></span>
+                    <div>
+                        <strong>Ubicación del servicio</strong>
+                        <p>Ayuda a los técnicos a encontrarte con mayor precisión.</p>
+                    </div>
+                </div>
+                <div class="map-preview">
                 <svg viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true">
                     <rect width="360" height="120" fill="#E2E8F0" />
                     <path d="M0 35 H360 M0 85 H360 M90 0 V120 M240 0 V120" stroke="#FFFFFF" stroke-width="10" />
@@ -152,6 +161,14 @@
                         <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación exacta fijada</span>
                     }
                 </span>
+                </div>
+                <div class="publish-location-card__manual">
+                    <span class="publish-location-card__manual-icon"><Icon Name="edit-3" Size="15" /></span>
+                    <div>
+                        <strong>Dirección referencial obligatoria</strong>
+                        <p>Escríbela aunque actives el GPS. La usaremos para confirmar el punto exacto del trabajo.</p>
+                    </div>
+                </div>
             </div>
             @if (IsApiMode && !_locationLoading && !_hasLocation)
             {
@@ -160,8 +177,8 @@
                     <button type="button" class="inline-state__retry inline-state__retry--primary" @onclick="RetryLocationAsync">Permitir ubicación</button>
                 </div>
             }
-            <input class="field" type="text" @bind="Client.Address" placeholder="Dirección del domicilio" />
-            <p class="client-profile__hint">La dirección es obligatoria. El GPS solo mejora la precisión; si no lo compartes, ubicaremos tu solicitud a partir de la dirección (o de tu última ubicación guardada).</p>
+            <input class="field" type="text" @bind="Client.Address" placeholder="Ej. Av. Arequipa 123, Lima" aria-required="true" />
+            <p class="publish-required-hint"><Icon Name="check-circle" Size="14" /> Campo obligatorio: indica una referencia manual para ubicar mejor el servicio.</p>
         </div>
 
         <div class="form-row">
@@ -263,7 +280,7 @@
         try
         {
             var result = await DeviceLocation.GetCurrentLocationAsync(
-                "Necesitamos permiso de ubicación para publicar tu solicitud.");
+                "Necesitamos permiso de ubicación para publicar tu solicitud.", openSettingsIfDenied: true);
             if (result.Success)
             {
                 _latitude = result.Latitude;
@@ -307,20 +324,22 @@
     {
         if (!IsApiMode)
         {
+            if (Client.Photos.Count >= 1)
+                return;
             Client.AddSamplePhoto();
             return;
         }
 
-        if (_pickedPhotos.Count >= 5 || _isSubmitting)
+        if (_pickedPhotos.Count >= 1 || _isSubmitting)
             return;
 
         _photoError = null;
         try
         {
-            var picked = await PhotoPicker.PickAsync(multiple: true, maxCount: 5 - _pickedPhotos.Count);
+            var picked = await PhotoPicker.PickAsync(multiple: false, maxCount: 1);
             foreach (var photo in picked)
             {
-                if (_pickedPhotos.Count >= 5)
+                if (_pickedPhotos.Count >= 1)
                     break;
                 _pickedPhotos.Add(photo);
             }

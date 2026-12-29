@@ -10,7 +10,8 @@ public sealed record RequestSummaryDto(
     int ProposalCount,
     double? Latitude = null,
     double? Longitude = null,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null,
+    bool HasReview = false);
 
 public sealed record ClientDashboardDto(
     string FullName,

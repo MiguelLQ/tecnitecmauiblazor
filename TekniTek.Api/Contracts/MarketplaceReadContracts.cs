@@ -15,7 +15,8 @@ public sealed record RequestSummaryResponse(
     int ProposalCount,
     double? Latitude = null,
     double? Longitude = null,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null,
+    bool HasReview = false);
 
 /// <summary>Dashboard data for the authenticated client.</summary>
 public sealed record ClientDashboardResponse(

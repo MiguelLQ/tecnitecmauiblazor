@@ -14,7 +14,7 @@ public sealed class RequestPhotoHandlers(
     IFileStorageService storage,
     ILogger<RequestPhotoHandlers> logger)
 {
-    private const int MaximumPhotosPerRequest = 5;
+    private const int MaximumPhotosPerRequest = 1;
 
     public async Task<Result<RequestPhotoResponse>> UploadAsync(
         Guid requestId,
@@ -26,7 +26,7 @@ public sealed class RequestPhotoHandlers(
             return Result<RequestPhotoResponse>.Failure("validation_failed", image.Error);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        // Bloquea la solicitud para serializar subidas concurrentes y respetar el límite de 5 fotos.
+        // Bloquea la solicitud para serializar subidas concurrentes y respetar el límite de 1 foto.
         if (db.Database.IsNpgsql())
         {
             await db.Database.ExecuteSqlAsync(
@@ -41,7 +41,7 @@ public sealed class RequestPhotoHandlers(
         if (request.Status != RequestStatus.Requested)
             return Result<RequestPhotoResponse>.Failure("request_not_editable", "Photos can only be changed while the request is open.");
         if (await db.RequestPhotos.CountAsync(x => x.RequestId == requestId, ct) >= MaximumPhotosPerRequest)
-            return Result<RequestPhotoResponse>.Failure("photo_limit_reached", "A request can have at most five photos.");
+            return Result<RequestPhotoResponse>.Failure("photo_limit_reached", "A request can have at most one photo.");
 
         string? storedKey = null;
         var committed = false;

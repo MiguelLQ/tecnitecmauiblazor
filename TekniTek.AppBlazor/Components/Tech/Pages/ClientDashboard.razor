@@ -20,40 +20,39 @@
 <div class="screen client-home">
     <header class="client-hero">
         <div class="client-hero__top">
-            <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
-                @if (IsApiMode && !string.IsNullOrWhiteSpace(Auth.User?.AvatarUrl))
-                {
-                    <img class="avatar" src="@Auth.User!.AvatarUrl" alt="@DisplayName" />
-                }
-                else if (IsApiMode)
-                {
-                    <span class="avatar avatar--fallback" aria-hidden="true">@Initials(DisplayName)</span>
-                }
-                else
-                {
-                    <img src="@Client.Avatar" alt="@DisplayName" />
-                }
-            </a>
             <div class="client-identity">
-                <h1 class="client-greeting">@DisplayName</h1>
+                <h1 class="client-greeting">
+                    <span>Hola, @FirstName</span>
+                    <Icon Name="hand" Size="18" />
+                </h1>
                 <div class="client-location">
                     <Icon Name="user" Size="14" />
-                    <span>Cuenta cliente</span>
+                    <span>Cuenta @RoleLabel</span>
                 </div>
             </div>
             <div class="client-hero__actions">
                 <NotificationBell IsClient="true" />
+                <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
+                    @if (IsApiMode && !string.IsNullOrWhiteSpace(Auth.User?.AvatarUrl))
+                    {
+                        <img class="avatar" src="@Auth.User!.AvatarUrl" alt="@DisplayName" />
+                    }
+                    else if (IsApiMode)
+                    {
+                        <span class="avatar avatar--fallback" aria-hidden="true">@Initials(DisplayName)</span>
+                    }
+                    else
+                    {
+                        <img src="@Client.Avatar" alt="@DisplayName" />
+                    }
+                </a>
             </div>
         </div>
 
-        <div class="search-box">
-            <Icon Name="search" Size="16" />
-            <input type="text"
-                   @bind="Client.SearchQuery"
-                   @bind:event="oninput"
-                   @bind:after="OnSearchChanged"
-                   placeholder="¿Qué equipo o servicio necesitas reparar?" />
-        </div>
+        <p class="client-hero__prompt">
+            <Icon Name="sparkles" Size="16" />
+            ¿Qué necesitas reparar hoy?
+        </p>
 
         <a class="publish-cta" href="/cliente/publicar">
             <span class="publish-cta__lead">
@@ -71,7 +70,7 @@
         <section>
             <div class="section-head">
                 <h2 class="section-title">Solicitud Activa</h2>
-                @if (!IsApiMode || _dashboard?.ActiveRequest is not null)
+                @if (!IsApiMode || VisibleActiveRequest is not null)
                 {
                     <span class="live-pill"><span class="live-dot"></span> En curso</span>
                 }
@@ -110,7 +109,7 @@
                     <button type="button" class="inline-state__retry" @onclick="RetryDashboard">Reintentar</button>
                 </div>
             }
-            else if (_dashboard?.ActiveRequest is { } apiActive)
+            else if (VisibleActiveRequest is { } apiActive)
             {
                 <a class="active-job" href="@($"/solicitud/{apiActive.RequestId}")">
                     <div class="active-job__top">
@@ -128,11 +127,37 @@
             }
             else
             {
-                <p class="empty-state">No tienes una solicitud activa. Publica un problema para recibir propuestas.</p>
+                <div class="active-empty" role="status">
+                    <div class="active-empty__art" aria-hidden="true">
+                        <span class="active-empty__glow"></span>
+                        <span class="active-empty__tool active-empty__tool--wrench"><Icon Name="wrench" Size="22" /></span>
+                        <span class="active-empty__tool active-empty__tool--tool"><Icon Name="tool" Size="19" /></span>
+                        <span class="active-empty__tool active-empty__tool--briefcase"><Icon Name="briefcase" Size="18" /></span>
+                    </div>
+                    <strong>Aún no tienes una solicitud activa</strong>
+                    <p>Cuando necesites ayuda, publica tu problema y recibe propuestas de técnicos.</p>
+                </div>
             }
         </section>
 
         <section>
+            <div class="search-box client-categories-search">
+                <Icon Name="search" Size="16" />
+                <input type="text"
+                       @bind="Client.SearchQuery"
+                       @bind:event="oninput"
+                       @bind:after="OnSearchChanged"
+                       placeholder="¿Qué equipo o servicio necesitas reparar?" />
+                @if (!string.IsNullOrWhiteSpace(Client.SearchQuery))
+                {
+                    <button type="button"
+                            class="search-box__clear"
+                            aria-label="Limpiar búsqueda"
+                            @onclick="ClearSearch">
+                        <Icon Name="x" Size="15" />
+                    </button>
+                }
+            </div>
             <div class="section-head">
                 <h2 class="section-title">Categorías de Servicios (@Categories.Categories.Count)</h2>
                 <span class="section-link">Elige una</span>
@@ -298,9 +323,25 @@
     private IReadOnlyList<RequestSummaryDto> RecentRequests =>
         _dashboard?.RecentRequests ?? [];
 
+    private RequestSummaryDto? VisibleActiveRequest =>
+        _dashboard?.ActiveRequest is { Status: not "Completed" } active
+            ? active
+            : null;
+
     private string DisplayName => IsApiMode
         ? _dashboard?.FullName ?? Auth.User?.FullName ?? "Mi cuenta"
         : Client.Name;
+
+    private string FirstName => DisplayName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .FirstOrDefault() ?? "cliente";
+
+    private string RoleLabel => Auth.User?.Role switch
+    {
+        "Admin" => "administrador",
+        "Technician" => "técnico",
+        _ => "cliente"
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -433,6 +474,14 @@
         await LoadTechniciansAsync(debounce.Token);
         if (!debounce.IsCancellationRequested)
             await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ClearSearch()
+    {
+        _searchDebounce?.Cancel();
+        Client.SearchQuery = string.Empty;
+        await LoadTechniciansAsync();
+        await InvokeAsync(StateHasChanged);
     }
 
     private Task RetryTechnicians() => LoadTechniciansAsync();

@@ -38,8 +38,7 @@ public sealed class SendMessageHandler(
                 && (x.ClientId == currentUser.Id || x.AssignedTechnicianId == currentUser.Id)
                 && (x.Status == RequestStatus.Accepted
                     || x.Status == RequestStatus.OnTheWay
-                    || x.Status == RequestStatus.InProgress
-                    || x.Status == RequestStatus.Completed), ct);
+                    || x.Status == RequestStatus.InProgress), ct);
         if (request is null)
             return Result<ChatMessageResponse>.Failure("request_not_found", "The chat is not available to this account.");
 

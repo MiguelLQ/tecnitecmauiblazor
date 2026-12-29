@@ -41,7 +41,7 @@ public sealed class RequestPhotoHandlersTests
         var request = TestSupport.AddRequest(db, ownerId);
         var closed = TestSupport.AddRequest(db, ownerId, RequestStatus.Accepted);
         var full = TestSupport.AddRequest(db, ownerId);
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 1; i++)
             TestSupport.AddPhoto(db, full.Id, $"teknitek/requests/{full.Id:N}/foto{i}.jpg");
         await db.SaveChangesAsync();
         var storage = new FakeStorage();

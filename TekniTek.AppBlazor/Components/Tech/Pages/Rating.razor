@@ -29,7 +29,7 @@
 
             @if (_isLoading)
             {
-                <div class="inline-state" role="status">Cargando servicio...</div>
+                <LoadingSkeleton Kind="rating" />
             }
             else if (!string.IsNullOrWhiteSpace(_loadError))
             {
