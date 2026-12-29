@@ -10,8 +10,7 @@ public sealed record CreateServiceRequestRequestDto(
     double? Longitude,
     DateTimeOffset ScheduledAt,
     decimal? EstimatedBudget,
-    string Currency = "PEN",
-    string PaymentMethod = "Cash");
+    string Currency = "PEN");
 
 public sealed record CreateServiceRequestResponseDto(
     Guid RequestId,

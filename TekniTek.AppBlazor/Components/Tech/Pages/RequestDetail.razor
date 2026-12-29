@@ -135,10 +135,6 @@
                         <span><strong>@(_detail.AgreedPrice is null ? "Presupuesto estimado" : "Precio acordado"):</strong> @BudgetLabel(_detail.AgreedPrice ?? _detail.EstimatedBudget, _detail.Currency)</span>
                     </div>
                     <div class="info-line">
-                        <Icon Name="credit-card" Size="16" Class="text-blue" />
-                        <span><strong>Pago:</strong> @PaymentMethodLabel(_detail.PaymentMethod) · @PaymentStatusLabel(_detail.PaymentStatus)</span>
-                    </div>
-                    <div class="info-line">
                         <Icon Name="clock" Size="16" Class="text-blue" />
                         <span><strong>Estado:</strong> @StatusLabel(_detail.Status)</span>
                     </div>
@@ -206,27 +202,6 @@
                             <Icon Name="navigation" Size="16" />
                             <span>Ver seguimiento del servicio</span>
                         </a>
-                    </section>
-                }
-
-                @if ((isClient || isAssigned) && _detail.AgreedPrice is not null && _detail.PaymentStatus == "Pending")
-                {
-                    <section>
-                        @if (isClient)
-                        {
-                            <select class="field" @bind="_paymentMethodDraft">
-                                <option value="Cash">Efectivo</option>
-                                <option value="Yape">Yape</option>
-                                <option value="Plin">Plin</option>
-                                <option value="BankTransfer">Transferencia</option>
-                            </select>
-                            <button type="button" class="btn btn--soft btn--block" @onclick="UpdatePaymentMethodAsync" disabled="@_paymentBusy">Cambiar método</button>
-                        }
-                        <button type="button" class="btn btn--soft btn--block" @onclick="ConfirmPaymentAsync" disabled="@_paymentBusy">
-                            <Icon Name="check-circle" Size="16" />
-                            <span>@(_paymentBusy ? "Confirmando..." : "Confirmar pago referencial")</span>
-                        </button>
-                        <p class="client-profile__hint">Solo registra que el pago externo fue acordado/realizado; la app no procesa dinero.</p>
                     </section>
                 }
 
@@ -419,8 +394,6 @@ else
     private bool _routeLoading;
     private RequestRouteDto? _route;
     private string? _routeError;
-    private bool _paymentBusy;
-    private string _paymentMethodDraft = "Cash";
     private bool _editingReview, _reviewBusy;
     private string _reviewComment = "";
     private string? _reviewError;
@@ -452,30 +425,6 @@ else
         finally
         {
             _routeLoading = false;
-        }
-    }
-
-    private async Task ConfirmPaymentAsync()
-    {
-        if (_detail is null || _paymentBusy)
-            return;
-        _paymentBusy = true;
-        _actionError = null;
-        try
-        {
-            var payment = await Requests.ConfirmPaymentAsync(_detail.RequestId);
-            _detail = _detail with { PaymentStatus = payment.Status, PaymentConfirmedAt = payment.ConfirmedAt };
-            Toast.Show("Pago referencial confirmado.");
-        }
-        catch (ApiException ex)
-        {
-            _actionError = ex.StatusCode == 409
-                ? "El pago ya fue confirmado o aún no existe un precio acordado."
-                : MarketplaceReadService.DescribeError(ex, "No se pudo confirmar el pago.");
-        }
-        finally
-        {
-            _paymentBusy = false;
         }
     }
 
@@ -529,7 +478,6 @@ else
         {
             var detail = await Requests.GetDetailAsync(requestId);
             _detail = detail;
-            _paymentMethodDraft = string.IsNullOrWhiteSpace(detail.PaymentMethod) ? "Cash" : detail.PaymentMethod;
             _loadedRequestId = requestId;
             _proposalSent = detail.HasSubmittedProposal;
             _review = null;
@@ -572,15 +520,6 @@ else
         {
             _isLoading = false;
         }
-    }
-
-    private async Task UpdatePaymentMethodAsync()
-    {
-        if (_detail is null || _paymentBusy) return;
-        _paymentBusy = true; _actionError = null;
-        try { var payment = await Requests.UpdatePaymentMethodAsync(_detail.RequestId, _paymentMethodDraft); _detail = _detail with { PaymentMethod = payment.Method }; Toast.Show("Método de pago actualizado."); }
-        catch (ApiException ex) { _actionError = MarketplaceReadService.DescribeError(ex, "No se pudo actualizar el método de pago."); }
-        finally { _paymentBusy = false; }
     }
 
     private Task RetryAsync() =>
@@ -788,22 +727,6 @@ else
         budget is { } value ? $"{CurrencySymbol(currency)}{FormatMoney(value)}" : "Sin presupuesto definido";
 
     private static string CurrencySymbol(string? currency) => "S/ ";
-
-    private static string PaymentMethodLabel(string? method) => method switch
-    {
-        "Transfer" => "Transferencia",
-        "YapePlin" => "Yape / Plin",
-        "Other" => "Otro",
-        _ => "Efectivo"
-    };
-
-    private static string PaymentStatusLabel(string? status) => status switch
-    {
-        "ConfirmedByClient" => "Confirmado por cliente",
-        "ConfirmedByTechnician" => "Confirmado por técnico",
-        "Disputed" => "En revisión",
-        _ => "Pendiente"
-    };
 
     private static string FormatMoney(decimal value) =>
         value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);

@@ -14,7 +14,6 @@ public sealed record CreateServiceRequestRequest
     public required DateTimeOffset ScheduledAt { get; init; }
     public decimal? EstimatedBudget { get; init; }
     public string Currency { get; init; } = "PEN";
-    public string PaymentMethod { get; init; } = "Cash";
 }
 
 /// <summary>Identity and initial state returned for a created request.</summary>

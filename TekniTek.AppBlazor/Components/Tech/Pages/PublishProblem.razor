@@ -181,29 +181,39 @@
             <p class="publish-required-hint"><Icon Name="check-circle" Size="14" /> Campo obligatorio: indica una referencia manual para ubicar mejor el servicio.</p>
         </div>
 
-        <div class="form-row">
-            <div>
-                <label class="label" for="publish-date">6. Fecha y horario</label>
-                <select id="publish-date" class="field" @bind="Client.Date">
-                    <option value="Hoy, Lo antes posible">Hoy, Lo antes posible</option>
-                    <option value="Hoy, 4:30 PM">Hoy, 4:30 PM</option>
-                    <option value="Mañana, 9:00 AM">Mañana, 9:00 AM</option>
-                    <option value="Mañana, 3:00 PM">Mañana, 3:00 PM</option>
-                </select>
+        <div class="schedule-block">
+            <label class="label">6. Fecha y horario</label>
+            <div class="schedule-choice">
+                <button type="button" class="schedule-choice__item @(_asSoonAsPossible ? "is-active" : "")" @onclick="SelectAsSoonAsPossible">
+                    <Icon Name="zap" Size="15" /> Lo antes posible
+                </button>
+                <button type="button" class="schedule-choice__item @(!_asSoonAsPossible ? "is-active" : "")" @onclick="SelectSpecificSchedule">
+                    <Icon Name="calendar-clock" Size="15" /> Elegir fecha y hora
+                </button>
             </div>
-            <div>
-                <label class="label" for="publish-budget">Presupuesto (Opcional)</label>
-                <div class="money-field">
-                    <span class="money-field__currency" aria-label="Moneda: soles">S/</span>
-                    <input id="publish-budget" class="field" type="number" @bind="Client.Budget" />
+            @if (!_asSoonAsPossible)
+            {
+                <div class="form-row schedule-fields">
+                    <div>
+                        <label class="label label--small" for="publish-date">Fecha</label>
+                        <input id="publish-date" class="field" type="date" min="@MinimumScheduleDate"
+                               value="@_scheduledDate" @onchange="HandleScheduleDateChanged" />
+                    </div>
+                    <div>
+                        <label class="label label--small" for="publish-time">Hora</label>
+                        <input id="publish-time" class="field" type="time"
+                               value="@_scheduledTime" @onchange="HandleScheduleTimeChanged" />
+                    </div>
                 </div>
-                <label class="label" for="publish-payment-method">Método de pago acordado</label>
-                <select id="publish-payment-method" class="field" @bind="_paymentMethod">
-                    <option value="Cash">Efectivo</option>
-                    <option value="Transfer">Transferencia</option>
-                    <option value="YapePlin">Yape / Plin</option>
-                    <option value="Other">Otro</option>
-                </select>
+            }
+            <p class="client-profile__hint"><Icon Name="info" Size="14" /> La hora es referencial y se coordina con el técnico.</p>
+        </div>
+
+        <div>
+            <label class="label" for="publish-budget">7. Presupuesto (Opcional)</label>
+            <div class="money-field">
+                <span class="money-field__currency" aria-label="Moneda: soles">S/</span>
+                <input id="publish-budget" class="field" type="number" @bind="Client.Budget" />
             </div>
         </div>
 
@@ -244,7 +254,10 @@
     private readonly List<PickedPhoto> _pickedPhotos = [];
     private string _publishedCategory = string.Empty;
     private string _currency = "PEN";
-    private string _paymentMethod = "Cash";
+    private bool _asSoonAsPossible = true;
+    private string _scheduledDate = DateTime.Today.ToString("yyyy-MM-dd");
+    private string _scheduledTime = "09:00";
+    private string MinimumScheduleDate => DateTime.Today.ToString("yyyy-MM-dd");
 
     private bool IsApiMode => Auth.IsAuthenticated;
 
@@ -259,7 +272,7 @@
             Client.Description = string.Empty;
             Client.Address = string.Empty;
             Client.Budget = string.Empty;
-            Client.Date = "Hoy, Lo antes posible";
+            Client.Date = "Lo antes posible";
         }
 
         var categoriesTask = Categories.EnsureLoadedAsync();
@@ -452,6 +465,14 @@
             estimatedBudget = budget;
         }
 
+        if (!TryResolveScheduledAt(out var scheduledAt))
+        {
+            _error = _asSoonAsPossible
+                ? "No se pudo definir el horario de la solicitud."
+                : "Selecciona una fecha y hora futuras válidas.";
+            return;
+        }
+
         _isSubmitting = true;
         await InvokeAsync(StateHasChanged);
 
@@ -464,10 +485,9 @@
                 address,
                 _hasLocation ? _latitude : null,
                 _hasLocation ? _longitude : null,
-                ResolveScheduledAt(Client.Date),
+                scheduledAt,
                 estimatedBudget,
-                _currency,
-                _paymentMethod));
+                _currency));
 
             var photos = _pickedPhotos.ToList();
             var photoFailures = 0;
@@ -524,34 +544,49 @@
                    System.Globalization.CultureInfo.InvariantCulture, out budget);
     }
 
-    private static DateTimeOffset ResolveScheduledAt(string? option)
+    private void SelectAsSoonAsPossible()
+    {
+        _asSoonAsPossible = true;
+        Client.Date = "Lo antes posible";
+    }
+
+    private void SelectSpecificSchedule()
+    {
+        _asSoonAsPossible = false;
+        Client.Date = $"{_scheduledDate} {_scheduledTime}";
+    }
+
+    private void HandleScheduleDateChanged(ChangeEventArgs args)
+    {
+        _scheduledDate = args.Value?.ToString() ?? string.Empty;
+        Client.Date = $"{_scheduledDate} {_scheduledTime}";
+    }
+
+    private void HandleScheduleTimeChanged(ChangeEventArgs args)
+    {
+        _scheduledTime = args.Value?.ToString() ?? string.Empty;
+        Client.Date = $"{_scheduledDate} {_scheduledTime}";
+    }
+
+    private bool TryResolveScheduledAt(out DateTimeOffset scheduledAt)
     {
         var now = DateTimeOffset.Now;
-        var today = now.Date;
-        DateTime target;
-
-        switch (option)
+        if (_asSoonAsPossible)
         {
-            case "Hoy, 4:30 PM":
-                target = today.AddHours(16).AddMinutes(30);
-                if (target <= now.DateTime)
-                    target = target.AddDays(1);
-                break;
-            case "Mañana, 9:00 AM":
-                target = today.AddDays(1).AddHours(9);
-                break;
-            case "Mañana, 3:00 PM":
-                target = today.AddDays(1).AddHours(15);
-                break;
-            default:
-                target = now.DateTime.AddMinutes(30);
-                break;
+            scheduledAt = now.AddMinutes(30);
+            return true;
         }
 
-        var scheduled = target.Kind == DateTimeKind.Unspecified
-            ? new DateTimeOffset(target, now.Offset)
-            : new DateTimeOffset(target);
-        return scheduled <= now ? now.AddMinutes(30) : scheduled;
+        if (!DateTime.TryParseExact($"{_scheduledDate} {_scheduledTime}", "yyyy-MM-dd HH:mm",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var localDateTime))
+        {
+            scheduledAt = default;
+            return false;
+        }
+
+        scheduledAt = new DateTimeOffset(localDateTime, now.Offset);
+        return scheduledAt > now;
     }
 
     public void Dispose()

@@ -3533,6 +3533,26 @@
 
 .money-field input { padding-left: 28px; }
 
+.schedule-block { display: flex; flex-direction: column; gap: 8px; }
+.schedule-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.schedule-choice__item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid var(--slate-200);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--slate-500);
+    font-size: 11px;
+    font-weight: 800;
+}
+.schedule-choice__item.is-active { border-color: var(--blue-600); background: var(--blue-50); color: var(--blue-700); box-shadow: 0 0 0 2px rgba(37, 99, 235, .08); }
+.schedule-fields { margin-top: 2px; }
+.label--small { margin-bottom: 5px; font-size: 10px; }
+
 /* ------------------------------------------------------------
    MODO CLIENTE — Calificación
    ------------------------------------------------------------ */

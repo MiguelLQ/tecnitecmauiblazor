@@ -27,8 +27,6 @@ public sealed class CreateServiceRequestValidator : AbstractValidator<CreateServ
             .WithMessage("Latitude and Longitude must be supplied together.");
         RuleFor(x => x.Currency).Must(x => string.Equals(x, "PEN", StringComparison.OrdinalIgnoreCase))
             .WithMessage("La moneda debe ser PEN (soles peruanos).");
-        RuleFor(x => x.PaymentMethod).Must(x => x is "Cash" or "Transfer" or "YapePlin" or "Other")
-            .WithMessage("PaymentMethod must be Cash, Transfer, YapePlin or Other.");
         RuleFor(x => x.EstimatedBudget).GreaterThan(0).LessThanOrEqualTo(9999999999.99m).When(x => x.EstimatedBudget.HasValue);
         RuleFor(x => x.ScheduledAt).Must(x => x > DateTimeOffset.UtcNow)
             .WithMessage("ScheduledAt must be in the future.");
@@ -61,7 +59,7 @@ public sealed class CreateServiceRequestHandler(
                              WHERE prev.cliente_id = @ClientId AND prev.ubicacion IS NOT NULL
                              ORDER BY prev.fecha_creacion DESC LIMIT 1))
                    END,
-                   @Currency, @PaymentMethod, 'Pending'::estado_pago, @ScheduledAt,
+                   @Currency, 'Cash', 'Pending'::estado_pago, @ScheduledAt,
                    @EstimatedBudget, 'Solicitado'::estado_solicitud, @CreatedAt
             FROM categoria
             RETURNING id, estado, fecha_creacion
@@ -129,7 +127,7 @@ public sealed class CreateServiceRequestHandler(
             ScheduledAt = command.ScheduledAt.ToUniversalTime(),
             EstimatedBudget = command.EstimatedBudget,
             Currency = "PEN",
-            PaymentMethod = command.PaymentMethod,
+            PaymentMethod = "Cash",
             Status = RequestStatus.Requested,
             CreatedAt = DateTimeOffset.UtcNow
         };
@@ -172,7 +170,6 @@ public sealed class CreateServiceRequestHandler(
         parameters.Add("Latitude", latitude, DbType.Double);
         parameters.Add("Longitude", longitude, DbType.Double);
         parameters.Add("Currency", "PEN", DbType.String);
-        parameters.Add("PaymentMethod", command.PaymentMethod, DbType.String);
         parameters.Add("ScheduledAt", command.ScheduledAt.ToUniversalTime(), DbType.DateTimeOffset);
         parameters.Add("EstimatedBudget", command.EstimatedBudget, DbType.Decimal);
         parameters.Add("CreatedAt", createdAt, DbType.DateTimeOffset);
