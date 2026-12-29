@@ -31,6 +31,10 @@ public sealed class ClientRequestService
         await _api.PostAsync<object, RequestPaymentDto>($"api/requests/{requestId:D}/payment/confirm", new { }, cancellationToken)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
+    public async Task<RequestPaymentDto> UpdatePaymentMethodAsync(Guid requestId, string method, CancellationToken cancellationToken = default) =>
+        await _api.PutAsync<object, RequestPaymentDto>($"api/requests/{requestId:D}/payment-method", new { method }, cancellationToken)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
     public async Task<RequestPhotoDto> UploadPhotoAsync(
         Guid requestId,
         Stream content,
@@ -90,4 +94,10 @@ public sealed class ClientRequestService
             return null;
         }
     }
+
+    public Task UpdateReviewCommentAsync(Guid reviewId, string? comment, CancellationToken cancellationToken = default) =>
+        _api.PatchAsync<UpdateReviewCommentDto, object>($"api/reviews/{reviewId:D}", new(comment), cancellationToken);
+
+    public Task ReportReviewAsync(Guid reviewId, string? reason, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<ReportReviewDto>($"api/reviews/{reviewId:D}/report", new(reason), cancellationToken);
 }

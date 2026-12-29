@@ -23,4 +23,25 @@ public sealed class AdminService(TekniTekApiClient api)
 
     public async Task<AdminTechnicianDetailDto?> SetVerifiedAsync(Guid id, bool verified, CancellationToken ct = default) =>
         await api.PatchAsync<SetTechnicianVerifiedDto, AdminTechnicianDetailDto>($"api/admin/technicians/{id:D}/verification", new(verified), ct);
+
+    public async Task<AdminTechnicianDetailDto> GetTechnicianAsync(Guid id, CancellationToken ct = default) =>
+        await api.GetAsync<AdminTechnicianDetailDto>($"api/admin/technicians/{id:D}", ct)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
+    public async Task<AdminTechnicianDetailDto> CreateTechnicianAsync(AdminCreateTechnicianDto request, CancellationToken ct = default) =>
+        await api.PostAsync<AdminCreateTechnicianDto, AdminTechnicianDetailDto>("api/admin/technicians", request, ct)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
+    public async Task<AdminTechnicianDetailDto> UpdateTechnicianAsync(Guid id, AdminUpdateTechnicianDto request, CancellationToken ct = default) =>
+        await api.PutAsync<AdminUpdateTechnicianDto, AdminTechnicianDetailDto>($"api/admin/technicians/{id:D}", request, ct)
+        ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
+
+    public Task<AdminCategoryDto?> CreateCategoryAsync(CreateAdminCategoryDto request, CancellationToken ct = default) =>
+        api.PostAsync<CreateAdminCategoryDto, AdminCategoryDto>("api/admin/categories", request, ct);
+
+    public Task<AdminCategoryDto?> UpdateCategoryAsync(int id, UpdateAdminCategoryDto request, CancellationToken ct = default) =>
+        api.PutAsync<UpdateAdminCategoryDto, AdminCategoryDto>($"api/admin/categories/{id}", request, ct);
+
+    public Task HideCategoryAsync(int id, CancellationToken ct = default) =>
+        api.DeleteAsync($"api/admin/categories/{id}", ct);
 }

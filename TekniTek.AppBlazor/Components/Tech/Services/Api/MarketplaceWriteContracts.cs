@@ -75,3 +75,5 @@ public sealed record ReviewDto(
     short QualityScore,
     string? Comment,
     DateTimeOffset CreatedAt);
+public sealed record UpdateReviewCommentDto(string? Comment);
+public sealed record ReportReviewDto(string? Reason);

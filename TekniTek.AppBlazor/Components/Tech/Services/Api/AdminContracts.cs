@@ -21,3 +21,7 @@ public sealed record AdminAuditPageDto(IReadOnlyList<AdminAuditLogDto> Items, in
 public sealed record AdminAuditLogDto(Guid Id, Guid AdminId, string AdminName, string Action, string EntityType, string? EntityId, string? DetailsJson, DateTimeOffset CreatedAt);
 public sealed record SetTechnicianActiveDto(bool IsActive);
 public sealed record SetTechnicianVerifiedDto(bool IsVerified);
+public sealed record AdminCreateTechnicianDto(string FullName, string Email, string Password, string Phone, string Bio, int YearsExperience, double CoverageRadiusKm, IReadOnlyList<int> CategoryIds, bool IsActive, bool IsVerified);
+public sealed record AdminUpdateTechnicianDto(string FullName, string Email, string Phone, string Bio, int YearsExperience, double CoverageRadiusKm, IReadOnlyList<int> CategoryIds);
+public sealed record CreateAdminCategoryDto(string Name, string IconName, string? Slug, int DisplayOrder);
+public sealed record UpdateAdminCategoryDto(string Name, string IconName, string? Slug, int DisplayOrder, bool IsActive);

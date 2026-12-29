@@ -212,6 +212,16 @@
                 @if ((isClient || isAssigned) && _detail.AgreedPrice is not null && _detail.PaymentStatus == "Pending")
                 {
                     <section>
+                        @if (isClient)
+                        {
+                            <select class="field" @bind="_paymentMethodDraft">
+                                <option value="Cash">Efectivo</option>
+                                <option value="Yape">Yape</option>
+                                <option value="Plin">Plin</option>
+                                <option value="BankTransfer">Transferencia</option>
+                            </select>
+                            <button type="button" class="btn btn--soft btn--block" @onclick="UpdatePaymentMethodAsync" disabled="@_paymentBusy">Cambiar método</button>
+                        }
                         <button type="button" class="btn btn--soft btn--block" @onclick="ConfirmPaymentAsync" disabled="@_paymentBusy">
                             <Icon Name="check-circle" Size="16" />
                             <span>@(_paymentBusy ? "Confirmando..." : "Confirmar pago referencial")</span>
@@ -272,6 +282,16 @@
                                 {
                                     <span> @_review.Comment</span>
                                 }
+                                <div style="margin-top:8px">
+                                    <button type="button" class="btn btn--soft btn--sm" @onclick="BeginReviewEdit">Editar comentario</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" @onclick="ReportReviewAsync">Reportar</button>
+                                </div>
+                                @if (_editingReview)
+                                {
+                                    <textarea class="register-input register-textarea" @bind="_reviewComment"></textarea>
+                                    <button type="button" class="btn btn--primary btn--sm" @onclick="SaveReviewAsync" disabled="@_reviewBusy">Guardar comentario</button>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(_reviewError)) { <p class="register-error">@_reviewError</p> }
                             </div>
                         }
                         else
@@ -400,6 +420,10 @@ else
     private RequestRouteDto? _route;
     private string? _routeError;
     private bool _paymentBusy;
+    private string _paymentMethodDraft = "Cash";
+    private bool _editingReview, _reviewBusy;
+    private string _reviewComment = "";
+    private string? _reviewError;
     private Guid? _loadedRequestId;
 
     private bool IsApiMode => Auth.IsAuthenticated;
@@ -455,6 +479,20 @@ else
         }
     }
 
+    private void BeginReviewEdit() { _reviewComment = _review?.Comment ?? ""; _reviewError = null; _editingReview = true; }
+    private async Task SaveReviewAsync()
+    {
+        if (_review is null) return;
+        _reviewBusy = true; _reviewError = null;
+        try { await Requests.UpdateReviewCommentAsync(_review.ReviewId, _reviewComment); _review = _review with { Comment = _reviewComment }; _editingReview = false; }
+        catch (ApiException ex) { _reviewError = ex.Message; } finally { _reviewBusy = false; }
+    }
+    private async Task ReportReviewAsync()
+    {
+        if (_review is null) return;
+        try { await Requests.ReportReviewAsync(_review.ReviewId, "Comentario reportado por el usuario"); _reviewError = "Comentario reportado para revisión."; } catch (ApiException ex) { _reviewError = ex.Message; }
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         if (!IsApiMode)
@@ -491,6 +529,7 @@ else
         {
             var detail = await Requests.GetDetailAsync(requestId);
             _detail = detail;
+            _paymentMethodDraft = string.IsNullOrWhiteSpace(detail.PaymentMethod) ? "Cash" : detail.PaymentMethod;
             _loadedRequestId = requestId;
             _proposalSent = detail.HasSubmittedProposal;
             _review = null;
@@ -533,6 +572,15 @@ else
         {
             _isLoading = false;
         }
+    }
+
+    private async Task UpdatePaymentMethodAsync()
+    {
+        if (_detail is null || _paymentBusy) return;
+        _paymentBusy = true; _actionError = null;
+        try { var payment = await Requests.UpdatePaymentMethodAsync(_detail.RequestId, _paymentMethodDraft); _detail = _detail with { PaymentMethod = payment.Method }; Toast.Show("Método de pago actualizado."); }
+        catch (ApiException ex) { _actionError = MarketplaceReadService.DescribeError(ex, "No se pudo actualizar el método de pago."); }
+        finally { _paymentBusy = false; }
     }
 
     private Task RetryAsync() =>

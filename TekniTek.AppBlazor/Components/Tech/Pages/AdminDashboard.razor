@@ -32,7 +32,26 @@ else
             </section>
 
             <section>
-                <div class="section-head"><h2 class="section-title">Gestión de técnicos</h2></div>
+                <div class="section-head"><h2 class="section-title">Gestión de técnicos</h2><button class="btn btn--primary btn--sm" type="button" @onclick="OpenNewTechnician">Nuevo técnico</button></div>
+                @if (_technicianEditor)
+                {
+                    <div class="note">
+                        <h3>@(_editingTechnicianId is null ? "Crear técnico" : "Editar técnico")</h3>
+                        <div class="register-fields">
+                            <input class="register-input" placeholder="Nombre completo" @bind="_formName" />
+                            <input class="register-input" type="email" placeholder="Correo" @bind="_formEmail" />
+                            <input class="register-input" placeholder="Teléfono" @bind="_formPhone" />
+                            @if (_editingTechnicianId is null) { <input class="register-input" type="password" placeholder="Contraseña temporal" @bind="_formPassword" /> }
+                            <textarea class="register-input register-textarea" placeholder="Biografía" @bind="_formBio"></textarea>
+                            <input class="register-input" type="number" placeholder="Años de experiencia" @bind="_formYears" />
+                            <input class="register-input" type="number" step="0.1" placeholder="Radio de cobertura (km)" @bind="_formRadius" />
+                            <div class="chips">@foreach (var category in _categories.Where(x => x.IsActive)) { <button type="button" class="chip @(_formCategories.Contains(category.Id) ? "chip--blue" : "")" @onclick="() => ToggleFormCategory(category.Id)">@category.Name</button> }</div>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(_formError)) { <p class="register-error">@_formError</p> }
+                        <button class="btn btn--primary btn--sm" type="button" @onclick="SaveTechnicianAsync" disabled="@_saving">@(_saving ? "Guardando..." : "Guardar")</button>
+                        <button class="btn btn--ghost btn--sm" type="button" @onclick="CloseEditor">Cancelar</button>
+                    </div>
+                }
                 @if (_technicians.Count == 0)
                 {
                     <p class="empty-state">No hay técnicos registrados.</p>
@@ -48,6 +67,7 @@ else
                                 <p class="muted">@(technician.IsVerified ? "Verificado" : "Pendiente de verificación") · @(technician.IsActive ? "Activo" : "Inactivo")</p>
                             </div>
                             <div class="request-row__actions">
+                                <button class="btn btn--soft btn--sm" type="button" @onclick="() => OpenEditTechnicianAsync(technician.Id)">Editar</button>
                                 <button class="btn btn--soft btn--sm" type="button" @onclick="() => ToggleVerifiedAsync(technician)">
                                     @(technician.IsVerified ? "Quitar verificación" : "Verificar")
                                 </button>
@@ -61,11 +81,25 @@ else
             </section>
 
             <section>
-                <div class="section-head"><h2 class="section-title">Especialidades</h2></div>
+                <div class="section-head"><h2 class="section-title">Especialidades</h2><button class="btn btn--primary btn--sm" type="button" @onclick="OpenNewCategory">Nueva</button></div>
+                @if (_categoryEditor)
+                {
+                    <div class="note">
+                        <input class="register-input" placeholder="Nombre" @bind="_categoryName" />
+                        <input class="register-input" placeholder="Icono" @bind="_categoryIcon" />
+                        <input class="register-input" placeholder="Slug opcional" @bind="_categorySlug" />
+                        <input class="register-input" type="number" placeholder="Orden" @bind="_categoryOrder" />
+                        @if (_editingCategoryId is not null) { <label><input type="checkbox" @bind="_categoryActive" /> Activa</label> }
+                        @if (!string.IsNullOrWhiteSpace(_categoryError)) { <p class="register-error">@_categoryError</p> }
+                        <button class="btn btn--primary btn--sm" type="button" @onclick="SaveCategoryAsync">Guardar</button>
+                        @if (_editingCategoryId is not null && _categoryActive) { <button class="btn btn--ghost btn--sm" type="button" @onclick="HideCategoryAsync">Ocultar</button> }
+                        <button class="btn btn--ghost btn--sm" type="button" @onclick="CloseCategoryEditor">Cancelar</button>
+                    </div>
+                }
                 <div class="chips">
                     @foreach (var category in _categories)
                     {
-                        <span class="chip @(category.IsActive ? "chip--blue" : "")">@category.Name · @category.TechnicianCount</span>
+                        <button class="chip @(category.IsActive ? "chip--blue" : "")" type="button" @onclick="() => OpenEditCategory(category)">@category.Name · @category.TechnicianCount @(category.IsActive ? "" : "(oculta)")</button>
                     }
                 </div>
             </section>
@@ -95,6 +129,17 @@ else
     private IReadOnlyList<AdminTechnicianSummaryDto> _technicians = [];
     private IReadOnlyList<AdminCategoryDto> _categories = [];
     private IReadOnlyList<AdminAuditLogDto> _audit = [];
+    private bool _technicianEditor, _categoryEditor, _saving;
+    private Guid? _editingTechnicianId;
+    private int? _editingCategoryId;
+    private string _formName = "", _formEmail = "", _formPhone = "", _formPassword = "", _formBio = "";
+    private int _formYears;
+    private double _formRadius = 15;
+    private readonly HashSet<int> _formCategories = [];
+    private string _categoryName = "", _categoryIcon = "", _categorySlug = "";
+    private int _categoryOrder;
+    private bool _categoryActive = true;
+    private string? _formError, _categoryError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -143,5 +188,33 @@ else
         _technicians = (await Admin.GetTechniciansAsync()).Items;
         _report = await Admin.GetReportAsync();
         _audit = (await Admin.GetAuditAsync()).Items;
+    }
+
+    private void OpenNewTechnician() { _editingTechnicianId = null; _formName = _formEmail = _formPhone = _formPassword = _formBio = ""; _formYears = 0; _formRadius = 15; _formCategories.Clear(); _formError = null; _technicianEditor = true; }
+    private async Task OpenEditTechnicianAsync(Guid id)
+    {
+        var item = await Admin.GetTechnicianAsync(id); _editingTechnicianId = id; _formName = item.FullName; _formEmail = item.Email; _formPhone = item.Phone; _formBio = item.Bio ?? ""; _formYears = item.YearsExperience; _formRadius = (double)item.CoverageRadiusKm; _formCategories.Clear(); foreach (var c in _categories.Where(c => item.Categories.Contains(c.Name))) _formCategories.Add(c.Id); _formError = null; _technicianEditor = true;
+    }
+    private void CloseEditor() => _technicianEditor = false;
+    private void ToggleFormCategory(int id) { if (!_formCategories.Add(id)) _formCategories.Remove(id); }
+    private async Task SaveTechnicianAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_formName) || string.IsNullOrWhiteSpace(_formEmail) || _formCategories.Count == 0) { _formError = "Completa nombre, correo y al menos una especialidad."; return; }
+        _saving = true; _formError = null;
+        try { if (_editingTechnicianId is null) await Admin.CreateTechnicianAsync(new(_formName, _formEmail, _formPassword, _formPhone, _formBio, _formYears, _formRadius, _formCategories.ToArray(), true, false)); else await Admin.UpdateTechnicianAsync(_editingTechnicianId.Value, new(_formName, _formEmail, _formPhone, _formBio, _formYears, _formRadius, _formCategories.ToArray())); CloseEditor(); await ReloadAsync(); }
+        catch (ApiException ex) { _formError = ex.Message; } finally { _saving = false; }
+    }
+    private void OpenNewCategory() { _editingCategoryId = null; _categoryName = _categoryIcon = _categorySlug = ""; _categoryOrder = 0; _categoryActive = true; _categoryError = null; _categoryEditor = true; }
+    private void OpenEditCategory(AdminCategoryDto c) { _editingCategoryId = c.Id; _categoryName = c.Name; _categoryIcon = c.IconName; _categorySlug = c.Slug; _categoryOrder = c.DisplayOrder; _categoryActive = c.IsActive; _categoryError = null; _categoryEditor = true; }
+    private void CloseCategoryEditor() => _categoryEditor = false;
+    private async Task SaveCategoryAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_categoryName) || string.IsNullOrWhiteSpace(_categoryIcon)) { _categoryError = "Nombre e icono son obligatorios."; return; }
+        try { if (_editingCategoryId is null) await Admin.CreateCategoryAsync(new(_categoryName, _categoryIcon, _categorySlug, _categoryOrder)); else await Admin.UpdateCategoryAsync(_editingCategoryId.Value, new(_categoryName, _categoryIcon, _categorySlug, _categoryOrder, _categoryActive)); CloseCategoryEditor(); await ReloadAsync(); } catch (ApiException ex) { _categoryError = ex.Message; }
+    }
+    private async Task HideCategoryAsync()
+    {
+        if (_editingCategoryId is null) return;
+        try { await Admin.HideCategoryAsync(_editingCategoryId.Value); CloseCategoryEditor(); await ReloadAsync(); } catch (ApiException ex) { _categoryError = ex.Message; }
     }
 }
