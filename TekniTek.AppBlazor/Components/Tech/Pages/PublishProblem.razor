@@ -177,11 +177,7 @@
             <div>
                 <label class="label" for="publish-budget">Presupuesto (Opcional)</label>
                 <div class="money-field">
-                    <select id="publish-currency" class="field" @bind="_currency" aria-label="Moneda">
-                        <option value="PEN">S/</option>
-                        <option value="USD">$</option>
-                        <option value="EUR">€</option>
-                    </select>
+                    <span class="money-field__currency" aria-label="Moneda: soles">S/</span>
                     <input id="publish-budget" class="field" type="number" @bind="Client.Budget" />
                 </div>
                 <label class="label" for="publish-payment-method">Método de pago acordado</label>

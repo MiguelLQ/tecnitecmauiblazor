@@ -41,7 +41,7 @@
         <div class="detail__body">
             @if (_isLoading && _detail is null)
             {
-                <div class="inline-state" role="status">Cargando solicitud...</div>
+                <LoadingSkeleton Kind="detail" />
             }
             else if (!string.IsNullOrWhiteSpace(_error))
             {
@@ -252,7 +252,7 @@
                                             <span class="pill @(proposal.Status == "Accepted" ? "pill--green" : "pill--blue")">@ProposalStatusLabel(proposal.Status)</span>
                                         </div>
                                         <div class="proposal-card__head">
-                                            <span class="proposal-card__price">$@FormatMoney(proposal.OfferedPrice)</span>
+                                            <span class="proposal-card__price">S/ @FormatMoney(proposal.OfferedPrice)</span>
                                             <span class="proposal-card__meta">Llega en @ArrivalLabel(proposal.EstimatedArrivalMinutes)</span>
                                         </div>
                                         <p class="proposal-card__msg">@proposal.Message</p>
@@ -331,7 +331,7 @@ else
                 <Icon Name="arrow-left" Size="18" />
             </a>
             <span class="topbar__title">Detalle de Solicitud</span>
-            <span class="pill pill--green pill--strong">$@Request.Budget</span>
+            <span class="pill pill--green pill--strong">S/ @Request.Budget</span>
         </header>
 
         <div class="detail__body">
@@ -787,12 +787,7 @@ else
     private static string BudgetLabel(decimal? budget, string? currency) =>
         budget is { } value ? $"{CurrencySymbol(currency)}{FormatMoney(value)}" : "Sin presupuesto definido";
 
-    private static string CurrencySymbol(string? currency) => currency switch
-    {
-        "USD" => "$",
-        "EUR" => "€",
-        _ => "S/ "
-    };
+    private static string CurrencySymbol(string? currency) => "S/ ";
 
     private static string PaymentMethodLabel(string? method) => method switch
     {

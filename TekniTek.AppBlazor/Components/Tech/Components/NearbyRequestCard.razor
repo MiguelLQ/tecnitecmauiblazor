@@ -55,7 +55,7 @@
     [Parameter] public EventCallback<NearbyRequestDto> OnApply { get; set; }
 
     private string BudgetLabel => Request.EstimatedBudget is { } value
-        ? $"${value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}"
+        ? $"S/ {value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}"
         : "Sin presupuesto";
 
     private string DistanceLabel => Request.DistanceKm < 1

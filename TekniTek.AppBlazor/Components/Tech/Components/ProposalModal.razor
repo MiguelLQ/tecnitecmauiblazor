@@ -23,7 +23,7 @@
             <p class="eyebrow">@category</p>
             <p class="proposal-summary__title">@title</p>
             <p class="proposal-summary__meta">
-                Presupuesto del cliente: <strong>@(budget is { } value ? $"${value:0.##}" : "Sin presupuesto definido")</strong>
+                Presupuesto del cliente: <strong>@(budget is { } value ? $"S/ {value:0.##}" : "Sin presupuesto definido")</strong>
                 @if (!string.IsNullOrWhiteSpace(distance))
                 {
                     <span> • Distancia: <strong>@distance</strong></span>
@@ -33,7 +33,7 @@
 
         @if (isApi)
         {
-            <label class="label" for="proposal-price">Tu tarifa propuesta ($ USD)</label>
+            <label class="label" for="proposal-price">Tu tarifa propuesta (S/)</label>
             <input id="proposal-price" type="number" min="0.01" step="0.01" class="field" @bind="_apiPrice" disabled="@_busy" />
 
             <label class="label" for="proposal-message">Mensaje al cliente</label>
@@ -56,7 +56,7 @@
         }
         else
         {
-            <label class="label" for="proposal-price">Tu tarifa propuesta ($ USD)</label>
+            <label class="label" for="proposal-price">Tu tarifa propuesta (S/)</label>
             <input id="proposal-price" type="number" class="field" @bind="_price" />
 
             <label class="label" for="proposal-message">Mensaje al cliente</label>

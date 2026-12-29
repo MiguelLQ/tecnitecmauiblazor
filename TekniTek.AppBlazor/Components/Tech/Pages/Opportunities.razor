@@ -39,8 +39,8 @@
 
             <select class="filter-select" value="@_minBudget" @onchange="ChangeBudget">
                 <option value="0">Presupuesto: Todos</option>
-                <option value="40">Más de $40</option>
-                <option value="50">Más de $50</option>
+                <option value="40">Más de S/ 40</option>
+                <option value="50">Más de S/ 50</option>
             </select>
         </div>
 
@@ -146,9 +146,9 @@
 @if (_apiProposal != null)
 {
     <ProposalModal ApiRequestId="_apiProposal.RequestId"
-                   CategoryName="_apiProposal.CategoryName"
-                   RequestTitle="_apiProposal.Title"
-                   EstimatedBudget="_apiProposal.EstimatedBudget"
+                   CategoryName="@_apiProposal.CategoryName"
+                   RequestTitle="@_apiProposal.Title"
+                   EstimatedBudget="@_apiProposal.EstimatedBudget"
                    DistanceLabel="@DistanceLabel(_apiProposal.DistanceKm)"
                    OnClose="CloseApiProposal"
                    OnSubmitted="HandleProposalSubmitted" />

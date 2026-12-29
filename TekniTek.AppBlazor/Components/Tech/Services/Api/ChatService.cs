@@ -19,6 +19,7 @@ public sealed record ChatConversationDto(
     string Status,
     Guid OtherParticipantId,
     string OtherParticipantName,
+    string? OtherParticipantAvatarUrl,
     string? LastMessage,
     DateTimeOffset? LastMessageAt,
     DateTimeOffset CreatedAt);

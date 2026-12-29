@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
     const TECHNICIAN_FOLLOW_ZOOM = 18;
     const DEMO_TRIP_DURATION_MS = 45000;
     let activeMap = null;
@@ -27,7 +27,7 @@
             let script;
             let settled = false;
             const timeout = window.setTimeout(
-                () => finish(new Error("La carga de Leaflet superÃ³ el tiempo de espera.")),
+                () => finish(new Error("La carga de Leaflet superó el tiempo de espera.")),
                 15000
             );
 
@@ -228,12 +228,12 @@
         try {
             const response = await fetch(routeUrl, { signal: controller.signal });
             if (!response.ok) {
-                throw new Error(`El servicio de rutas respondiÃ³ ${response.status}.`);
+                throw new Error(`El servicio de rutas respondió ${response.status}.`);
             }
 
             const result = await response.json();
             if (result.code !== "Ok" || !result.routes?.length) {
-                throw new Error("El servicio no encontrÃ³ una ruta por calles.");
+                throw new Error("El servicio no encontró una ruta por calles.");
             }
 
             if (activeMap !== map) {
@@ -256,14 +256,14 @@
                 durationElement.textContent = `${durationMinutes} min`;
                 distanceElement.textContent = `(${Math.round(result.routes[0].distance)} m)`;
             }
-            technicianMarker.setTooltipContent(`${technicianLabel} â€¢ ${durationMinutes} min`);
+            technicianMarker.setTooltipContent(`${technicianLabel} • ${durationMinutes} min`);
             animateTechnician(map, technicianMarker, result.routes[0].geometry.coordinates);
         } catch (error) {
             if (activeMap !== map) {
                 return;
             }
 
-            console.warn("No se pudo calcular la ruta de demostraciÃ³n.", error);
+            console.warn("No se pudo calcular la ruta de demostración.", error);
             const durationElement = document.getElementById("tracking-route-duration");
             const distanceElement = document.getElementById("tracking-route-distance");
             if (durationElement && distanceElement) {
@@ -292,17 +292,17 @@
         const statusElement = document.getElementById(`${containerId}-status`);
 
         if (!container || !statusElement) {
-            throw new Error("No se encontrÃ³ el contenedor del mapa de seguimiento.");
+            throw new Error("No se encontró el contenedor del mapa de seguimiento.");
         }
 
-        setStatus(statusElement, "Cargando mapaâ€¦");
+        setStatus(statusElement, "Cargando mapa…");
 
         try {
             await loadLeaflet();
         } catch (error) {
             leafletLoadTask = null;
             console.error("No se pudo iniciar Leaflet.", error);
-            setStatus(statusElement, "No se pudo cargar el mapa. Comprueba tu conexiÃ³n a internet.");
+            setStatus(statusElement, "No se pudo cargar el mapa. Comprueba tu conexión a internet.");
             return;
         }
 
@@ -331,13 +331,13 @@
         });
 
         tiles.on("tileload", () => {
-            if (activeMap === map && statusElement.textContent === "Cargando mapaâ€¦") {
+            if (activeMap === map && statusElement.textContent === "Cargando mapa…") {
                 setStatus(statusElement, "");
             }
         });
         tiles.on("tileerror", () => {
-            if (activeMap === map && statusElement.textContent === "Cargando mapaâ€¦") {
-                setStatus(statusElement, "No se pudieron cargar las calles. Comprueba tu conexiÃ³n.");
+            if (activeMap === map && statusElement.textContent === "Cargando mapa…") {
+                setStatus(statusElement, "No se pudieron cargar las calles. Comprueba tu conexión.");
             }
         });
         tiles.addTo(map);

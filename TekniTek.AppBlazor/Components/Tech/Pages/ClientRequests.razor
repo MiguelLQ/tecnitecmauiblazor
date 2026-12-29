@@ -34,7 +34,7 @@
     {
         @if (_isLoading && _items.Count == 0)
         {
-            <div class="inline-state" role="status">Cargando tus solicitudes...</div>
+            <LoadingSkeleton Kind="list" />
         }
         else if (!string.IsNullOrWhiteSpace(_error) && _items.Count == 0)
         {

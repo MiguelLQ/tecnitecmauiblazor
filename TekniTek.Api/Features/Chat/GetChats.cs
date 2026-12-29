@@ -38,7 +38,7 @@ public sealed class GetChatsHandler(AppDbContext db, CurrentUser currentUser)
         var participantIds = conversations.Select(x => x.OtherParticipantId).Distinct();
         var participantNames = await db.Users.AsNoTracking()
             .Where(x => participantIds.Contains(x.Id))
-            .ToDictionaryAsync(x => x.Id, x => x.FullName, ct);
+            .ToDictionaryAsync(x => x.Id, x => new { x.FullName, x.AvatarUrl }, ct);
 
         return conversations
             .Select(x => new ChatConversationResponse(
@@ -46,7 +46,8 @@ public sealed class GetChatsHandler(AppDbContext db, CurrentUser currentUser)
                 x.RequestTitle,
                 x.Status,
                 x.OtherParticipantId,
-                participantNames[x.OtherParticipantId],
+                participantNames[x.OtherParticipantId].FullName,
+                participantNames[x.OtherParticipantId].AvatarUrl,
                 x.Last?.Text,
                 x.Last?.CreatedAt,
                 x.CreatedAt))

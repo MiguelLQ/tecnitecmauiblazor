@@ -1,0 +1,26 @@
+<div class="ui-skeleton ui-skeleton--@Kind" role="status" aria-label="Cargando">
+    @if (Kind == "chat-list")
+    {
+        @for (var i = 0; i < 4; i++)
+        {
+            <div class="skeleton-chat-row"><span class="skeleton-circle skeleton-shimmer"></span><span class="skeleton-chat-lines"><span class="skeleton-line skeleton-line--wide skeleton-shimmer"></span><span class="skeleton-line skeleton-line--medium skeleton-shimmer"></span></span></div>
+        }
+    }
+    else if (Kind == "chat")
+    {
+        <span class="skeleton-bubble skeleton-bubble--left skeleton-shimmer"></span>
+        <span class="skeleton-bubble skeleton-bubble--right skeleton-shimmer"></span>
+        <span class="skeleton-bubble skeleton-bubble--left skeleton-bubble--short skeleton-shimmer"></span>
+    }
+    else
+    {
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="skeleton-card"><span class="skeleton-line skeleton-line--short skeleton-shimmer"></span><span class="skeleton-line skeleton-line--wide skeleton-shimmer"></span><span class="skeleton-line skeleton-line--medium skeleton-shimmer"></span></div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Kind { get; set; } = "list";
+}

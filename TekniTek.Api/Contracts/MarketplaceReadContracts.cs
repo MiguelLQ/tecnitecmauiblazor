@@ -217,6 +217,7 @@ public sealed record ChatConversationResponse(
     RequestStatus Status,
     Guid OtherParticipantId,
     string OtherParticipantName,
+    string? OtherParticipantAvatarUrl,
     string? LastMessage,
     DateTimeOffset? LastMessageAt,
     DateTimeOffset CreatedAt);

@@ -32,3 +32,4 @@ app.Run();
 
 public partial class Program { }
 //dotnet run --project TekniTek.Api/TekniTek.Api.csproj --launch-profile http
+// & "C:\pgsql\bin\pg_ctl.exe" -D "C:\pgsql\data" -l "C:\pgsql\data\postgresql.log" start

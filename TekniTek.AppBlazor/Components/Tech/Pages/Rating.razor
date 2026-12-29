@@ -156,7 +156,7 @@ else
             <div class="rating-tech">
                 <img src="@tech.Avatar" alt="@tech.Name" />
                 <h1>¿Cómo fue tu experiencia con Ing. Marcos?</h1>
-                <p>Reparación de laptop Dell • $@Client.ActiveRequest.Budget.00</p>
+                                <p>Reparación de laptop Dell • S/ @Client.ActiveRequest.Budget.00</p>
             </div>
 
             <div class="stars-box">
@@ -242,7 +242,7 @@ else
 
     private string ApiBudgetLabel =>
         _detail?.EstimatedBudget is { } budget
-            ? $" • ${budget.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}"
+            ? $" • S/ {budget.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}"
             : string.Empty;
 
     protected override void OnInitialized()

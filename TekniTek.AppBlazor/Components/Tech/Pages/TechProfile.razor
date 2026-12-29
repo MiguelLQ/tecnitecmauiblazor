@@ -81,7 +81,7 @@
                         <input id="tech-experience" class="field" type="number" min="1" max="45" @bind="_draft.ExperienceYears" />
                     </div>
                     <div>
-                        <label class="label" for="tech-rate">Tarifa base visita ($)</label>
+                        <label class="label" for="tech-rate">Tarifa base visita (S/)</label>
                         <input id="tech-rate" class="field" type="number" min="5" max="500" @bind="_draft.HourlyRate" />
                     </div>
                 </div>
@@ -468,7 +468,7 @@
         technician.ExperienceYears = Math.Clamp(_draft.ExperienceYears, 1, 45);
         technician.Experience = $"{technician.ExperienceYears} años de exp.";
         technician.HourlyRateNum = Math.Clamp(_draft.HourlyRate, 5, 500);
-        technician.HourlyRate = $"${technician.HourlyRateNum}";
+        technician.HourlyRate = $"S/ {technician.HourlyRateNum}";
         technician.Bio = string.IsNullOrWhiteSpace(_draft.Bio) ? technician.Bio : _draft.Bio.Trim();
         technician.Specialties = [.. _draft.Specialties];
         technician.CoverageZone = string.IsNullOrWhiteSpace(_draft.CoverageZone)

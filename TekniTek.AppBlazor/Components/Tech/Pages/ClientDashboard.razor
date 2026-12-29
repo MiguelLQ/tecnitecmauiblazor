@@ -36,19 +36,9 @@
             </a>
             <div class="client-identity">
                 <h1 class="client-greeting">@DisplayName</h1>
-                <span class="client-role">Cliente</span>
                 <div class="client-location">
-                    @if (IsApiMode)
-                    {
-                        <Icon Name="user" Size="14" />
-                        <span>Cuenta cliente</span>
-                    }
-                    else
-                    {
-                        <Icon Name="map-pin" Size="14" />
-                        <span>@Client.Location</span>
-                        <Icon Name="chevron-down" Size="13" />
-                    }
+                    <Icon Name="user" Size="14" />
+                    <span>Cuenta cliente</span>
                 </div>
             </div>
             <div class="client-hero__actions">
@@ -141,50 +131,6 @@
                 <p class="empty-state">No tienes una solicitud activa. Publica un problema para recibir propuestas.</p>
             }
         </section>
-
-        @if (IsApiMode)
-        {
-            <section>
-                <div class="section-head">
-                    <h2 class="section-title">Mis Solicitudes</h2>
-                    @if (_dashboard is not null)
-                    {
-                        <a class="section-link" href="/solicitudes">Ver todas</a>
-                    }
-                </div>
-
-                @if (_isLoading && _dashboard is null)
-                {
-                    <div class="inline-state" role="status">Cargando tus solicitudes...</div>
-                }
-                else if (!string.IsNullOrWhiteSpace(_error))
-                {
-                    <div class="inline-state inline-state--error" role="alert">
-                        <span>@_error</span>
-                        <button type="button" class="inline-state__retry" @onclick="RetryDashboard">Reintentar</button>
-                    </div>
-                }
-                else if (RecentRequests.Count == 0)
-                {
-                    <p class="empty-state">Aún no has publicado solicitudes.</p>
-                }
-                else
-                {
-                    <div class="request-list">
-                        @foreach (var item in RecentRequests)
-                        {
-                            <a class="request-row" href="@($"/solicitud/{item.RequestId}")">
-                                <span class="request-row__body">
-                                    <span class="request-row__title">@item.Title</span>
-                                    <span class="request-row__meta">@item.CategoryName • @FormatDate(item.CreatedAt) • @ProposalCountLabel(item.ProposalCount)</span>
-                                </span>
-                                <span class="request-row__status">@StatusLabel(item.Status)</span>
-                            </a>
-                        }
-                    </div>
-                }
-            </section>
-        }
 
         <section>
             <div class="section-head">
@@ -298,12 +244,18 @@
                             </a>
                         }
                     </div>
+                    @if (_techniciansHasMore)
+                    {
+                        <button type="button" class="btn btn--soft btn--block" @onclick="LoadMoreTechniciansAsync" disabled="@_techniciansLoading">
+                            @(_techniciansLoading ? "Cargando..." : "Ver más técnicos")
+                        </button>
+                    }
                 }
             }
             else
             {
                 <div class="tech-list">
-                    @foreach (var tech in TechData.Technicians)
+                    @foreach (var tech in TechData.Technicians.Take(5))
                     {
                         <a class="tech-row" href="@($"/tecnico/{tech.Id}")">
                             <span class="tech-row__avatar">
@@ -335,6 +287,8 @@
     private ClientDashboardDto? _dashboard;
     private IReadOnlyList<TechnicianSummaryDto> _technicians = [];
     private bool _techniciansLoading;
+    private bool _techniciansHasMore;
+    private int _techniciansPage;
     private string? _techniciansError;
     private CancellationTokenSource? _searchDebounce;
     private int _techniciansRequestVersion;
@@ -397,13 +351,15 @@
             var search = Client.SearchQuery.Trim();
             var result = await Marketplace.GetTechniciansAsync(
                 page: 1,
-                pageSize: 6,
+                pageSize: 5,
                 search: search.Length == 0 ? null : search,
                 cancellationToken: cancellationToken);
             if (requestVersion != _techniciansRequestVersion)
                 return;
 
             _technicians = result.Items ?? [];
+            _techniciansPage = result.Page;
+            _techniciansHasMore = result.HasMore;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -426,6 +382,33 @@
         {
             if (requestVersion == _techniciansRequestVersion)
                 _techniciansLoading = false;
+        }
+    }
+
+    private async Task LoadMoreTechniciansAsync()
+    {
+        if (_techniciansLoading || !_techniciansHasMore)
+            return;
+
+        _techniciansLoading = true;
+        _techniciansError = null;
+        try
+        {
+            var result = await Marketplace.GetTechniciansAsync(
+                page: _techniciansPage + 1,
+                pageSize: 5,
+                search: string.IsNullOrWhiteSpace(Client.SearchQuery) ? null : Client.SearchQuery.Trim());
+            _technicians = _technicians.Concat(result.Items ?? []).ToList();
+            _techniciansPage = result.Page;
+            _techniciansHasMore = result.HasMore;
+        }
+        catch (ApiException ex)
+        {
+            _techniciansError = MarketplaceReadService.DescribeError(ex, "No se pudieron cargar más técnicos.");
+        }
+        finally
+        {
+            _techniciansLoading = false;
         }
     }
 
