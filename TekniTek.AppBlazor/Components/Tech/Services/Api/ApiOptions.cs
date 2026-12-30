@@ -21,11 +21,9 @@ public sealed partial class ApiOptions
     public static ApiOptions CreateDefault()
     {
 #if DEBUG
-#if ANDROID
-        var baseUrl = "http://10.0.2.2:5283";
-#else
-        var baseUrl = "http://localhost:5283";
-#endif
+        // Debug también usa la API pública para que todos los equipos puedan probar
+        // sin levantar una API local. ApiOptions.Local.cs puede sobrescribirlo.
+        var baseUrl = "https://teknitek-api.onrender.com";
         ConfigureLocal(ref baseUrl);
 #else
         // En Release la URL se inyecta al compilar/publicar con:

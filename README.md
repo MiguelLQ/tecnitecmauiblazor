@@ -87,7 +87,7 @@ baseUrl = "http://192.168.1.25:5283";
 
 Ese archivo (`TekniTek.AppBlazor/Components/Tech/Services/Api/ApiOptions.Local.cs`) está ignorado por Git; cada desarrollador crea el suyo y usa su propia IP, y no debe subirlo ni modificar `ApiOptions.cs` para cambiar de red. Si Windows solicita permiso de firewall, permite el acceso en redes privadas.
 
-Sin `ApiOptions.Local.cs`, el emulador Android usa `http://10.0.2.2:5283`; Windows usa `http://localhost:5283`.
+Sin `ApiOptions.Local.cs`, Debug usa la API pública de Render. Si necesitas trabajar contra una API local, crea ese archivo y configura la IP local.
 
 ## Ejecutar y compilar
 
