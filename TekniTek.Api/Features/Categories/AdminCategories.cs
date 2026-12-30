@@ -43,8 +43,7 @@ public sealed class AdminCategoriesHandler(
 {
     public async Task<IReadOnlyList<AdminCategoryResponse>> ListAsync(CancellationToken ct) =>
         await db.ServiceCategories.AsNoTracking()
-            .OrderBy(x => x.DisplayOrder)
-            .ThenBy(x => x.Name)
+            .OrderBy(x => x.Id)
             .Select(x => new AdminCategoryResponse(
                 x.Id, x.Name, x.IconName, x.Slug, x.DisplayOrder, x.IsActive, x.Technicians.Count))
             .ToListAsync(ct);
@@ -72,7 +71,7 @@ public sealed class AdminCategoriesHandler(
             Name = request.Name.Trim(),
             IconName = request.IconName.Trim(),
             Slug = slug,
-            DisplayOrder = request.DisplayOrder,
+            DisplayOrder = (await db.ServiceCategories.MaxAsync(x => (int?)x.DisplayOrder, ct) ?? -1) + 1,
             IsActive = true
         };
         db.ServiceCategories.Add(category);
@@ -110,7 +109,6 @@ public sealed class AdminCategoriesHandler(
         category.Name = request.Name.Trim();
         category.IconName = request.IconName.Trim();
         category.Slug = slug;
-        category.DisplayOrder = request.DisplayOrder;
         category.IsActive = request.IsActive;
         audit.Add("update", "category", category.Id.ToString(), new { category.Name, category.Slug, category.IsActive });
         try

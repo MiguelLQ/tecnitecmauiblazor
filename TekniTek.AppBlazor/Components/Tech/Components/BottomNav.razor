@@ -74,7 +74,15 @@
     private readonly CancellationTokenSource _badgeRefreshCts = new();
 
     // Pestañas según el rol
-    private List<NavItem> Items => Session.IsClient
+    private List<NavItem> Items => Auth.User is { } user && AuthService.IsAdminRole(user)
+        ? new()
+        {
+            new("/admin?tab=dashboard", "Inicio", "layout-dashboard"),
+            new("/admin?tab=categories", "Especialidades", "grid"),
+            new("/admin?tab=technicians", "Técnicos", "users"),
+            new("/admin?tab=audit", "Auditoría", "shield")
+        }
+        : Session.IsClient
         ? new()
         {
             new("/cliente", "Inicio", "home"),
@@ -98,12 +106,12 @@
            .TrimEnd('/')
            .ToLowerInvariant();
 
-    // Ocultar en bienvenida, login y registro
+    // Ocultar en bienvenida, onboarding, login y registro
     private bool MostrarBarra =>
     Path != "" &&
+    Path != "onboarding" &&
     Path != "login" &&
-    Path != "registro" &&
-    !Path.StartsWith("admin", StringComparison.Ordinal);
+    Path != "registro";
 
     // Pestaña activa
     private int ActiveIndex
@@ -125,6 +133,13 @@
 
     private bool IsActive(NavItem item)
     {
+        if (item.Href.StartsWith("/admin?tab=", StringComparison.OrdinalIgnoreCase))
+        {
+            var tab = item.Href[(item.Href.IndexOf("tab=", StringComparison.OrdinalIgnoreCase) + 4)..];
+            var currentTab = Nav.Uri.Split("?tab=", StringSplitOptions.None).LastOrDefault()?.Split('&')[0];
+            return Path == "admin" && string.Equals(currentTab ?? "dashboard", tab, StringComparison.OrdinalIgnoreCase);
+        }
+
         var target = item.Href.TrimStart('/').ToLowerInvariant();
 
         if (Path == target)

@@ -77,7 +77,7 @@ public sealed class GetRequestDetailHandler(
             request.Category.Name,
             request.Title,
             request.Description,
-            canViewPrivateDetails || isEligibleTechnician ? request.Address : null,
+            canViewPrivateDetails ? request.Address : null,
             canViewPrivateDetails ? request.Location?.Y : null,
             canViewPrivateDetails ? request.Location?.X : null,
             request.ScheduledAt,

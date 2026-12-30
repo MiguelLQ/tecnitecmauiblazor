@@ -35,9 +35,9 @@
             .ToLowerInvariant();
 
     private bool HideBottomNav =>
-        Path is "" or "login" or "registro" or "cliente/publicar" or "cliente/calificar";
+        Path is "" or "onboarding" or "login" or "registro" or "cliente/publicar" or "cliente/calificar";
 
-    private static bool IsPublicPath(string path) => path is "" or "login" or "registro";
+    private static bool IsPublicPath(string path) => path is "" or "onboarding" or "login" or "registro";
 
     private bool IsTracking =>
         Path == "cliente/seguimiento" ||

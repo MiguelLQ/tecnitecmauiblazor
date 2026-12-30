@@ -1,0 +1,62 @@
+@page "/onboarding"
+@using Microsoft.Maui.Storage
+@using TekniTek.AppBlazor.Components.Tech.Components
+@using TekniTek.AppBlazor.Components.Tech.Services.Api
+@inject NavigationManager Navigation
+@inject AuthService Auth
+
+<PageTitle>TekniTek — Conoce la app</PageTitle>
+
+<div class="onboarding-screen">
+    <header class="onboarding-header">
+        <div class="brand"><span class="brand-icon"><Icon Name="zap" Size="18" Fill="true" /></span><span>Tekni<span class="brand-blue">Tek</span></span></div>
+        @if (_current < Slides.Length - 1)
+        {
+            <button type="button" class="onboarding-skip" @onclick="FinishAsync">Omitir</button>
+        }
+    </header>
+    <main class="onboarding-content">
+        <section @key="_current" class="onboarding-slide">
+            <div class="onboarding-art"><span class="onboarding-art__halo"></span><span class="onboarding-art__icon"><Icon Name="@Slides[_current].Icon" Size="58" /></span><span class="onboarding-art__dot onboarding-art__dot--one"></span><span class="onboarding-art__dot onboarding-art__dot--two"></span></div>
+            <span class="onboarding-eyebrow">@Slides[_current].Eyebrow</span>
+            <h1>@Slides[_current].Title</h1>
+            <p>@Slides[_current].Description</p>
+        </section>
+        <div class="onboarding-progress" aria-label="Progreso del onboarding">
+            @for (var index = 0; index < Slides.Length; index++)
+            {
+                <span class="@(index == _current ? "is-active" : "")"></span>
+            }
+        </div>
+        @if (_current < Slides.Length - 1)
+        {
+            <button type="button" class="btn btn--primary onboarding-next" @onclick="Next">Continuar <Icon Name="arrow-right" Size="17" /></button>
+        }
+        else
+        {
+            <div class="onboarding-actions"><button type="button" class="btn btn--primary" @onclick="GoToLogin">Iniciar sesión <Icon Name="arrow-right" Size="17" /></button><button type="button" class="btn btn--ghost" @onclick="GoToRegister">Crear cuenta gratis</button></div>
+        }
+    </main>
+</div>
+
+@code {
+    private int _current;
+    private static readonly OnboardingSlide[] Slides =
+    [
+        new("TODO MÁS SIMPLE", "Soluciones técnicas a un clic", "Conecta con especialistas verificados para resolver tus problemas en casa, sin complicaciones.", "wrench"),
+        new("PUBLICA CON CONFIANZA", "Explica tu problema una sola vez", "Agrega una referencia de ubicación, una foto y tu presupuesto. Recibirás propuestas claras de técnicos cercanos.", "clipboard-list"),
+        new("ACOMPAÑAMIENTO REAL", "Sigue cada servicio", "Chatea con el técnico elegido, consulta el avance y califica el trabajo cuando termine.", "shield-check")
+    ];
+    protected override void OnInitialized()
+    {
+        if (Auth.IsAuthenticated)
+            Navigation.NavigateTo(Auth.HomePath, replace: true);
+        else if (Preferences.Get("teknitek_onboarding_completed", false))
+            Navigation.NavigateTo("/login", replace: true);
+    }
+    private void Next() { if (_current < Slides.Length - 1) _current++; }
+    private Task FinishAsync() { Preferences.Set("teknitek_onboarding_completed", true); GoToLogin(); return Task.CompletedTask; }
+    private void GoToLogin() { Preferences.Set("teknitek_onboarding_completed", true); Navigation.NavigateTo("/login"); }
+    private void GoToRegister() { Preferences.Set("teknitek_onboarding_completed", true); Navigation.NavigateTo("/registro"); }
+    private sealed record OnboardingSlide(string Eyebrow, string Title, string Description, string Icon);
+}

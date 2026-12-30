@@ -7,7 +7,7 @@
 
 @if (!HideNav)
 {
-    if (Mode.IsClient)
+    if (Mode.IsClient && !IsAdminPath)
     {
         <ClientBottomNav />
     }
@@ -20,7 +20,11 @@
 @code {
     private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].TrimEnd('/');
 
-    private bool HideNav => Path is "" or "login" or "registro" or "cliente/publicar" or "cliente/calificar";
+    private bool IsAdminPath => Path.StartsWith("admin", StringComparison.OrdinalIgnoreCase)
+        && Auth.User is { } user
+        && AuthService.IsAdminRole(user);
+
+    private bool HideNav => Path is "" or "onboarding" or "login" or "registro" or "cliente/publicar" or "cliente/calificar";
 
     protected override void OnInitialized()
     {
@@ -61,7 +65,7 @@
             Mode.SetClient(false);
             Session.SetRole(false);
         }
-        else if (Path is "" or "login" or "registro")
+        else if (Path is "" or "onboarding" or "login" or "registro")
         {
             Mode.SetClient(false);
             Session.SetRole(false);

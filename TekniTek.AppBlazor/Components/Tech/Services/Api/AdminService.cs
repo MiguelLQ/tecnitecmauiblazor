@@ -6,16 +6,24 @@ public sealed class AdminService(TekniTekApiClient api)
         await api.GetAsync<TechnicianAdminReportDto>("api/admin/reports/technicians", ct)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
-    public async Task<AdminTechnicianListDto> GetTechniciansAsync(int page = 1, CancellationToken ct = default) =>
-        await api.GetAsync<AdminTechnicianListDto>($"api/admin/technicians?page={page}&pageSize=50", ct)
+    public async Task<AdminTechnicianListDto> GetTechniciansAsync(
+        int page = 1,
+        int pageSize = 100,
+        bool? active = null,
+        bool topRated = false,
+        CancellationToken ct = default) =>
+        await api.GetAsync<AdminTechnicianListDto>(
+            $"api/admin/technicians?page={page}&pageSize={pageSize}"
+            + (active is bool value ? $"&active={value.ToString().ToLowerInvariant()}" : "")
+            + (topRated ? "&topRated=true" : ""), ct)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<IReadOnlyList<AdminCategoryDto>> GetCategoriesAsync(CancellationToken ct = default) =>
         await api.GetAsync<IReadOnlyList<AdminCategoryDto>>("api/admin/categories", ct)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
-    public async Task<AdminAuditPageDto> GetAuditAsync(CancellationToken ct = default) =>
-        await api.GetAsync<AdminAuditPageDto>("api/admin/audit-logs?page=1&pageSize=20", ct)
+    public async Task<AdminAuditPageDto> GetAuditAsync(string period = "day", CancellationToken ct = default) =>
+        await api.GetAsync<AdminAuditPageDto>($"api/admin/audit-logs?page=1&pageSize=20&period={Uri.EscapeDataString(period)}", ct)
         ?? throw new ApiException(0, "invalid_response", "El servidor devolvió una respuesta vacía.");
 
     public async Task<AdminTechnicianDetailDto?> SetActiveAsync(Guid id, bool active, CancellationToken ct = default) =>

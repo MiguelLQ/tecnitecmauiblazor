@@ -13,7 +13,8 @@ public sealed record AdminTechniciansQuery(
     string? Search = null,
     bool? Active = null,
     bool? Verified = null,
-    bool? Available = null);
+    bool? Available = null,
+    bool TopRated = false);
 
 public sealed class AdminTechnicianHandler(AppDbContext db, AdminAuditService audit, AuthTokenService? authTokens = null)
 {
@@ -49,14 +50,27 @@ public sealed class AdminTechnicianHandler(AppDbContext db, AdminAuditService au
             }
         }
 
+        if (query.TopRated)
+        {
+            technicians = technicians
+                .OrderByDescending(x => x.AverageRating)
+                .ThenByDescending(x => x.CompletedJobsCount)
+                .ThenBy(x => x.User.FullName);
+        }
+        else
+        {
+            technicians = technicians
+                .OrderByDescending(x => x.User.CreatedAt)
+                .ThenBy(x => x.User.FullName);
+        }
+
         var rows = await technicians
-            .OrderByDescending(x => x.User.CreatedAt)
-            .ThenBy(x => x.User.FullName)
             .Skip((page - 1) * pageSize)
             .Take(pageSize + 1)
             .Select(x => new AdminTechnicianSummary(
                 x.UserId,
                 x.User.FullName,
+                x.User.AvatarUrl,
                 x.User.Email,
                 x.User.Phone,
                 x.User.IsActive,

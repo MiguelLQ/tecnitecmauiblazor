@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Contracts;
 using TekniTek.Api.Domain.Entities;
 using TekniTek.Api.Domain.Enums;
+using TekniTek.Api.Features.Notifications;
 using TekniTek.Api.Features.Proposals;
 using TekniTek.Api.Features.Reviews;
 using TekniTek.Api.Features.Tracking;
@@ -35,7 +36,11 @@ public sealed class ConditionalTransitionTests
         db.Proposals.AddRange(proposalA, proposalB);
         await db.SaveChangesAsync();
 
-        var handler = new AcceptProposalHandler(db, TestSupport.User(client.Id, "Client"), new FakeNotifier());
+        var handler = new AcceptProposalHandler(
+            db,
+            TestSupport.User(client.Id, "Client"),
+            new FakeNotifier(),
+            new NotificationService(db));
         var result = await handler.HandleAsync(request.Id, proposalA.Id, CancellationToken.None);
         var second = await handler.HandleAsync(request.Id, proposalB.Id, CancellationToken.None);
 

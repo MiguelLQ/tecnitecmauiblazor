@@ -9,6 +9,7 @@ public sealed record AdminTechnicianListResponse(
 public sealed record AdminTechnicianSummary(
     Guid Id,
     string FullName,
+    string? AvatarUrl,
     string Email,
     string Phone,
     bool IsActive,

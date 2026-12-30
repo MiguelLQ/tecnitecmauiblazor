@@ -2,7 +2,7 @@ namespace TekniTek.AppBlazor.Components.Tech.Services.Api;
 
 public sealed record AdminTechnicianListDto(IReadOnlyList<AdminTechnicianSummaryDto> Items, int Page, int PageSize, bool HasMore);
 public sealed record AdminTechnicianSummaryDto(
-    Guid Id, string FullName, string Email, string Phone, bool IsActive, bool IsVerified,
+    Guid Id, string FullName, string? AvatarUrl, string Email, string Phone, bool IsActive, bool IsVerified,
     bool IsAvailable, int YearsExperience, decimal AverageRating, int CompletedJobsCount,
     DateTimeOffset CreatedAt, IReadOnlyList<string> Categories);
 public sealed record AdminTechnicianDetailDto(

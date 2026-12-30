@@ -24,7 +24,12 @@ public sealed class AdminAuditService(AppDbContext db, CurrentUser currentUser)
     }
 }
 
-public sealed record AdminAuditQuery(int Page = 1, int PageSize = 50, string? Action = null, string? EntityId = null);
+public sealed record AdminAuditQuery(
+    int Page = 1,
+    int PageSize = 50,
+    string? Action = null,
+    string? EntityId = null,
+    string? Period = null);
 
 public sealed class AdminAuditHandler(AppDbContext db)
 {
@@ -37,6 +42,19 @@ public sealed class AdminAuditHandler(AppDbContext db)
             logs = logs.Where(x => x.Action == query.Action.Trim());
         if (query.EntityId is { } entityId)
             logs = logs.Where(x => x.EntityId == entityId);
+        if (!string.IsNullOrWhiteSpace(query.Period))
+        {
+            var now = DateTimeOffset.UtcNow;
+            var start = query.Period.Trim().ToLowerInvariant() switch
+            {
+                "day" => new DateTimeOffset(now.Year, now.Month, now.Day, 0, 0, 0, TimeSpan.Zero),
+                "week" => new DateTimeOffset(now.Date.AddDays(-((int)now.DayOfWeek + 6) % 7), TimeSpan.Zero),
+                "month" => new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero),
+                _ => (DateTimeOffset?)null
+            };
+            if (start is { } from)
+                logs = logs.Where(x => x.CreatedAt >= from);
+        }
 
         var rows = await logs
             .OrderByDescending(x => x.CreatedAt)
