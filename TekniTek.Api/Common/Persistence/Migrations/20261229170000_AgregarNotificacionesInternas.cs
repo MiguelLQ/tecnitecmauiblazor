@@ -1,9 +1,13 @@
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using TekniTek.Api.Common.Persistence;
 
 #nullable disable
 
 namespace TekniTek.Api.Common.Persistence.Migrations;
 
+[DbContext(typeof(AppDbContext))]
+[Migration("20261229170000_AgregarNotificacionesInternas")]
 public partial class AgregarNotificacionesInternas : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

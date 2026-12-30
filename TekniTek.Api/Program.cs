@@ -17,6 +17,10 @@ builder.Logging.AddDebug();
 // Configuración local por desarrollador: ignorada por git y aplicada por encima
 // de appsettings.json/appsettings.{Environment}.json.
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+// Los secretos del desarrollador deben prevalecer sobre los valores locales de ejemplo
+// (incluida la conexión a Neon). En Render se usan variables de entorno.
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddUserSecrets<Program>(optional: true);
 
 builder.Services.AddOpenApi();
 builder.Services.AddTekniTekServices(builder.Configuration);

@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229160000_EliminarIndicesRedundantes";
+    public override string LastMigrationId => "20261230220546_SincronizarSnapshotNotificaciones";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -177,6 +177,71 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("idx_mensajes_chat_solicitud");
 
                 b.ToTable("mensajes_chat");
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.Notification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("uuid_generate_v4()");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fecha_creacion")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("descripcion");
+
+                b.Property<string>("Icon")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("icono");
+
+                b.Property<bool>("IsRead")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("leida");
+
+                b.Property<string>("TargetRoute")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)")
+                    .HasColumnName("ruta_destino");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("titulo");
+
+                b.Property<string>("Tone")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("tono");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("usuario_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "CreatedAt")
+                    .HasDatabaseName("idx_notificaciones_usuario_fecha");
+
+                b.HasIndex("UserId", "IsRead", "CreatedAt")
+                    .HasDatabaseName("idx_notificaciones_usuario_leida_fecha");
+
+                b.ToTable("notificaciones");
             });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.Proposal", b =>
@@ -983,6 +1048,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Request");
 
                 b.Navigation("Sender");
+            });
+
+        modelBuilder.Entity("TekniTek.Api.Domain.Entities.Notification", b =>
+            {
+                b.HasOne("TekniTek.Api.Domain.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("TekniTek.Api.Domain.Entities.Proposal", b =>

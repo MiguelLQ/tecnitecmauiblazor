@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: teknitek-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/ready
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Staging
+      - key: ConnectionStrings__TekniTek
+        sync: false
+      - key: Jwt__SigningKey
+        sync: false

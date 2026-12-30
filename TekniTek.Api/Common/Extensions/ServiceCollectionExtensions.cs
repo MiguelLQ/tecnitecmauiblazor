@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions
             ?? Environment.GetEnvironmentVariable("TEKNITEK_DB");
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("Configure ConnectionStrings:TekniTek or the TEKNITEK_DB environment variable.");
+        connectionString = NormalizePostgresConnectionString(connectionString);
 
         var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
         dataSourceBuilder.UseNetTopologySuite();
@@ -201,5 +202,41 @@ public static class ServiceCollectionExtensions
         services.AddUpdateServiceStatusFeatures();
         services.AddConfirmServiceCompletionFeatures();
         return services;
+    }
+
+    private static string NormalizePostgresConnectionString(string value)
+    {
+        if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri)
+            || uri.Scheme is not ("postgresql" or "postgres"))
+            return value;
+
+        var credentials = uri.UserInfo.Split(':', 2);
+        if (credentials.Length != 2 || string.IsNullOrWhiteSpace(uri.Host))
+            throw new InvalidOperationException("The PostgreSQL URI must include username and password.");
+
+        var sslMode = SslMode.Require;
+        var channelBinding = ChannelBinding.Require;
+        foreach (var item in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = item.Split('=', 2);
+            var key = Uri.UnescapeDataString(pair[0]).ToLowerInvariant();
+            var rawValue = pair.Length == 2 ? Uri.UnescapeDataString(pair[1]) : string.Empty;
+            if (key == "sslmode" && Enum.TryParse<SslMode>(rawValue, true, out var parsedSslMode))
+                sslMode = parsedSslMode;
+            else if (key == "channel_binding" && Enum.TryParse<ChannelBinding>(rawValue, true, out var parsedChannelBinding))
+                channelBinding = parsedChannelBinding;
+        }
+
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.IsDefaultPort ? 5432 : uri.Port,
+            Database = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/')),
+            Username = Uri.UnescapeDataString(credentials[0]),
+            Password = Uri.UnescapeDataString(credentials[1]),
+            SslMode = sslMode,
+            ChannelBinding = channelBinding
+        };
+        return builder.ConnectionString;
     }
 }

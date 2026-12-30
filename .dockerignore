@@ -1,0 +1,6 @@
+.git
+.vs
+**/bin
+**/obj
+**/appsettings.Local.json
+.render-publish

@@ -1,0 +1,4 @@
+interface:
+  display_name: "TekniTek Deploy"
+  short_description: "Despliegue seguro con Neon y Render"
+  default_prompt: "Usa $teknitek-deploy para inspeccionar y preparar un despliegue seguro de TekniTek con Neon PostgreSQL y Render."
