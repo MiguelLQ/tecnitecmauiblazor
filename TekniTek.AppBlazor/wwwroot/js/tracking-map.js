@@ -380,6 +380,70 @@
         void addRoute(map, technician, client, statusElement, technicianMarker, options.technicianLabel);
     };
 
+    window.tecniGo.initPublishLocationMap = async function (containerId, latitude, longitude) {
+        const container = document.getElementById(containerId);
+        const statusElement = document.getElementById("publish-location-map-status");
+        if (!container || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+            return;
+        }
+
+        try {
+            await loadLeaflet();
+            if (activeMap) {
+                stopRouteAnimation();
+                stopMapResizeObserver();
+                activeMap.remove();
+                activeMap = null;
+                activeMapContainerId = null;
+            }
+
+            const map = L.map(container, {
+                zoomControl: true,
+                attributionControl: true,
+                preferCanvas: true
+            }).setView([latitude, longitude], 16);
+            activeMap = map;
+            activeMapContainerId = containerId;
+
+            const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                detectRetina: true,
+                maxZoom: 19,
+                updateWhenIdle: true
+            }).addTo(map);
+
+            L.marker([latitude, longitude], { icon: createMarkerIcon("home") })
+                .bindTooltip("Ubicación del domicilio", {
+                    className: "tracking-map-label",
+                    direction: "top",
+                    offset: [0, -12],
+                    permanent: true
+                })
+                .addTo(map);
+
+            tiles.on("tileload", () => {
+                if (activeMap === map && statusElement) {
+                    statusElement.hidden = true;
+                }
+            });
+            tiles.on("tileerror", () => {
+                if (activeMap === map && statusElement) {
+                    setStatus(statusElement, "No se pudieron cargar las calles. Comprueba tu conexión.");
+                }
+            });
+            window.setTimeout(() => {
+                if (activeMap === map && statusElement && statusElement.textContent === "Cargando mapa…") {
+                    statusElement.hidden = true;
+                }
+            }, 2500);
+        } catch (error) {
+            console.error("No se pudo iniciar el mapa de publicación.", error);
+            if (statusElement) {
+                setStatus(statusElement, "No se pudo cargar el mapa. Comprueba tu conexión.");
+            }
+        }
+    };
+
     window.tecniGo.disposeTrackingMap = function (containerId) {
         if (activeMap && activeMapContainerId === containerId) {
             stopRouteAnimation();

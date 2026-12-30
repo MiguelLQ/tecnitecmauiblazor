@@ -35,6 +35,7 @@ public sealed class GetMyRequestsHandler(
 
         var rows = await db.ServiceRequests.AsNoTracking()
             .Where(x => x.ClientId == currentUser.Id
+                && x.Status != RequestStatus.Cancelled
                 && !(x.Status == RequestStatus.Completed
                     && db.Reviews.Any(review =>
                         review.RequestId == x.Id && review.ClientId == currentUser.Id)))

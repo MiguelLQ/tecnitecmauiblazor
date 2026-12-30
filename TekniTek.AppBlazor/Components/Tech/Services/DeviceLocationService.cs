@@ -8,6 +8,12 @@ public sealed record DeviceLocationResult(bool Success, double Latitude, double 
 /// </summary>
 public sealed class DeviceLocationService
 {
+    public void OpenLocationSettings()
+    {
+        try { Microsoft.Maui.ApplicationModel.AppInfo.ShowSettingsUI(); }
+        catch { /* Algunas plataformas no exponen la pantalla de ajustes. */ }
+    }
+
     public async Task<DeviceLocationResult> GetCurrentLocationAsync(
         string deniedMessage = "Necesitamos permiso de ubicación para buscar servicios cercanos.",
         bool openSettingsIfDenied = false)

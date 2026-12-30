@@ -127,7 +127,7 @@
                     {
                         <div class="info-line">
                             <Icon Name="map-pin" Size="16" Class="text-blue" />
-                            <span><strong>Dirección:</strong> @_detail.Address</span>
+                            <span><strong>@(isTechnician && !isAssigned ? "Ubicación referencial" : "Dirección"):</strong> @_detail.Address</span>
                         </div>
                     }
                     <div class="info-line">
@@ -140,10 +140,16 @@
                     </div>
                 </div>
 
-                @if (isTechnician && _detail.Address is null && _detail.Status == "Requested")
+                @if (isTechnician && !isAssigned && !string.IsNullOrWhiteSpace(_detail.Address) && _detail.Status == "Requested")
                 {
                     <div class="note">
-                        La dirección exacta y el contacto del cliente se comparten cuando el cliente acepta tu propuesta.
+                        Esta ubicación es referencial. Úsala para calcular tu movilidad y propuesta; la ubicación GPS exacta se comparte después de la asignación.
+                    </div>
+                }
+                else if (isTechnician && _detail.Address is null && _detail.Status == "Requested")
+                {
+                    <div class="note">
+                        El cliente no registró una ubicación referencial. La ubicación GPS y el contacto se comparten cuando el cliente acepta tu propuesta.
                     </div>
                 }
 
@@ -234,9 +240,9 @@
                                         @if (_detail.Status == "Requested" && proposal.Status == "Pending")
                                         {
                                             <button type="button" class="btn btn--success btn--sm"
-                                                    disabled="@_actionBusy"
+                                                    disabled="@(_actionBusy || proposal.TechnicianBusy)"
                                                     @onclick="() => AcceptProposalAsync(proposal)">
-                                                @(_actionBusy ? "Procesando..." : "Aceptar propuesta")
+                                                @(proposal.TechnicianBusy ? "Técnico ocupado" : (_actionBusy ? "Procesando..." : "Aceptar propuesta"))
                                             </button>
                                         }
                                     </article>
@@ -554,6 +560,7 @@ else
             {
                 "request_not_found" or "proposal_not_found" => "La propuesta o la solicitud ya no está disponible.",
                 "forbidden" => "No tienes permiso para aceptar esta propuesta.",
+                "technician_busy" => "Este técnico ya tiene otro servicio activo. Elige otra propuesta.",
                 "request_already_assigned" => "La solicitud ya no está abierta o fue asignada a otro técnico.",
                 "proposal_not_pending" => "Esta propuesta ya no está pendiente.",
                 _ => MarketplaceReadService.DescribeError(ex, "No se pudo aceptar la propuesta.")

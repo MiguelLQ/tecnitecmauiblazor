@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TekniTek.Api.Common.Persistence;
 using TekniTek.Api.Common.Security;
 using TekniTek.Api.Contracts;
+using TekniTek.Api.Domain.Enums;
 
 namespace TekniTek.Api.Features.Proposals;
 
@@ -9,7 +10,7 @@ public sealed class GetProposalHandler(AppDbContext db, CurrentUser currentUser)
 {
     public async Task<ProposalDetailResponse?> HandleAsync(Guid requestId, Guid proposalId, CancellationToken ct)
     {
-        return await db.Proposals.AsNoTracking()
+        var proposal = await db.Proposals.AsNoTracking()
             .Where(x => x.Id == proposalId
                 && x.RequestId == requestId
                 && (x.Request.ClientId == currentUser.Id || x.TechnicianId == currentUser.Id))
@@ -23,6 +24,15 @@ public sealed class GetProposalHandler(AppDbContext db, CurrentUser currentUser)
                 x.Status,
                 x.CreatedAt))
             .SingleOrDefaultAsync(ct);
+        if (proposal is null)
+            return proposal;
+
+        var busy = await db.ServiceRequests.AsNoTracking().AnyAsync(x =>
+            x.AssignedTechnicianId == proposal.TechnicianId &&
+            (x.Status == RequestStatus.Accepted
+                || x.Status == RequestStatus.OnTheWay
+                || x.Status == RequestStatus.InProgress), ct);
+        return busy ? proposal with { TechnicianBusy = true } : proposal;
     }
 }
 

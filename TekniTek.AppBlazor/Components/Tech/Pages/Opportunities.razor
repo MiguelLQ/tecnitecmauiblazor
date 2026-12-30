@@ -80,6 +80,21 @@
                     </div>
                 }
             }
+            else if (_locationPermissionError)
+            {
+                <div class="location-permission-state" role="alert">
+                    <div class="location-permission-state__art" aria-hidden="true">
+                        <span class="location-permission-state__ring"></span>
+                        <span class="location-permission-state__pin"><Icon Name="navigation" Size="24" /></span>
+                    </div>
+                    <strong>Activa tu ubicación</strong>
+                    <p>Necesitamos tu ubicación para encontrar solicitudes cercanas. Permite el acceso o actívalo desde los ajustes de la app.</p>
+                    <div class="location-permission-state__actions">
+                        <button type="button" class="btn btn--primary btn--sm" @onclick="RetryAsync">Reintentar</button>
+                        <button type="button" class="btn btn--soft btn--sm" @onclick="OpenLocationSettings">Abrir ajustes</button>
+                    </div>
+                </div>
+            }
             else if (!string.IsNullOrWhiteSpace(_error))
             {
                 <div class="inline-state inline-state--error" role="alert">
@@ -186,6 +201,7 @@
     private double _latitude;
     private double _longitude;
     private bool _hasLocation;
+    private bool _locationPermissionError;
 
     private IEnumerable<ServiceRequest> Filtered => Session.Requests.Where(request =>
         (_category == "Todas" || request.Category == _category) &&
@@ -197,22 +213,25 @@
         request.DistanceKm <= _maxDistance &&
         (request.EstimatedBudget ?? 0m) >= _minBudget);
 
-    private async Task LoadNearbyAsync()
+    private async Task LoadNearbyAsync(bool openLocationSettingsIfDenied = false)
     {
         _isLoading = true;
         _error = null;
         _canRetry = false;
+        _locationPermissionError = false;
 
         try
         {
             if (!_hasLocation)
             {
-                var location = await DeviceLocation.GetCurrentLocationAsync();
+                var location = await DeviceLocation.GetCurrentLocationAsync(
+                    "Necesitamos tu ubicación para encontrar solicitudes cercanas.", openLocationSettingsIfDenied);
                 if (!location.Success)
                 {
                     _nearby = [];
                     _error = location.Error ?? "No se pudo obtener tu ubicación.";
                     _canRetry = true;
+                    _locationPermissionError = true;
                     return;
                 }
 
@@ -248,7 +267,9 @@
         }
     }
 
-    private Task RetryAsync() => LoadNearbyAsync();
+    private Task RetryAsync() => LoadNearbyAsync(openLocationSettingsIfDenied: true);
+
+    private void OpenLocationSettings() => DeviceLocation.OpenLocationSettings();
 
     private void OpenProposal(ServiceRequest request) => _proposal = request;
 

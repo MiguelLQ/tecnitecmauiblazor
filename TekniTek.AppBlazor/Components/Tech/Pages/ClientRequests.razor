@@ -166,7 +166,8 @@
             if (reset)
                 _items.Clear();
             _items.AddRange(result.Items.Where(item =>
-                !(item.Status == "Completed" && item.HasReview)));
+                item.Status != "Cancelled"
+                && !(item.Status == "Completed" && item.HasReview)));
             _hasMore = result.HasMore;
             if (result.HasMore)
                 _page++;

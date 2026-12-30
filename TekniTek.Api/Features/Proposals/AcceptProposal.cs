@@ -41,6 +41,21 @@ public sealed class AcceptProposalHandler(AppDbContext db, CurrentUser currentUs
 
                 technicianId = proposal.TechnicianId;
 
+                // Serializa las aceptaciones del mismo técnico. El usuario siempre existe
+                // por la FK de la propuesta y el bloqueo evita dos asignaciones paralelas.
+                if (db.Database.IsNpgsql())
+                    await db.Database.ExecuteSqlInterpolatedAsync(
+                        $"SELECT 1 FROM usuarios WHERE id = {technicianId} FOR UPDATE", ct);
+
+                var technicianBusy = await db.ServiceRequests.AsNoTracking().AnyAsync(x =>
+                    x.AssignedTechnicianId == technicianId &&
+                    (x.Status == RequestStatus.Accepted ||
+                     x.Status == RequestStatus.OnTheWay ||
+                     x.Status == RequestStatus.InProgress), ct);
+                if (technicianBusy)
+                    return Result<AcceptProposalResponse>.Failure(
+                        "technician_busy", "The technician already has an active service.");
+
                 // Actualización condicional como única barrera atómica: solo una aceptación
                 // puede pasar de Solicitud abierta a asignada aunque compitan en paralelo.
                 var accepted = await db.ServiceRequests

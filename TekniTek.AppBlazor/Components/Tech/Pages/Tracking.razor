@@ -38,8 +38,16 @@ else
         }
         else if (_items.Count == 0)
         {
-            <p class="empty-state">Aún no tienes trabajos aceptados. Cuando un cliente acepte tu propuesta aparecerá aquí para seguir el servicio en el mapa.</p>
-            <a class="btn btn--primary btn--block" href="/oportunidades">
+            <div class="empty-visual empty-visual--jobs" role="status">
+                <div class="empty-visual__art" aria-hidden="true">
+                    <span class="empty-visual__orb"></span>
+                    <span class="empty-visual__icon"><Icon Name="briefcase" Size="25" /></span>
+                    <span class="empty-visual__spark"><Icon Name="navigation" Size="14" /></span>
+                </div>
+                <strong>Aún no tienes trabajos</strong>
+                <p>Cuando un cliente acepte tu propuesta, el servicio aparecerá aquí para que puedas darle seguimiento.</p>
+            </div>
+            <a class="btn btn--primary client-empty-action jobs-empty-action" href="/oportunidades">
                 <Icon Name="search" Size="16" />
                 <span>Ver oportunidades</span>
             </a>

@@ -31,6 +31,7 @@ public sealed class GetClientDashboardHandler(AppDbContext db, CurrentUser curre
                 x.Id, x.Title, x.Category.Name, x.Status, x.CreatedAt, x.Proposals.Count))
             .FirstOrDefaultAsync(ct);
         var requests = await ownedRequests
+            .Where(x => x.Status != RequestStatus.Cancelled)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => new RequestSummaryResponse(
                 x.Id,

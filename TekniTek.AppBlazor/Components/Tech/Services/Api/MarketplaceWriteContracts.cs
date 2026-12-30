@@ -25,7 +25,8 @@ public sealed record ProposalDetailDto(
     string Message,
     int EstimatedArrivalMinutes,
     string Status,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool TechnicianBusy = false);
 
 public sealed record RequestDetailDto(
     Guid RequestId,

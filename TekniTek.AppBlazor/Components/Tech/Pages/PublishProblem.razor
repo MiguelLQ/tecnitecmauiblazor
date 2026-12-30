@@ -7,6 +7,7 @@
 @inject ClientRequestService Requests
 @inject DeviceLocationService DeviceLocation
 @inject ToastService Toast
+@inject IJSRuntime JS
 
 <PageTitle>TecniGo — Publicar un problema</PageTitle>
 
@@ -133,34 +134,10 @@
                         <p>Ayuda a los técnicos a encontrarte con mayor precisión.</p>
                     </div>
                 </div>
-                <div class="map-preview">
-                <svg viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true">
-                    <rect width="360" height="120" fill="#E2E8F0" />
-                    <path d="M0 35 H360 M0 85 H360 M90 0 V120 M240 0 V120" stroke="#FFFFFF" stroke-width="10" />
-                    <path d="M30 0 L180 120" stroke="#CBD5E1" stroke-width="6" />
-                    <rect x="105" y="45" width="120" height="30" rx="6" fill="#DBEAFE" />
-                </svg>
-                <span class="gps-pill">
-                    @if (IsApiMode)
-                    {
-                        @if (_locationLoading)
-                        {
-                            <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Obteniendo tu ubicación...</span>
-                        }
-                        else if (_hasLocation)
-                        {
-                            <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación actual: @_latitude.ToString("F5", System.Globalization.CultureInfo.InvariantCulture), @_longitude.ToString("F5", System.Globalization.CultureInfo.InvariantCulture)</span>
-                        }
-                        else
-                        {
-                            <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación no disponible</span>
-                        }
-                    }
-                    else
-                    {
-                        <span><Icon Name="map-pin" Size="14" Class="text-blue" /> Ubicación exacta fijada</span>
-                    }
-                </span>
+                <div id="publish-location-map" class="map-preview" role="application" aria-label="Mapa de tu ubicación">
+                    <p id="publish-location-map-status" class="tracking-map__status" role="status" aria-live="polite">
+                        @(_locationLoading ? "Obteniendo tu ubicación…" : _hasLocation ? "Cargando mapa…" : "Activa la ubicación para mostrar el mapa.")
+                    </p>
                 </div>
                 <div class="publish-location-card__manual">
                     <span class="publish-location-card__manual-icon"><Icon Name="edit-3" Size="15" /></span>
@@ -250,6 +227,7 @@
     private bool _hasLocation;
     private double _latitude;
     private double _longitude;
+    private string? _mapLocationKey;
     private bool _disposed;
     private readonly List<PickedPhoto> _pickedPhotos = [];
     private string _publishedCategory = string.Empty;
@@ -278,6 +256,25 @@
         var categoriesTask = Categories.EnsureLoadedAsync();
         await categoriesTask;
         EnsureSelection();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && IsApiMode)
+        {
+            await LoadCurrentLocationAsync();
+            return;
+        }
+
+        if (!_hasLocation || _disposed)
+            return;
+
+        var locationKey = $"{_latitude:F6}:{_longitude:F6}";
+        if (locationKey == _mapLocationKey)
+            return;
+
+        _mapLocationKey = locationKey;
+        await JS.InvokeVoidAsync("tecniGo.initPublishLocationMap", "publish-location-map", _latitude, _longitude);
     }
 
     private async Task LoadCurrentLocationAsync()

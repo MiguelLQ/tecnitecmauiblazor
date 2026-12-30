@@ -38,8 +38,8 @@ public sealed class GetRequestDetailHandler(
             return null;
 
         var canViewPrivateDetails = isClient || isAssignedTechnician;
-        // Las fotos forman parte de la descripción del problema: el técnico elegible
-        // debe verlas antes de postular, aunque la dirección/coordenadas sigan privadas.
+        // El técnico elegible puede valorar la movilidad con la dirección manual
+        // referencial, pero las coordenadas GPS siguen privadas hasta la asignación.
         var canViewPhotos = canViewPrivateDetails || isEligibleTechnician;
         var photoItems = canViewPhotos
             ? request.Photos
@@ -47,6 +47,17 @@ public sealed class GetRequestDetailHandler(
                     photo.Id,
                     storage.GetPublicUrl(photo.ImageUrl) ?? $"/api/requests/{request.Id}/photos/{photo.Id}"))
                 .ToArray()
+            : [];
+        var busyTechnicianIds = isClient
+            ? await db.ServiceRequests.AsNoTracking()
+                .Where(x => x.AssignedTechnicianId != null
+                    && (x.Status == RequestStatus.Accepted
+                        || x.Status == RequestStatus.OnTheWay
+                        || x.Status == RequestStatus.InProgress)
+                    && request.Proposals.Select(proposal => proposal.TechnicianId)
+                        .Contains(x.AssignedTechnicianId!.Value))
+                .Select(x => x.AssignedTechnicianId!.Value)
+                .ToHashSetAsync(ct)
             : [];
         var proposals = isClient
             ? request.Proposals.Select(x => new ProposalDetailResponse(
@@ -57,7 +68,8 @@ public sealed class GetRequestDetailHandler(
                 x.Message,
                 x.EstimatedArrivalMinutes,
                 x.Status,
-                x.CreatedAt)).ToArray()
+                x.CreatedAt,
+                busyTechnicianIds.Contains(x.TechnicianId))).ToArray()
             : [];
         return new RequestDetailResponse(
             request.Id,
@@ -65,7 +77,7 @@ public sealed class GetRequestDetailHandler(
             request.Category.Name,
             request.Title,
             request.Description,
-            canViewPrivateDetails ? request.Address : null,
+            canViewPrivateDetails || isEligibleTechnician ? request.Address : null,
             canViewPrivateDetails ? request.Location?.Y : null,
             canViewPrivateDetails ? request.Location?.X : null,
             request.ScheduledAt,

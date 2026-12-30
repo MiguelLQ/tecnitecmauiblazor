@@ -20,6 +20,13 @@
     <header class="dash-hero">
         <div class="dash-hero__top">
             <div class="dash-hero__id">
+                <div class="dash-hero__identity">
+                    <h1 class="dash-hero__name">Hola, @ProfileGreetingName <Icon Name="hand" Size="18" /></h1>
+                    <span class="dash-hero__role"><Icon Name="briefcase" Size="13" /> Cuenta técnico</span>
+                </div>
+            </div>
+            <div class="dash-hero__actions">
+                <NotificationBell Dark="true" IsClient="false" />
                 <a class="dash-hero__profile-link" href="@profileHref" aria-label="Ver mi perfil profesional">
                     @if (!string.IsNullOrWhiteSpace(ProfileAvatar))
                     {
@@ -30,10 +37,6 @@
                         <span class="avatar avatar--md avatar--ring avatar--fallback" aria-hidden="true">@ProfileInitials</span>
                     }
                 </a>
-                <div class="dash-hero__identity"><h1 class="dash-hero__name">@ProfileName</h1><span class="dash-hero__role"><Icon Name="briefcase" Size="13" /> Cuenta técnico</span></div>
-            </div>
-            <div class="dash-hero__actions">
-                <NotificationBell Dark="true" IsClient="false" />
             </div>
         </div>
 
@@ -161,7 +164,38 @@
                     }
                     else if (_nearbyLoading)
                     {
-                        <div class="inline-state inline-state--compact" role="status">Buscando solicitudes cercanas...</div>
+                        @for (var index = 0; index < 5; index++)
+                        {
+                            <div class="opps-skeleton-card" aria-hidden="true">
+                                <div class="opps-skeleton-card__top">
+                                    <div class="opps-skeleton-card__photo skeleton-shimmer"></div>
+                                    <div class="opps-skeleton-card__lines">
+                                        <span class="opps-skeleton-card__line opps-skeleton-card__line--short skeleton-shimmer"></span>
+                                        <span class="opps-skeleton-card__line opps-skeleton-card__line--long skeleton-shimmer"></span>
+                                        <span class="opps-skeleton-card__line opps-skeleton-card__line--medium skeleton-shimmer"></span>
+                                    </div>
+                                </div>
+                                <div class="opps-skeleton-card__actions">
+                                    <span class="opps-skeleton-card__button skeleton-shimmer"></span>
+                                    <span class="opps-skeleton-card__button skeleton-shimmer"></span>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else if (_locationPermissionError)
+                    {
+                        <div class="location-permission-state" role="alert">
+                            <div class="location-permission-state__art" aria-hidden="true">
+                                <span class="location-permission-state__ring"></span>
+                                <span class="location-permission-state__pin"><Icon Name="navigation" Size="24" /></span>
+                            </div>
+                            <strong>Activa tu ubicación</strong>
+                            <p>Necesitamos tu ubicación para mostrar oportunidades cercanas. Puedes permitirla ahora o activarla desde los ajustes de la app.</p>
+                            <div class="location-permission-state__actions">
+                                <button type="button" class="btn btn--primary btn--sm" @onclick="RetryNearbyAsync">Reintentar</button>
+                                <button type="button" class="btn btn--soft btn--sm" @onclick="OpenLocationSettings">Abrir ajustes</button>
+                            </div>
+                        </div>
                     }
                     else if (!string.IsNullOrWhiteSpace(_nearbyError))
                     {
@@ -180,7 +214,10 @@
                     else
                     {
                         <div class="list-stack">
-                            @foreach (var request in _nearby.Take(2))
+                            @foreach (var request in _nearby
+                                .OrderByDescending(request => request.CreatedAt)
+                                .ThenBy(request => request.DistanceKm)
+                                .Take(5))
                             {
                                 <NearbyRequestCard Request="request"
                                                    Applied="@(_submittedNearby.Contains(request.RequestId) || request.HasSubmittedProposal)"
@@ -275,6 +312,7 @@
     private IReadOnlyList<NearbyRequestDto> _nearby = [];
     private bool _nearbyLoading;
     private bool _nearbyCanRetry;
+    private bool _locationPermissionError;
     private string? _nearbyError;
     private bool _showSpecialties;
     private bool _isLoading;
@@ -289,6 +327,15 @@
     private string ProfileName => IsApiMode
         ? _profile?.FullName ?? Auth.User?.FullName ?? "Mi perfil"
         : Session.CurrentTechnician.Name;
+
+    private string ProfileGreetingName
+    {
+        get
+        {
+            var parts = ProfileName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 2 ? $"{parts[0]} {parts[^1]}" : ProfileName;
+        }
+    }
 
     private string? ProfileAvatar => IsApiMode
         ? _profile?.AvatarUrl
@@ -411,7 +458,7 @@
 
     private Task RetryDashboard() => LoadDashboardAsync();
 
-    private async Task LoadNearbyAsync()
+    private async Task LoadNearbyAsync(bool openLocationSettingsIfDenied = false)
     {
         if (_dashboard is null)
             return;
@@ -419,14 +466,17 @@
         _nearbyLoading = true;
         _nearbyError = null;
         _nearbyCanRetry = false;
+        _locationPermissionError = false;
         try
         {
-            var location = await DeviceLocation.GetCurrentLocationAsync();
+            var location = await DeviceLocation.GetCurrentLocationAsync(
+                "Necesitamos tu ubicación para mostrar oportunidades cercanas.", openLocationSettingsIfDenied);
             if (!location.Success)
             {
                 _nearby = [];
                 _nearbyError = location.Error ?? "No se pudo obtener tu ubicación.";
                 _nearbyCanRetry = true;
+                _locationPermissionError = true;
                 return;
             }
 
@@ -465,7 +515,9 @@
         }
     }
 
-    private Task RetryNearbyAsync() => LoadNearbyAsync();
+    private Task RetryNearbyAsync() => LoadNearbyAsync(openLocationSettingsIfDenied: true);
+
+    private void OpenLocationSettings() => DeviceLocation.OpenLocationSettings();
 
     private void OpenApiProposal(NearbyRequestDto request) => _nearbyProposal = request;
 

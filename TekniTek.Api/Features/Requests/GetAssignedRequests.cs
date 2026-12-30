@@ -34,6 +34,13 @@ public sealed class GetAssignedRequestsHandler(
             LIMIT 1
         ) photo ON TRUE
         WHERE sr.tecnico_asignado_id = @TechnicianId
+          AND NOT (
+              sr.estado = 'Completado'
+              AND EXISTS (
+                  SELECT 1 FROM resenas r
+                  WHERE r.solicitud_id = sr.id
+              )
+          )
         ORDER BY CASE WHEN sr.estado IN ('Aceptado', 'EnCamino', 'EnAtencion') THEN 0
                       WHEN sr.estado = 'Completado' THEN 1
                       ELSE 2 END,
@@ -64,7 +71,9 @@ public sealed class GetAssignedRequestsHandler(
 
         // Fallback para proveedores de prueba (SQLite) sin soporte de ORDER BY DateTimeOffset.
         var fallbackRows = await db.ServiceRequests.AsNoTracking()
-            .Where(x => x.AssignedTechnicianId == currentUser.Id)
+            .Where(x => x.AssignedTechnicianId == currentUser.Id
+                && !(x.Status == RequestStatus.Completed
+                    && db.Reviews.Any(review => review.RequestId == x.Id)))
             .Select(x => new
             {
                 x.Id,

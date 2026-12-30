@@ -37,6 +37,15 @@ public sealed class SubmitProposalHandler(AppDbContext db, CurrentUser currentUs
         if (request.Status != RequestStatus.Requested)
             return Result<SubmitProposalResponse>.Failure("request_closed", "Proposals can only be submitted to open requests.");
 
+        var technicianBusy = await db.ServiceRequests.AsNoTracking().AnyAsync(x =>
+            x.AssignedTechnicianId == currentUser.Id &&
+            (x.Status == RequestStatus.Accepted ||
+             x.Status == RequestStatus.OnTheWay ||
+             x.Status == RequestStatus.InProgress), ct);
+        if (technicianBusy)
+            return Result<SubmitProposalResponse>.Failure(
+                "technician_busy", "You cannot submit proposals while you have an active service.");
+
         var eligible = await db.TechnicianProfiles.AsNoTracking()
             .AnyAsync(x => x.UserId == currentUser.Id && x.IsAvailable
                 && request.Category.IsActive
@@ -81,6 +90,7 @@ public static class SubmitProposalEndpoint
                 "validation_failed" => (StatusCodes.Status422UnprocessableEntity, result.Error.Code, result.Error.Message),
                 "request_not_found" => (StatusCodes.Status404NotFound, result.Error.Code, result.Error.Message),
                 "technician_not_eligible" => (StatusCodes.Status403Forbidden, result.Error.Code, result.Error.Message),
+                "technician_busy" => (StatusCodes.Status409Conflict, result.Error.Code, result.Error.Message),
                 _ => (StatusCodes.Status409Conflict, result.Error.Code, result.Error.Message)
             };
             return Results.Problem(title: code, detail: message, statusCode: status);

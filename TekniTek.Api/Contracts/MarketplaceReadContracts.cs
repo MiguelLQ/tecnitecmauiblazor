@@ -67,7 +67,8 @@ public sealed record ProposalDetailResponse(
     string Message,
     int EstimatedArrivalMinutes,
     ProposalStatus Status,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool TechnicianBusy = false);
 
 /// <summary>Image attached to a service request.</summary>
 public sealed record RequestPhotoResponse(Guid PhotoId, string Url);
