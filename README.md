@@ -91,6 +91,31 @@ Sin `ApiOptions.Local.cs`, el emulador Android usa `http://10.0.2.2:5283`; Windo
 
 ## Ejecutar y compilar
 
+### Usar la API desplegada en Render
+
+La API de producción está disponible en Render. Para generar la app MAUI apuntando a ella, usa HTTPS y pasa la URL durante la compilación Release:
+
+```powershell
+$apiUrl = "https://teknitek-api.onrender.com"
+
+dotnet publish TekniTek.AppBlazor/TekniTek.AppBlazor.csproj `
+  -c Release `
+  -f net11.0-android `
+  -p:TekniTekApiBaseUrl=$apiUrl
+```
+
+Si Render muestra una URL distinta para el servicio, reemplaza únicamente el valor de `$apiUrl`. No agregues una `/` final.
+
+Antes de compilar, verifica que la API esté disponible:
+
+```powershell
+Invoke-WebRequest https://teknitek-api.onrender.com/health/ready
+```
+
+La compilación Release incrusta la URL en la app; los compañeros no necesitan configurar Neon, Cloudinary ni la cadena de conexión. Solo necesitan clonar el repositorio, tener instalado el workload MAUI y ejecutar el comando anterior.
+
+Para desarrollo local continúa usando la sección de configuración local y `ApiOptions.Local.cs`.
+
 Terminal 1, iniciar la API:
 
 ```powershell
