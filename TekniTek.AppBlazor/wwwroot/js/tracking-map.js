@@ -401,7 +401,7 @@
                 zoomControl: true,
                 attributionControl: true,
                 preferCanvas: true
-            }).setView([latitude, longitude], 16);
+            }).setView([latitude, longitude], 14);
             activeMap = map;
             activeMapContainerId = containerId;
 

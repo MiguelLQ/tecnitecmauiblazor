@@ -5,6 +5,7 @@
 @inject AuthSession Auth
 @inject TechnicianRequestService TechnicianRequests
 @inject DeviceLocationService DeviceLocation
+@inject NavigationBadgeService Badges
 
 <PageTitle>TecniGo — Solicitudes disponibles</PageTitle>
 
@@ -242,10 +243,12 @@
 
             var result = await TechnicianRequests.GetNearbyRequestsAsync(_latitude, _longitude, _maxDistance);
             _nearby = result.Items;
+            Badges.SetOpportunities(_nearby.Count(request => !request.HasSubmittedProposal));
         }
         catch (ApiException ex)
         {
             _nearby = [];
+            Badges.SetOpportunities(0);
             _canRetry = ex.Code is not ("technician_unavailable" or "technician_not_found");
             _error = ex.Code switch
             {
@@ -258,6 +261,7 @@
         catch (System.Text.Json.JsonException)
         {
             _nearby = [];
+            Badges.SetOpportunities(0);
             _canRetry = true;
             _error = "El servidor devolvió una respuesta inválida.";
         }

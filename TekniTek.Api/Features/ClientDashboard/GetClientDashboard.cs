@@ -28,7 +28,12 @@ public sealed class GetClientDashboardHandler(AppDbContext db, CurrentUser curre
                 review.RequestId == x.Id && review.ClientId == currentUser.Id))
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => new RequestSummaryResponse(
-                x.Id, x.Title, x.Category.Name, x.Status, x.CreatedAt, x.Proposals.Count))
+                x.Id, x.Title, x.Category.Name, x.Status, x.CreatedAt, x.Proposals.Count,
+                null, null, null, false, x.Address,
+                db.Users.Where(user => user.Id == x.AssignedTechnicianId)
+                    .Select(user => user.FullName).FirstOrDefault(),
+                db.Users.Where(user => user.Id == x.AssignedTechnicianId)
+                    .Select(user => user.AvatarUrl).FirstOrDefault()))
             .FirstOrDefaultAsync(ct);
         var requests = await ownedRequests
             .Where(x => x.Status != RequestStatus.Cancelled)
@@ -39,7 +44,12 @@ public sealed class GetClientDashboardHandler(AppDbContext db, CurrentUser curre
                 x.Category.Name,
                 x.Status,
                 x.CreatedAt,
-                x.Proposals.Count))
+                x.Proposals.Count,
+                null, null, null, false, x.Address,
+                db.Users.Where(user => user.Id == x.AssignedTechnicianId)
+                    .Select(user => user.FullName).FirstOrDefault(),
+                db.Users.Where(user => user.Id == x.AssignedTechnicianId)
+                    .Select(user => user.AvatarUrl).FirstOrDefault()))
             .Take(5)
             .ToListAsync(ct);
         return new ClientDashboardResponse(client.FullName, active, requests);

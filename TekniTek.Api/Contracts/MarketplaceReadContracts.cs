@@ -16,7 +16,10 @@ public sealed record RequestSummaryResponse(
     double? Latitude = null,
     double? Longitude = null,
     string? PhotoUrl = null,
-    bool HasReview = false);
+    bool HasReview = false,
+    string? Address = null,
+    string? AssignedTechnicianName = null,
+    string? AssignedTechnicianAvatarUrl = null);
 
 /// <summary>Dashboard data for the authenticated client.</summary>
 public sealed record ClientDashboardResponse(
@@ -222,4 +225,5 @@ public sealed record ChatConversationResponse(
     string? OtherParticipantAvatarUrl,
     string? LastMessage,
     DateTimeOffset? LastMessageAt,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int UnreadCount = 0);

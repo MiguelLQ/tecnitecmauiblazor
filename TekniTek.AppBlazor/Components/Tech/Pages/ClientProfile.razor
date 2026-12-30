@@ -7,6 +7,7 @@
 @inject NavigationManager Nav
 @inject AuthService Auth
 @inject ToastService Toast
+@inject MarketplaceReadService Marketplace
 
 <PageTitle>TecniGo — Mi perfil</PageTitle>
 
@@ -90,7 +91,7 @@
         <h2>Dirección guardada</h2>
         <div>
             <Icon Name="map-pin" Size="16" Class="text-blue" />
-            <span>@(isApiMode ? "Se registra con tu ubicación al publicar cada solicitud." : Client.Address)</span>
+            <span>@(isApiMode ? (_lastRequestAddress ?? "Aún no tienes una dirección guardada.") : Client.Address)</span>
         </div>
     </div>
 
@@ -112,11 +113,29 @@
     private bool _uploadingAvatar;
     private string? _saveError;
     private string? _avatarError;
+    private string? _lastRequestAddress;
 
     protected override void OnInitialized()
     {
         SyncDraft();
         AuthState.Changed += OnAuthChanged;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthState.IsAuthenticated)
+            return;
+
+        try
+        {
+            var latest = await Marketplace.GetMyRequestsAsync(page: 1, pageSize: 1);
+            _lastRequestAddress = latest.Items.FirstOrDefault()?.Address;
+        }
+        catch (ApiException)
+        {
+            // La dirección es informativa; no debe impedir editar el perfil.
+            _lastRequestAddress = null;
+        }
     }
 
     public void Dispose() => AuthState.Changed -= OnAuthChanged;

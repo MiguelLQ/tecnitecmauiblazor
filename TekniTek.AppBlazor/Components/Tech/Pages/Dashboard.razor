@@ -9,6 +9,7 @@
 @inject TechnicianProfileService Profiles
 @inject DeviceLocationService DeviceLocation
 @inject ToastService Toast
+@inject NavigationBadgeService Badges
 
 <PageTitle>TecniGo — Panel del Técnico</PageTitle>
 
@@ -20,23 +21,23 @@
     <header class="dash-hero">
         <div class="dash-hero__top">
             <div class="dash-hero__id">
-                <div class="dash-hero__identity">
-                    <h1 class="dash-hero__name">Hola, @ProfileGreetingName <Icon Name="hand" Size="18" /></h1>
-                    <span class="dash-hero__role"><Icon Name="briefcase" Size="13" /> Cuenta técnico</span>
-                </div>
-            </div>
-            <div class="dash-hero__actions">
-                <NotificationBell Dark="true" IsClient="false" />
                 <a class="dash-hero__profile-link" href="@profileHref" aria-label="Ver mi perfil profesional">
                     @if (!string.IsNullOrWhiteSpace(ProfileAvatar))
                     {
-                        <img class="avatar avatar--md avatar--ring" src="@ProfileAvatar" alt="" />
+                        <img class="avatar avatar--md avatar--ring" src="@ProfileAvatar" alt="@ProfileName" />
                     }
                     else
                     {
                         <span class="avatar avatar--md avatar--ring avatar--fallback" aria-hidden="true">@ProfileInitials</span>
                     }
                 </a>
+                <div class="dash-hero__identity">
+                    <h1 class="dash-hero__name">@ProfileGreetingName</h1>
+                    <span class="dash-hero__role"><Icon Name="briefcase" Size="13" /> Cuenta técnico</span>
+                </div>
+            </div>
+            <div class="dash-hero__actions">
+                <NotificationBell Dark="true" IsClient="false" />
             </div>
         </div>
 
@@ -483,10 +484,12 @@
             var radius = Math.Clamp((double)_dashboard.CoverageRadiusKm, 0.1, 100);
             var result = await TechnicianRequests.GetNearbyRequestsAsync(location.Latitude, location.Longitude, radius);
             _nearby = result.Items;
+            Badges.SetOpportunities(_nearby.Count(request => !request.HasSubmittedProposal));
         }
         catch (ApiException ex)
         {
             _nearby = [];
+            Badges.SetOpportunities(0);
             _nearbyCanRetry = ex.Code is not ("technician_unavailable" or "technician_not_found");
             _nearbyError = ex.Code switch
             {
@@ -498,6 +501,7 @@
         catch (JsonException)
         {
             _nearby = [];
+            Badges.SetOpportunities(0);
             _nearbyCanRetry = true;
             _nearbyError = "El servidor devolvió una respuesta inválida.";
         }

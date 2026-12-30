@@ -1,5 +1,6 @@
 @implements IDisposable
 @using TekniTek.AppBlazor.Components.Tech.Models
+@using TekniTek.AppBlazor.Components.Tech.Services
 
 <div class="chat-body">
     @foreach (var message in Messages)
@@ -24,14 +25,18 @@
 
 <form class="chat-input" @onsubmit="Send" @onsubmit:preventDefault>
     <input type="text"
-           @bind="_draft"
-           @bind:event="oninput"
+           value="@_draft"
+           @oninput="HandleDraftInput"
            placeholder="Escribe un mensaje..."
            aria-label="Mensaje" />
-    <button type="submit" class="send-btn" aria-label="Enviar mensaje">
+    <button type="submit" class="send-btn" aria-label="Enviar mensaje" disabled="@(!string.IsNullOrWhiteSpace(_draft) && !ChatTextPolicy.IsValid(_draft))">
         <Icon Name="send" Size="16" />
     </button>
 </form>
+@if (!string.IsNullOrWhiteSpace(_validationError))
+{
+    <div class="inline-state inline-state--error inline-state--compact" role="alert">@_validationError</div>
+}
 
 @code {
     [Parameter, EditorRequired] public List<ChatMessage> Messages { get; set; } = [];
@@ -39,6 +44,7 @@
     [Parameter, EditorRequired] public string PartnerName { get; set; } = string.Empty;
 
     private string _draft = string.Empty;
+    private string? _validationError;
     private bool _isPartnerTyping;
     private CancellationTokenSource? _replyCancellation;
 
@@ -47,6 +53,11 @@
         var text = _draft.Trim();
         if (text.Length == 0)
         {
+            return;
+        }
+        if (!ChatTextPolicy.IsValid(text))
+        {
+            _validationError = ChatTextPolicy.InvalidMessage;
             return;
         }
 
@@ -58,6 +69,7 @@
         });
 
         _draft = string.Empty;
+        _validationError = null;
         _isPartnerTyping = true;
         _replyCancellation?.Cancel();
         _replyCancellation?.Dispose();
@@ -91,6 +103,14 @@
         }
 
         cancellation.Dispose();
+    }
+
+    private void HandleDraftInput(ChangeEventArgs args)
+    {
+        _draft = args.Value?.ToString() ?? string.Empty;
+        _validationError = string.IsNullOrWhiteSpace(_draft) || ChatTextPolicy.IsValid(_draft)
+            ? null
+            : ChatTextPolicy.InvalidMessage;
     }
 
     public void Dispose()

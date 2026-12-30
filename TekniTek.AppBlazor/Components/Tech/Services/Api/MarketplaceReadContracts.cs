@@ -11,7 +11,10 @@ public sealed record RequestSummaryDto(
     double? Latitude = null,
     double? Longitude = null,
     string? PhotoUrl = null,
-    bool HasReview = false);
+    bool HasReview = false,
+    string? Address = null,
+    string? AssignedTechnicianName = null,
+    string? AssignedTechnicianAvatarUrl = null);
 
 public sealed record ClientDashboardDto(
     string FullName,

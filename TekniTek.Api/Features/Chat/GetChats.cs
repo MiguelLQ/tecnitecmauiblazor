@@ -27,6 +27,7 @@ public sealed class GetChatsHandler(AppDbContext db, CurrentUser currentUser)
                     .OrderByDescending(message => message.CreatedAt)
                     .Select(message => new { message.Text, message.CreatedAt })
                     .FirstOrDefault(),
+                UnreadCount = x.Messages.Count(message => message.SenderId != userId && !message.IsRead),
                 x.CreatedAt
             })
             .ToListAsync(ct);
@@ -49,7 +50,8 @@ public sealed class GetChatsHandler(AppDbContext db, CurrentUser currentUser)
                 participantNames[x.OtherParticipantId].AvatarUrl,
                 x.Last?.Text,
                 x.Last?.CreatedAt,
-                x.CreatedAt))
+                x.CreatedAt,
+                x.UnreadCount))
             .OrderByDescending(x => x.LastMessageAt ?? x.CreatedAt)
             .ToArray();
     }

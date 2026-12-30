@@ -1,7 +1,9 @@
 @implements IAsyncDisposable
+@using TekniTek.AppBlazor.Components.Tech.Services
 @inject AuthSession Auth
 @inject ChatService Chat
 @inject ChatRealtimeService Realtime
+@inject NavigationBadgeService Badges
 
 @if (RequestId is not { } requestId)
 {
@@ -126,12 +128,12 @@ else
 
             <form class="chat-input" @onsubmit="SendAsync" @onsubmit:preventDefault>
                 <input type="text"
-                       @bind="_draft"
-                       @bind:event="oninput"
+                       value="@_draft"
+                       @oninput="HandleDraftInput"
                        placeholder="Escribe un mensaje..."
                        aria-label="Mensaje"
                        disabled="@_sending" />
-                <button type="submit" class="send-btn" aria-label="Enviar mensaje" disabled="@_sending">
+                <button type="submit" class="send-btn" aria-label="Enviar mensaje" disabled="@(_sending || !string.IsNullOrWhiteSpace(_draft) && !ChatTextPolicy.IsValid(_draft))">
                     <Icon Name="send" Size="16" />
                 </button>
             </form>
@@ -206,6 +208,8 @@ else
                 _ = JoinRealtimeAsync(requestId);
             }
 
+            await Badges.RefreshMessagesAsync(Chat);
+
             _realtimeState = Realtime.State;
         }
         catch (ApiException ex)
@@ -269,11 +273,24 @@ else
         _ = InvokeAsync(StateHasChanged);
     }
 
+    private void HandleDraftInput(ChangeEventArgs args)
+    {
+        _draft = args.Value?.ToString() ?? string.Empty;
+        _sendError = string.IsNullOrWhiteSpace(_draft) || ChatTextPolicy.IsValid(_draft)
+            ? null
+            : ChatTextPolicy.InvalidMessage;
+    }
+
     private async Task SendAsync()
     {
         var text = _draft.Trim();
         if (text.Length == 0 || _sending || RequestId is not { } requestId)
             return;
+        if (!ChatTextPolicy.IsValid(text))
+        {
+            _sendError = ChatTextPolicy.InvalidMessage;
+            return;
+        }
 
         _sending = true;
         _sendError = null;
@@ -289,7 +306,7 @@ else
             _sendError = ex.Code switch
             {
                 "request_not_found" => "El chat ya no está disponible para esta solicitud.",
-                "validation_failed" => "El mensaje está vacío o supera los 2000 caracteres.",
+                "validation_failed" => "El mensaje está vacío, supera los 2000 caracteres o contiene símbolos no permitidos.",
                 _ => MarketplaceReadService.DescribeError(ex, "No se pudo enviar el mensaje.")
             };
         }

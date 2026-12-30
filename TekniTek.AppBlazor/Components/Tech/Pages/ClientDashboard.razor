@@ -6,6 +6,7 @@
 @inject CategoryService Categories
 @inject AuthSession Auth
 @inject MarketplaceReadService Marketplace
+@inject TrackingRealtimeService TrackingRealtime
 
 <PageTitle>TecniGo — Inicio del cliente</PageTitle>
 
@@ -20,32 +21,31 @@
 <div class="screen client-home">
     <header class="client-hero">
         <div class="client-hero__top">
+            <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
+                @if (IsApiMode && !string.IsNullOrWhiteSpace(Auth.User?.AvatarUrl))
+                {
+                    <img class="avatar" src="@Auth.User!.AvatarUrl" alt="@DisplayName" />
+                }
+                else if (IsApiMode)
+                {
+                    <span class="avatar avatar--fallback" aria-hidden="true">@Initials(DisplayName)</span>
+                }
+                else
+                {
+                    <img src="@Client.Avatar" alt="@DisplayName" />
+                }
+            </a>
             <div class="client-identity">
                 <h1 class="client-greeting">
-                    <span>Hola, @FirstName</span>
-                    <Icon Name="hand" Size="18" />
+                    <span>@ShortDisplayName</span>
                 </h1>
                 <div class="client-location">
-                    <Icon Name="user" Size="14" />
-                    <span>Cuenta @RoleLabel</span>
+                    <Icon Name="map-pin" Size="14" />
+                    <span>@LastRequestAddress</span>
                 </div>
             </div>
             <div class="client-hero__actions">
                 <NotificationBell IsClient="true" />
-                <a class="client-avatar" href="/cliente/perfil" aria-label="Mi perfil">
-                    @if (IsApiMode && !string.IsNullOrWhiteSpace(Auth.User?.AvatarUrl))
-                    {
-                        <img class="avatar" src="@Auth.User!.AvatarUrl" alt="@DisplayName" />
-                    }
-                    else if (IsApiMode)
-                    {
-                        <span class="avatar avatar--fallback" aria-hidden="true">@Initials(DisplayName)</span>
-                    }
-                    else
-                    {
-                        <img src="@Client.Avatar" alt="@DisplayName" />
-                    }
-                </a>
             </div>
         </div>
 
@@ -120,8 +120,29 @@
                         <span class="active-job__time">@StatusLabel(apiActive.Status)</span>
                     </div>
                     <div class="active-job__foot">
-                        <span>Publicada @FormatDate(apiActive.CreatedAt)</span>
-                        <span class="active-job__map">@ProposalCountLabel(apiActive.ProposalCount)</span>
+                        @if (!string.IsNullOrWhiteSpace(apiActive.AssignedTechnicianName))
+                        {
+                            <div class="active-job__tech">
+                                @if (!string.IsNullOrWhiteSpace(apiActive.AssignedTechnicianAvatarUrl))
+                                {
+                                    <img src="@apiActive.AssignedTechnicianAvatarUrl" alt="@apiActive.AssignedTechnicianName" />
+                                }
+                                else
+                                {
+                                    <span class="avatar avatar--sm avatar--fallback" aria-hidden="true">@Initials(apiActive.AssignedTechnicianName)</span>
+                                }
+                                <div>
+                                    <p>@ShortPersonName(apiActive.AssignedTechnicianName)</p>
+                                    <small>@StatusLabel(apiActive.Status)</small>
+                                </div>
+                            </div>
+                            <span class="active-job__map">Ver mapa <Icon Name="navigation" Size="14" /></span>
+                        }
+                        else
+                        {
+                            <span>Publicada @FormatDate(apiActive.CreatedAt)</span>
+                            <span class="active-job__map">@ProposalCountLabel(apiActive.ProposalCount)</span>
+                        }
                     </div>
                 </a>
             }
@@ -332,22 +353,36 @@
         ? _dashboard?.FullName ?? Auth.User?.FullName ?? "Mi cuenta"
         : Client.Name;
 
-    private string FirstName => DisplayName
-        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-        .FirstOrDefault() ?? "cliente";
-
-    private string RoleLabel => Auth.User?.Role switch
+    private string ShortDisplayName
     {
-        "Admin" => "administrador",
-        "Technician" => "técnico",
-        _ => "cliente"
-    };
+        get
+        {
+            var parts = DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length switch
+            {
+                0 => "cliente",
+                1 => parts[0],
+                _ => $"{parts[0]} {parts[^1]}"
+            };
+        }
+    }
+
+    private string LastRequestAddress => IsApiMode
+        ? _dashboard?.RecentRequests.FirstOrDefault()?.Address ?? "Sin dirección guardada"
+        : Client.Address;
 
     protected override async Task OnInitializedAsync()
     {
         Categories.Changed += HandleCategoriesChanged;
         if (IsApiMode)
-            await Task.WhenAll(Categories.EnsureLoadedAsync(), LoadDashboardAsync(), LoadTechniciansAsync());
+        {
+            TrackingRealtime.ProposalSubmitted += HandleProposalSubmitted;
+            await Task.WhenAll(
+                Categories.EnsureLoadedAsync(),
+                LoadDashboardAsync(),
+                LoadTechniciansAsync(),
+                TrackingRealtime.EnsureConnectedAsync());
+        }
         else
             await Categories.EnsureLoadedAsync();
     }
@@ -381,6 +416,15 @@
     }
 
     private Task RetryDashboard() => LoadDashboardAsync();
+
+    private void HandleProposalSubmitted(ProposalSubmittedEvent payload)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadDashboardAsync();
+            StateHasChanged();
+        });
+    }
 
     private async Task LoadTechniciansAsync(CancellationToken cancellationToken = default)
     {
@@ -514,6 +558,12 @@
             : $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
     }
 
+    private static string ShortPersonName(string value)
+    {
+        var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 2 ? $"{parts[0]} {parts[^1]}" : value;
+    }
+
     private static string StatusLabel(string status) => status switch
     {
         "Requested" => "Solicitado",
@@ -534,6 +584,7 @@
     public void Dispose()
     {
         Categories.Changed -= HandleCategoriesChanged;
+        TrackingRealtime.ProposalSubmitted -= HandleProposalSubmitted;
         _searchDebounce?.Cancel();
         _searchDebounce?.Dispose();
     }

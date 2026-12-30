@@ -22,7 +22,8 @@ public sealed record ChatConversationDto(
     string? OtherParticipantAvatarUrl,
     string? LastMessage,
     DateTimeOffset? LastMessageAt,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int UnreadCount = 0);
 
 public sealed record SendMessageRequestDto(string Text);
 

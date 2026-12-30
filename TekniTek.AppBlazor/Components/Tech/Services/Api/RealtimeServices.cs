@@ -18,6 +18,9 @@ public sealed record TrackingStatusEvent(Guid RequestId, int Status);
 /// <summary>Evento `ServiceLocationUpdated` del hub de tracking.</summary>
 public sealed record TrackingLocationEvent(Guid RequestId, double Latitude, double Longitude, DateTimeOffset UpdatedAt);
 
+/// <summary>Evento de nueva propuesta para el cliente propietario.</summary>
+public sealed record ProposalSubmittedEvent(Guid RequestId, Guid ProposalId);
+
 /// <summary>Crea conexiones SignalR autenticadas con JWT y reconexión automática.</summary>
 public sealed class RealtimeHubFactory(ApiOptions options, AuthSession session)
 {
@@ -167,10 +170,13 @@ public sealed class TrackingRealtimeService(RealtimeHubFactory factory, ILogger<
 
     public event Action<TrackingLocationEvent>? LocationUpdated;
 
+    public event Action<ProposalSubmittedEvent>? ProposalSubmitted;
+
     protected override void Bind(HubConnection connection)
     {
         connection.On<TrackingStatusEvent>("ServiceStatusUpdated", payload => StatusUpdated?.Invoke(payload));
         connection.On<TrackingLocationEvent>("ServiceLocationUpdated", payload => LocationUpdated?.Invoke(payload));
+        connection.On<ProposalSubmittedEvent>("ProposalSubmitted", payload => ProposalSubmitted?.Invoke(payload));
     }
 }
 

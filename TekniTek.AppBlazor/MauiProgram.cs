@@ -24,6 +24,7 @@ namespace TekniTek.AppBlazor
             builder.Services.AddSingleton<AppModeState>();
             builder.Services.AddSingleton<ToastService>();
             builder.Services.AddSingleton<CenterDialogService>();
+            builder.Services.AddSingleton<NavigationBadgeService>();
 
             // Integración con TekniTek.Api.
             var apiOptions = ApiOptions.CreateDefault();

@@ -40,6 +40,10 @@ public sealed class GetMessagesHandler(
         if (!isParticipant)
             return Result<ChatMessagesResponse>.Failure("request_not_found", "The chat is not available to this account.");
 
+        await db.ChatMessages
+            .Where(x => x.RequestId == requestId && x.SenderId != currentUser.Id && !x.IsRead)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.IsRead, true), ct);
+
         var rawItems = await db.ChatMessages.AsNoTracking()
             .Where(x => x.RequestId == requestId)
             .OrderByDescending(x => x.CreatedAt)

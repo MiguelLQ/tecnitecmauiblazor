@@ -1,8 +1,10 @@
 @page "/solicitudes"
+@implements IDisposable
 @using System.Text.Json
 @inject AuthSession Auth
 @inject ClientSession Client
 @inject MarketplaceReadService Marketplace
+@inject TrackingRealtimeService TrackingRealtime
 
 <PageTitle>TecniGo — Mis solicitudes</PageTitle>
 
@@ -143,7 +145,24 @@
     protected override async Task OnInitializedAsync()
     {
         if (Auth.IsAuthenticated)
+        {
+            TrackingRealtime.ProposalSubmitted += HandleProposalSubmitted;
+            await Task.WhenAll(
+                LoadAsync(reset: true),
+                TrackingRealtime.EnsureConnectedAsync());
+        }
+    }
+
+    private void HandleProposalSubmitted(ProposalSubmittedEvent payload)
+    {
+        if (_isLoading)
+            return;
+
+        _ = InvokeAsync(async () =>
+        {
             await LoadAsync(reset: true);
+            StateHasChanged();
+        });
     }
 
     private Task RetryAsync() => LoadAsync(reset: true);
@@ -209,4 +228,6 @@
 
     private static string ProposalCountLabel(int count) =>
         count == 1 ? "1 propuesta" : $"{count} propuestas";
+
+    public void Dispose() => TrackingRealtime.ProposalSubmitted -= HandleProposalSubmitted;
 }

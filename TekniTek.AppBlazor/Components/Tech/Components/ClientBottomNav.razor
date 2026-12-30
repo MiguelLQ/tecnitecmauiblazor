@@ -1,6 +1,8 @@
 @implements IDisposable
 @inject NavigationManager Nav
 @inject ClientSession Client
+@inject ChatService Chat
+@inject NavigationBadgeService Badges
 
 <nav class="bottom-nav" aria-label="Navegación del cliente">
 
@@ -55,12 +57,13 @@
 
 @code {
     private record NavItem(string Href, string Label, string Icon, string? Badge = null);
+    private readonly CancellationTokenSource _badgeRefreshCts = new();
 
     private List<NavItem> Items => new()
     {
         new("/cliente", "Inicio", "home"),
         new("/solicitudes", "Solicitudes", "clipboard-list"),
-        new("/cliente/mensajes", "Mensajes", "message-square"),
+        new("/cliente/mensajes", "Mensajes", "message-square", BadgeText(Badges.UnreadMessages)),
         new("/cliente/perfil", "Perfil", "user")
     };
 
@@ -129,6 +132,24 @@
     protected override void OnInitialized()
     {
         Nav.LocationChanged += HandleLocationChanged;
+        Badges.Changed += HandleBadgesChanged;
+        _ = Badges.RefreshMessagesAsync(Chat);
+        _ = RefreshBadgesLoopAsync(_badgeRefreshCts.Token);
+    }
+
+    private static string? BadgeText(int count) => count > 0 ? (count > 99 ? "99+" : count.ToString()) : null;
+
+    private void HandleBadgesChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task RefreshBadgesLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                await Badges.RefreshMessagesAsync(Chat, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
     }
 
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -139,5 +160,8 @@
     public void Dispose()
     {
         Nav.LocationChanged -= HandleLocationChanged;
+        Badges.Changed -= HandleBadgesChanged;
+        _badgeRefreshCts.Cancel();
+        _badgeRefreshCts.Dispose();
     }
 }

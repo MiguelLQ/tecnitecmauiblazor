@@ -14,6 +14,35 @@ public sealed class SendMessageValidator : AbstractValidator<SendMessageRequest>
     public SendMessageValidator()
     {
         RuleFor(x => x.Text).NotEmpty().Must(x => !string.IsNullOrWhiteSpace(x)).MaximumLength(2000);
+        RuleFor(x => x.Text)
+            .Must(ChatTextPolicy.IsValid)
+            .WithMessage("El mensaje contiene emojis o caracteres especiales no permitidos.");
+    }
+}
+
+internal static class ChatTextPolicy
+{
+    public static bool IsValid(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        foreach (var character in text)
+        {
+            var category = char.GetUnicodeCategory(character);
+            if (category is System.Globalization.UnicodeCategory.Control
+                or System.Globalization.UnicodeCategory.Format
+                or System.Globalization.UnicodeCategory.PrivateUse
+                or System.Globalization.UnicodeCategory.Surrogate
+                or System.Globalization.UnicodeCategory.OtherNotAssigned
+                or System.Globalization.UnicodeCategory.MathSymbol
+                or System.Globalization.UnicodeCategory.CurrencySymbol
+                or System.Globalization.UnicodeCategory.ModifierSymbol
+                or System.Globalization.UnicodeCategory.OtherSymbol)
+                return false;
+        }
+
+        return true;
     }
 }
 

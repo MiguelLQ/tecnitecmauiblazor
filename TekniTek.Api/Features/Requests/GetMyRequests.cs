@@ -52,6 +52,7 @@ public sealed class GetMyRequestsHandler(
                 ProposalCount = x.Proposals.Count,
                 HasReview = db.Reviews.Any(review =>
                     review.RequestId == x.Id && review.ClientId == currentUser.Id),
+                x.Address,
                 x.Location,
                 Photo = x.Photos.OrderBy(photo => photo.UploadedAt)
                     .Select(photo => new { photo.Id, photo.ImageUrl }).FirstOrDefault()
@@ -68,7 +69,8 @@ public sealed class GetMyRequestsHandler(
                 row.Location?.Y,
                 row.Location?.X,
                 ResolvePhotoUrl(row.Id, row.Photo?.ImageUrl, row.Photo?.Id),
-                row.HasReview))
+                row.HasReview,
+                row.Address))
             .ToList();
         var hasMore = items.Count > query.PageSize;
         if (hasMore)
